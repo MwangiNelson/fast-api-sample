@@ -5,8 +5,8 @@ from .config import db
 def init_app():
 
     server = FastAPI(
-        title="'Madiba's Backend'",
-        description="Crawl and Match Tenders",
+        title="'Amua's Backend'",
+        description="Upload and analys you statements",
         version="1.0.0"
     )
 
@@ -18,8 +18,6 @@ def init_app():
     @server.on_event("shutdown")
     async def shutdown():
         await db.close()
-
-    server.include_router(api.router)
 
     return server
 
