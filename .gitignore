@@ -1,0 +1,11 @@
+*.pyc
+__pycache__/
+.python-version
+chrome
+.env
+/env/
+venv/
+mdenv/
+DigiCertGlobalRootCA.crt.pem
+madibaenv/
+madibenv/
