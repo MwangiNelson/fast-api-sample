@@ -6,7 +6,7 @@ def init_app():
 
     server = FastAPI(
         title="'Amua's Backend'",
-        description="Upload and analys you statements",
+        description="Amua Refined API: Effortlessly Upload and Analyze Financial Statements with Seamless Integration",
         version="1.0.0"
     )
 
