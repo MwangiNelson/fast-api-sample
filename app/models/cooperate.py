@@ -1,0 +1,16 @@
+from datetime import datetime
+from sqlalchemy import Column, Integer, String, TIMESTAMP
+from sqlalchemy.orm import relationship, Mapped, mapped_column
+from ..config import Base
+
+class Corporate(Base):
+    __tablename__ = 'corporate'
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    name: Mapped[str] = mapped_column(String(255))
+    address: Mapped[str] = mapped_column(String(255))
+    billing_info: Mapped[str] = mapped_column(String(255))
+    created_at: Mapped[datetime] = mapped_column(TIMESTAMP, server_default=text('CURRENT_TIMESTAMP'))
+
+    # Relationships
+    users = relationship("User", back_populates="corporate")
