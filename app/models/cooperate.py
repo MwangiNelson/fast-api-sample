@@ -2,6 +2,9 @@ from datetime import datetime
 from sqlalchemy import Column, Integer, String, TIMESTAMP
 from sqlalchemy.orm import relationship, Mapped, mapped_column
 from ..config import Base
+from sqlalchemy.sql import text
+
+
 
 class Corporate(Base):
     __tablename__ = 'corporate'

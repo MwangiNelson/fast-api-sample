@@ -28,6 +28,19 @@ async def register(request: RegisterRegularUser):
         fname=request.fname,
         lname=request.lname,
         email=request.email,
-        password=request.password
+        password=request.password,
+        
     )
     await UserRepo.create(user)
+
+
+async def login(email: str, password: str):
+    """
+    Login route to be used to authenticate a user:
+    """
+    user = await UserRepo.get_by_email(email)
+    if not user:
+        raise HTTPException(status_code=404, detail="User not found")
+    if not pwd_context.verify(password, user.password):
+        raise HTTPException(status_code=400, detail="Incorrect password")
+    return user

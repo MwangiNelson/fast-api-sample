@@ -2,6 +2,7 @@ from datetime import datetime
 from sqlalchemy import Column, Integer, String, ForeignKey, TIMESTAMP
 from sqlalchemy.orm import relationship, Mapped, mapped_column
 from ..config import Base
+from sqlalchemy.sql import text
 
 class ApiKey(Base):
     __tablename__ = 'api_keys'

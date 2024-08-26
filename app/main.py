@@ -1,5 +1,6 @@
 from fastapi import FastAPI
 from .config import db
+from .routes import auth_routes
 
 
 def init_app():
@@ -18,6 +19,8 @@ def init_app():
     @server.on_event("shutdown")
     async def shutdown():
         await db.close()
+    
+    server.include_router(auth_routes.router)
 
     return server
 
