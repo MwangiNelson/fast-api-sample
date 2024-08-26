@@ -6,7 +6,7 @@ from sqlalchemy.dialects.mysql import VARCHAR, TIMESTAMP
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from ..config import Base  # Import the Base from your config
-from .cooperate import Corporate
+from .corporate import Corporate
 from .role import Role
 
 from .api_key import ApiKey
