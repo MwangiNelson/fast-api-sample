@@ -5,7 +5,7 @@ from ..config import Base
 from sqlalchemy.sql import text
 
 class ApiKey(Base):
-    __tablename__ = 'api_keys'
+    __tablename__ = 'api_key'
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
     key: Mapped[str] = mapped_column(String(255))
