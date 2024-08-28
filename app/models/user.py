@@ -43,4 +43,4 @@ class User(Base):
     role = relationship("Role", back_populates="users")
     corporate = relationship("Corporate", back_populates="users")
     subscriptions = relationship("Subscription", back_populates="user")
-    api_keys = relationship("ApiKey", back_populates="user")
+    api_key = relationship("ApiKey", back_populates="user")

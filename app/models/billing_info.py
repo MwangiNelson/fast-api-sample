@@ -6,7 +6,7 @@ from sqlalchemy.sql import text
 
 
 class BillingInfo(Base):
-    __tablename__ = 'billing_info'
+    __tablename__ = 'billings'
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
     user_id: Mapped[int] = mapped_column(Integer, ForeignKey('users.id'), nullable=True)
