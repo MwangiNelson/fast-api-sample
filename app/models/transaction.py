@@ -4,6 +4,8 @@ from sqlalchemy.orm import relationship, Mapped, mapped_column
 from ..config import Base
 from sqlalchemy.sql import text
 
+from .subscription import Subscription
+
 class Transaction(Base):
     __tablename__ = 'transactions'
 
@@ -13,6 +15,8 @@ class Transaction(Base):
     type: Mapped[str] = mapped_column(String(255), nullable=False) # credit or debit
     created_at: Mapped[datetime] = mapped_column(TIMESTAMP, server_default=text('CURRENT_TIMESTAMP'))
     updated_at: Mapped[datetime] = mapped_column(TIMESTAMP, server_default=text('CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP'))
+    subcription_id: Mapped[int] = mapped_column(Integer, ForeignKey('subscriptions.id'), nullable=True)
 
     # Relationships
     wallet = relationship("Wallet", back_populates="transactions")
+    subscription = relationship("Subscription", back_populates="transactions")

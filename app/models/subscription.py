@@ -4,11 +4,12 @@ from sqlalchemy.orm import relationship
 
 from ..config import Base
 
-from .subscription_type import Subscription_type
+from .subscription_type import SubscriptionType
 from sqlalchemy.sql import text
 from sqlalchemy.orm import Mapped, mapped_column
 
-
+from .subscription_type import SubscriptionType
+from .user import User
 
 class Subscription(Base):
     """
@@ -16,8 +17,9 @@ class Subscription(Base):
     """
     __tablename__ = 'subscriptions'
     id = Column(Integer, primary_key=True, index=True)
-    user_id = Column(Integer, ForeignKey('user.id'), nullable=False, unique=True)
-    subscription_type_id = Column(Integer, ForeignKey('subscription_type.id'), nullable=False)
+    user_id = Column(Integer, ForeignKey('user.id'), nullable=True, unique=True)
+    corporate_id = Column(Integer, ForeignKey('corporate.id'), nullable=True, unique=True)
+    subscription_type_id: Mapped[int] = mapped_column(Integer, ForeignKey('subscription_types.id'))
     start_date: Mapped[datetime] = mapped_column(TIMESTAMP, nullable=False)
     end_date: Mapped[datetime] = mapped_column(TIMESTAMP, nullable=True)
     status = Column(String, default='active')
@@ -26,3 +28,4 @@ class Subscription(Base):
     # define relationship with the other tables
     subscription_type = relationship("SubscriptionType", back_populates="subscription")
     user = relationship("User", back_populates="subscriptions")
+    transactions = relationship("Transaction", back_populates="subscription")
