@@ -17,7 +17,7 @@ class Subscription(Base):
     __tablename__ = 'subscriptions'
     id = Column(Integer, primary_key=True, index=True)
     user_id = Column(Integer, ForeignKey('user.id'), nullable=False, unique=True)
-    subscription_type_id = Column(Integer, ForeignKey('subscription_type.id'), nullable=False)
+    subscription_type_id = Column(Integer, ForeignKey('subscription_type.id'), nullable=False, index=True)
     start_date: Mapped[datetime] = mapped_column(TIMESTAMP, nullable=False)
     end_date: Mapped[datetime] = mapped_column(TIMESTAMP, nullable=True)
     status = Column(String, default='active')
