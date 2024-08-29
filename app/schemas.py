@@ -9,7 +9,7 @@ class BaseUser(BaseModel):
     lname: str
     email: str
     password: str
-    subscriptions_id: Optional[int] = None
+    
 
 
 # Corporate user inherits from base user and adds corporate-specific fields
@@ -19,7 +19,7 @@ class CorporateUser(BaseUser):
 
 
 # Registration schema for regular user
-class RegisterRegularUser(BaseUser):
+class RegisterUser(BaseUser):
     pass
 
 
@@ -50,6 +50,7 @@ class UserSchema(BaseUser):
     reset_code_expires: Optional[datetime] = None
     role_id: int
     corporate_id: Optional[int] = None
+    subscriptions_id: Optional[int] = None
 
     model_config = ConfigDict(from_attributes=True)
 
