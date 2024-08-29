@@ -2,12 +2,17 @@ from fastapi import FastAPI
 from contextlib import asynccontextmanager
 from .config import db
 from .routes import auth_routes
+from .utils.create_default_admin import create_default_admin
+from .utils.role_seeder import seed_roles
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     # Startup code
     await db.init()
     await db.create_all()
+    await seed_roles()
+    # Create default admin user
+    await create_default_admin()
     
     yield
     

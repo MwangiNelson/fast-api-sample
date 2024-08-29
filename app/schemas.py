@@ -3,33 +3,44 @@ from typing import Optional
 from pydantic import BaseModel, ConfigDict
 
 
+# Base user schema with common fields
 class BaseUser(BaseModel):
     fname: str
     lname: str
     email: str
     password: str
-    subscriptions_id: Optional[int] = None
+    
 
+
+# Corporate user inherits from base user and adds corporate-specific fields
 class CorporateUser(BaseUser):
     corporate_id: int
     role_id: int
 
-class RegisterRegularUser(BaseUser):
+
+# Registration schema for regular user
+class RegisterUser(BaseUser):
     pass
 
+
+# Registration schema for corporate user
 class RegisterCorporateUser(CorporateUser):
     pass
 
+
+# Registration schema for corporate itself
 class RegisterCorporate(BaseModel):
     name: str
     email: str
     password: str
-    corporate_id: int
+    corporate_id: Optional[int] = None
     subscriptions_id: Optional[int] = None
     role_id: int
     address: str
     billing_info: str
 
+
+# User schema used in responses, includes details about the user state
 class UserSchema(BaseUser):
     id: int
     verified: bool
@@ -38,6 +49,25 @@ class UserSchema(BaseUser):
     reset_code: Optional[str] = None
     reset_code_expires: Optional[datetime] = None
     role_id: int
+    corporate_id: Optional[int] = None
+    subscriptions_id: Optional[int] = None
+
+    model_config = ConfigDict(from_attributes=True)
+
+
+class RegisterResponseSchema(BaseModel):
+    """
+    Schema to return upon successful user registration.
+    Includes user details, verification status, and role information.
+    """
+    id: int
+    fname: str
+    lname: str
+    email: str
+    created_at: datetime
+    updated_at: datetime
+    verified: bool
+    role: Optional[str] = None
     corporate_id: Optional[int] = None
 
     model_config = ConfigDict(from_attributes=True)
