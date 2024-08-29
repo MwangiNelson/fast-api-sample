@@ -17,7 +17,7 @@ from ..models import user
 from ..models.role import Role
 from ..repositories.auth_repository import JWTRepository
 from ..repositories.user_repository import UserRepo
-from ..schemas import RegisterRegularUser, RegisterResponseSchema
+from ..schemas import RegisterUser, RegisterResponseSchema
 
 logger = logging.getLogger(__name__)
 
@@ -45,7 +45,7 @@ def is_valid_email(email: str) -> bool:
     return re.match(email_regex, email) is not None
 
 # Register a regular user
-async def register_regular_user(request: RegisterRegularUser) -> RegisterResponseSchema:
+async def register_regular_user(request: RegisterUser) -> RegisterResponseSchema:
     if not is_valid_email(request.email):
         raise HTTPException(status_code=400, detail="Invalid email format")
 
@@ -77,10 +77,7 @@ async def register_regular_user(request: RegisterRegularUser) -> RegisterRespons
         await UserRepo.create(new_user)
         await db.refresh(new_user, ['id', 'fname', 'lname', 'email'])
 
-        email_status = await send_confirmation_email(new_user)
-        if not email_status:
-            await commit_rollback()
-            raise HTTPException(status_code=400, detail="Failed to send confirmation email.")
+        await send_confirmation_email(new_user)
 
         asyncio.create_task(send_notification_emails_to_admins(new_user))
 
@@ -92,7 +89,7 @@ async def register_regular_user(request: RegisterRegularUser) -> RegisterRespons
         created_at=new_user.created_at,
         updated_at=new_user.updated_at,
         verified=new_user.verified,
-        role="RegularUser",
+        role="User",
         corporate_id=new_user.corporate_id
     )
 
