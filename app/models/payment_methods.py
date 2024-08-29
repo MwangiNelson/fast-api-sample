@@ -4,7 +4,21 @@ from sqlalchemy.orm import relationship, Mapped, mapped_column
 from ..config import Base
 from sqlalchemy.sql import text
 from sqlalchemy import ForeignKey
+from sqlalchemy import Enum
+from enum import Enum as PyEnum
 
+#enum for payment method status 
+class PaymentMethodStatus:
+    ACTIVE = "active"
+    INACTIVE = "inactive"
+    DELETED = "revoked"
+    EXPIRED = "expired"
+
+class PaymentMethodType(PyEnum):
+    VISA = "visa"
+    MASTERCARD = "mastercard"
+    BANK_TRANSFER = "bank_transfer"
+    MPESA = "mpesa"
 
 
 class PaymentMethod(Base):
@@ -14,8 +28,9 @@ class PaymentMethod(Base):
     user_id: Mapped[int] = mapped_column(Integer, ForeignKey('users.id'), nullable=True)
     coroporate_id: Mapped[int] = mapped_column(Integer, ForeignKey('corporates.id'), nullable=True)
     address: Mapped[str] = mapped_column(String(255))
-    method_name: Mapped[str] = mapped_column(String(255)) #e.g. visa, mastercard, bank transfer, mpesa
+    method_name: Mapped[PaymentMethodType] = mapped_column(Enum(PaymentMethodType), nullable=False)
     payment_details: Mapped[str] = mapped_column(String(255)) # e.g. card number, bank account number, etc
+    status: Mapped[PaymentMethodStatus] = mapped_column(String(255), default=PaymentMethodStatus.ACTIVE)
     created_at: Mapped[datetime] = mapped_column(TIMESTAMP, server_default=text('CURRENT_TIMESTAMP'))
     updated_at: Mapped[datetime] = mapped_column(TIMESTAMP, server_default=text('CURRENT_TIMESTAMP'), server_onupdate=text('CURRENT_TIMESTAMP'))
 
