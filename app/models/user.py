@@ -4,6 +4,9 @@ from typing import Optional
 from sqlalchemy import text, ForeignKey
 from sqlalchemy.dialects.mysql import VARCHAR, TIMESTAMP
 from sqlalchemy.orm import Mapped, mapped_column, relationship
+from .corporate import Corporate
+from .api_key import ApiKey
+from .subscription import Subscription
 
 from ..config import Base
 
@@ -28,7 +31,7 @@ class User(Base):
     email: Mapped[str] = mapped_column(VARCHAR(255), unique=True)
     password_hash: Mapped[str] = mapped_column(VARCHAR(255))
     role_id: Mapped[int] = mapped_column(ForeignKey("roles.id"))
-    corporate_id: Mapped[Optional[int]] = mapped_column(ForeignKey("corporates.id"), nullable=True)
+    corporate_id: Mapped[Optional[int]] = mapped_column(ForeignKey(Corporate.id), nullable=True)
     verified: Mapped[bool] = mapped_column(default=False, nullable=False)
     updated_at: Mapped[datetime] = mapped_column(TIMESTAMP, server_default=text('CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP'))
     created_at: Mapped[datetime] = mapped_column(TIMESTAMP, server_default=text('CURRENT_TIMESTAMP'))
@@ -39,4 +42,4 @@ class User(Base):
     role = relationship("Role", back_populates="users")
     corporate = relationship("Corporate", back_populates="users")
     subscriptions = relationship("Subscription", back_populates="user")
-    api_key = relationship("ApiKey", back_populates="user", uselist=False)
+    api_key = relationship("ApiKey", back_populates="user")
