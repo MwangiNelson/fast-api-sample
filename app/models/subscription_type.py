@@ -22,5 +22,5 @@ class SubscriptionType(Base):
     updated_at: Mapped[datetime] = mapped_column(TIMESTAMP, server_default=text('CURRENT_TIMESTAMP'), server_onupdate=text('CURRENT_TIMESTAMP'))
 
     #define relationship with the other tables
-    subscription = relationship("Subscription", back_populates="subscription_types")
+    subscription = relationship("Subscription", back_populates="subscription_type")
     

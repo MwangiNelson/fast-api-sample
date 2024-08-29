@@ -29,3 +29,4 @@ class Subscription(Base):
     # define relationship with the other tables
     subscription_type = relationship("SubscriptionType", back_populates="subscription")
     user = relationship("User", back_populates="subscriptions")
+    transactions = relationship("Transaction", back_populates="subscription")
