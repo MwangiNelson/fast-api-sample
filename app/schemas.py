@@ -71,3 +71,23 @@ class RegisterResponseSchema(BaseModel):
     corporate_id: Optional[int] = None
 
     model_config = ConfigDict(from_attributes=True)
+
+
+class LoginResponseSchema(BaseModel):
+    """
+    Schema to return upon successful user login.
+    Includes jwt token and user role information.
+    """
+    token: str
+    role: str
+    corporate_id: Optional[int] = None
+
+    model_config = ConfigDict(from_attributes=True)
+
+
+class LoginSchema(BaseModel):
+    """
+    Schema to validate login credentials.
+    """
+    email: str
+    password: str

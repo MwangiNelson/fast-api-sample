@@ -17,7 +17,7 @@ from ..models import user
 from ..models.role import Role
 from ..repositories.auth_repository import JWTRepository
 from ..repositories.user_repository import UserRepo
-from ..schemas import RegisterUser, RegisterResponseSchema
+from ..schemas import RegisterUser, RegisterResponseSchema, LoginResponseSchema, LoginSchema
 
 logger = logging.getLogger(__name__)
 
@@ -97,3 +97,32 @@ async def register_regular_user(request: RegisterUser) -> RegisterResponseSchema
         print(e)
         await commit_rollback()
         raise HTTPException(status_code=500, detail="Registration failed due to an internal error.")
+
+
+async def login_user(request: LoginSchema) -> LoginResponseSchema:
+    """
+    Login a user 
+    args:
+        request: LoginSchema - A validated user schema from the request body.
+    Returns:
+        LoginResponseSchema: The details of the authenticated user.
+    """
+    try:
+        user = await UserRepo.get_by_email(request.email)
+        if not user:
+            raise HTTPException(status_code=404, detail="User not found")
+
+        if not user.verified:
+            raise HTTPException(status_code=401, detail="User not verified")
+
+        if user and pwd_context.verify(request.password, user.password_hash):
+            token = JWTRepository(data={'email': user.email}).generate_token()
+            user_role = await UserRepo.get_role_by_id(user.role_id)
+            return LoginResponseSchema(token=token, role=user_role.role_name, corporate_id=user.corporate_id)
+        else:
+            raise HTTPException(status_code=401, detail="Invalid credentials")
+        
+    except Exception as e:
+        print(f"The error is: {e}")
+        raise HTTPException(status_code=500, detail="Login failed due to an internal error.")
+    

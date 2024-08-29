@@ -69,3 +69,18 @@ class UserRepo(BaseRepo):
         
         # Return the list of admin users
         return admins
+    
+    @classmethod
+    async def get_role_by_id(cls, role_id: int) -> Role | None:
+        """
+        Fetches a role by its ID.
+
+        Args:
+            role_id (int): The ID of the role to be fetched.
+
+        Returns:
+            Role | None: The role with the specified ID, or None if not found.
+        """
+        query = select(Role).where(Role.id == role_id)
+        result = await db.execute(query)
+        return result.scalar_one_or_none()
