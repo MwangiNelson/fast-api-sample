@@ -77,10 +77,7 @@ async def register_regular_user(request: RegisterRegularUser) -> RegisterRespons
         await UserRepo.create(new_user)
         await db.refresh(new_user, ['id', 'fname', 'lname', 'email'])
 
-        email_status = await send_confirmation_email(new_user)
-        if not email_status:
-            await commit_rollback()
-            raise HTTPException(status_code=400, detail="Failed to send confirmation email.")
+        await send_confirmation_email(new_user)
 
         asyncio.create_task(send_notification_emails_to_admins(new_user))
 
