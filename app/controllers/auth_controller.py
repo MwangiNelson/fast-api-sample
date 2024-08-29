@@ -18,6 +18,7 @@ from ..models.role import Role
 from ..repositories.auth_repository import JWTRepository
 from ..repositories.user_repository import UserRepo
 from ..schemas import RegisterUser, RegisterResponseSchema
+from ..helpers.email_validator import is_disposable_email
 
 logger = logging.getLogger(__name__)
 
@@ -48,6 +49,8 @@ def is_valid_email(email: str) -> bool:
 async def register_regular_user(request: RegisterUser) -> RegisterResponseSchema:
     if not is_valid_email(request.email):
         raise HTTPException(status_code=400, detail="Invalid email format")
+    if is_disposable_email(request.email):
+        raise HTTPException(status_code=400, detail="Disposable emails are not allowed")
 
     existing_user = await UserRepo.get_by_email(request.email)
     if existing_user:
