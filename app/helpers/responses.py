@@ -1,4 +1,5 @@
 # responses.py
+from fastapi.responses import JSONResponse
 
 # Common error responses
 common_responses = {
@@ -19,3 +20,29 @@ auth_responses = {
     403: {"description": "Forbidden - Access denied."},
     **common_responses,
 }
+
+
+def custom_http_exception(status_code: int, message: str):
+    """
+    Creates a custom error response in the format:
+    {
+        "status": "failed",
+        "message": <message>,
+        "data": {}
+    }
+    
+    Args:
+        status_code (int): The HTTP status code.
+        message (str): The error message.
+
+    Returns:
+        JSONResponse: The formatted error response.
+    """
+    return JSONResponse(
+        status_code=status_code,
+        content={
+            "status": "failed",
+            "message": message,
+            "data": {}
+        }
+    )

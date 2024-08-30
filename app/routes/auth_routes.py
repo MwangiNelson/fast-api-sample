@@ -2,7 +2,7 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, HTTPException, status
 
 from ..controllers.auth_controller import register_regular_user
-from ..helpers.responses import registration_responses
+from ..helpers.responses import registration_responses, custom_http_exception
 from ..schemas import RegisterUser, RegisterResponseSchema
 
 router = APIRouter(prefix='/auth', tags=['auth'])
@@ -27,7 +27,8 @@ async def register(user: Annotated[RegisterUser, Depends()]):
     try:
         return await register_regular_user(user)
     except HTTPException as e:
-        raise e
+        # Custom error response format
+        return custom_http_exception(e.status_code, e.detail)
     except Exception as e:
-        # Handle any unexpected errors gracefully and log if necessary
-        raise HTTPException(status_code=500, detail="An unexpected error occurred during registration.")
+        # Handle any unexpected errors gracefully
+        return custom_http_exception(500, "An unexpected error occurred during registration.")
