@@ -76,13 +76,13 @@ class RegisterResponseSchema(BaseModel):
 class LoginResponseSchema(BaseModel):
     """
     Schema to return upon successful user login.
-    Includes status_code content{status, message, and data(token, user_role, coorporate_id)}.
-
+    Includes status, message, and data(token, user_role, coorporate_id).
     """
-    status_code: int
-    content: dict
-    
-    
+    status: str
+    message: str
+    data: dict
+
+    model_config = ConfigDict(from_attributes=True)
 
 
 class LoginSchema(BaseModel):

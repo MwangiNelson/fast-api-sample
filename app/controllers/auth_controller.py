@@ -128,7 +128,7 @@ async def login_user(request: LoginSchema) -> LoginResponseSchema:
         
         return LoginResponseSchema(
             status="success",
-            message="User logged in successfully.",
+            message="User authenticated",
             data={
                 "token": token,
                 "user_role": user_role.role_name,
