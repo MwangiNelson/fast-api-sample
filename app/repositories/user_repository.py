@@ -53,23 +53,23 @@ class UserRepo(BaseRepo):
 
     @classmethod
     @db_error_handler
-    async def get_all_admins(cls) -> list:
+    async def get_all_admins(cls) -> list[User]:
         """
         Fetches all admin users from the database using a separate session.
-        
+    
         This method is primarily used to send notification emails to all admin users when 
         a new user registers. It is often called within an asynchronous task 
         (using `asyncio.create_task`), which runs independently from the main transaction 
         flow of the application.
-
+    
         Using a new session ensures that database operations within this method do not 
         interfere with the main session, preventing session state conflicts, especially 
         since the method operates in a different asynchronous context. This isolation 
         keeps the database interactions safe and predictable when running in a separate 
         thread or task.
-        
+    
         Returns:
-            list: A list of admin users with permissions to manage users.
+            list[User]: A list of admin users with permissions to manage users.
         """
         # Use a new independent session without affecting the main session
         async with await db.new_session() as session:
