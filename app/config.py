@@ -18,7 +18,6 @@ class DatabaseSession:
         """Initialize the DatabaseSession."""
         self.session = None
         self.engine = None
-        self.asyc_session_factory = None
 
     def __getattr__(self, item):
         return getattr(self.session, item)
