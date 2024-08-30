@@ -40,25 +40,10 @@ class RegisterCorporate(BaseModel):
     billing_info: str
 
 
-# User schema used in responses, includes details about the user state
-class UserSchema(BaseUser):
-    id: int
-    verified: bool
-    updated_at: datetime
-    created_at: datetime
-    reset_code: Optional[str] = None
-    reset_code_expires: Optional[datetime] = None
-    role_id: int
-    corporate_id: Optional[int] = None
-    subscriptions_id: Optional[int] = None
-
-    model_config = ConfigDict(from_attributes=True)
-
-
-class RegisterResponseSchema(BaseModel):
+# Base schema with common user data fields
+class BaseUserDataSchema(BaseModel):
     """
-    Schema to return upon successful user registration.
-    Includes user details, verification status, and role information.
+    Base schema representing common user data fields.
     """
     id: int
     fname: str
@@ -69,5 +54,26 @@ class RegisterResponseSchema(BaseModel):
     verified: bool
     role: Optional[str] = None
     corporate_id: Optional[int] = None
+
+    model_config = ConfigDict(from_attributes=True)
+
+# User schema inherits from BaseUserDataSchema
+class UserDataSchema(BaseUserDataSchema):
+    """
+    Schema representing the user data within responses.
+    Inherits from BaseUserDataSchema to avoid redundancy.
+    """
+    # Additional fields specific to UserDataSchema can be added here if needed
+    pass
+
+# Registration response schema inherits from BaseUserDataSchema
+class RegisterResponseSchema(BaseModel):
+    """
+    Schema to return upon successful user registration.
+    Includes the status, user details, and a success message.
+    """
+    status: str
+    data: Optional[dict] = None  # Data is expected to contain the user information encapsulated in a dict
+    message: str
 
     model_config = ConfigDict(from_attributes=True)
