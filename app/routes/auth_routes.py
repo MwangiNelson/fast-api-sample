@@ -12,8 +12,11 @@ async def register(user: Annotated[RegisterUser, Depends()]):
     Register route to create a new regular user.
     This route uses the register_regular_user function from the auth controller to handle user registration.
     
+
     Args:
+    
         user: RegisterRegularUser - A validated user schema from the request body.
+
 
     Returns:
         RegisterResponseSchema: The details of the registered user.
@@ -39,10 +42,11 @@ async def login(user: Annotated[LoginSchema, Depends()]):
     Returns:
         LoginResponseSchema: The details of the authenticated user.
     """
-    try:
-        return await login_user(user)
-    except HTTPException as e:
-        raise e
-    except Exception as e:
-        # Handle any unexpected errors gracefully and log if necessary
-        raise HTTPException(status_code=500, detail="An unexpected error occurred during login.")
+    return await login_user(user)
+    # try:
+    #     return await login_user(user)
+    # except HTTPException as e:
+    #     raise e
+    # except Exception as e:
+    #     # Handle any unexpected errors gracefully and log if necessary
+    #     raise HTTPException(status_code=500, detail="An unexpected error occurred during login.")

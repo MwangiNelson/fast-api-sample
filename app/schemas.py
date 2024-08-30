@@ -76,13 +76,13 @@ class RegisterResponseSchema(BaseModel):
 class LoginResponseSchema(BaseModel):
     """
     Schema to return upon successful user login.
-    Includes jwt token and user role information.
-    """
-    token: str
-    role: str
-    corporate_id: Optional[int] = None
+    Includes status_code content{status, message, and data(token, user_role, coorporate_id)}.
 
-    model_config = ConfigDict(from_attributes=True)
+    """
+    status_code: int
+    content: dict
+    
+    
 
 
 class LoginSchema(BaseModel):
