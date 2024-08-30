@@ -7,6 +7,10 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 from .corporate import Corporate
 from .api_key import ApiKey
 from .subscription import Subscription
+from .payment_methods import PaymentMethod
+from .wallet import Wallet
+# from .transaction import Transaction
+
 
 from ..config import Base
 
@@ -43,3 +47,5 @@ class User(Base):
     corporate = relationship("Corporate", back_populates="users")
     subscriptions = relationship("Subscription", back_populates="user")
     api_key = relationship("ApiKey", back_populates="user")
+    wallet = relationship("Wallet", back_populates="user")
+    payment_methods = relationship("PaymentMethod", back_populates="user")

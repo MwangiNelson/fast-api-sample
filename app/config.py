@@ -30,6 +30,7 @@ class DatabaseSession:
 
     async def create_all(self):
         """Create all tables."""
+        print(f"About to create following tables: {Base.metadata.tables.keys()}")
         async with self.engine.begin() as conn:
             await conn.run_sync(Base.metadata.create_all)
 
