@@ -18,6 +18,7 @@ class DatabaseSession:
         """Initialize the DatabaseSession."""
         self.session = None
         self.engine = None
+        self.asyc_session_factory = None
 
     def __getattr__(self, item):
         return getattr(self.session, item)
@@ -33,6 +34,15 @@ class DatabaseSession:
         print(f"About to create following tables: {Base.metadata.tables.keys()}")
         async with self.engine.begin() as conn:
             await conn.run_sync(Base.metadata.create_all)
+
+    async def new_session(self):
+        """Create a new independent session."""
+        # Creates a new session instance without altering the main session
+        session = async_sessionmaker(
+            self.engine, expire_on_commit=False, class_=AsyncSession
+        )()
+        return session
+
 
 db = DatabaseSession()
 
