@@ -18,3 +18,4 @@ class Corporate(Base):
 
     # Relationships
     users = relationship("User", back_populates="corporate")
+    wallet = relationship("Wallet", back_populates="corporate")
