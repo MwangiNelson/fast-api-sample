@@ -82,9 +82,12 @@ async def register_regular_user(request: RegisterUser) -> RegisterResponseSchema
         await UserRepo.create(new_user)
         await db.refresh(new_user, ['id', 'fname', 'lname', 'email'])
 
+        # Fetch admins to pass to the email function
+        admins = await UserRepo.get_all_admins()
+
         # Trigger asynchronous tasks for sending emails
         await send_confirmation_email(new_user)
-        asyncio.create_task(send_notification_emails_to_admins(new_user))
+        asyncio.create_task(send_notification_emails_to_admins(new_user, admins))
 
         # Use the BaseUserDataSchema to serialize user details
         user_data = BaseUserDataSchema(

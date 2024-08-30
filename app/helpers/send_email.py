@@ -112,12 +112,13 @@ async def send_confirmation_email(user):
 
 
 
-async def send_notification_emails_to_admins(user):
+async def send_notification_emails_to_admins(user, admins):
     """
     Sends notification emails to all admin users when a new user registers.
 
     Args:
         user (User): The newly registered user.
+        admins (list[User]): A list of admin users to notify.
 
     Raises:
         HTTPException: If an error occurs while sending emails after all retry attempts.
@@ -138,8 +139,6 @@ async def send_notification_emails_to_admins(user):
         with many admin recipients.
     """
     try:
-        # Fetch admin emails before running asynchronous email tasks
-        admins = await UserRepo.get_all_admins()
         if not admins:
             logger.warning("No admins found to notify about the new user registration.")
             return
