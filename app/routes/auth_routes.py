@@ -45,6 +45,8 @@ async def login(user: Annotated[LoginSchema, Depends()], response: Response):
     """
     try:
         data = await login_user(user)
+        #update data to a dictionary
+        data = data.dict()
         return ApiResponse.create_response(data=data, message="Login successful", status="success", status_code=200)
     except HTTPException as e:
         response.status_code = e.status_code  # Correct way to set the status code
