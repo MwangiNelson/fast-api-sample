@@ -130,19 +130,13 @@ async def login_user(request: LoginSchema) -> LoginResponseSchema:
         user_role = await UserRepo.get_role_by_id(user.role_id)
         
         return LoginResponseSchema(
-            status="success",
-            message="User authenticated",
-            data={
-                "token": token,
-                "user_role": user_role.role_name,
-                "corporate_id": user.corporate_id
-            }
+            token=token,
+            user_role=user_role.role_name,
+            corporate_id=user.corporate_id
         )
-
-    except HTTPException as http_err:
-        # Re-raise HTTP exceptions with original status code and message
-        raise http_err
+    except HTTPException as e:
+        print(f"An HTTPException occurred: {e}")
+        raise HTTPException(status_code=e.status_code, detail=e.detail)
     except Exception as e:
-        # Log the error with more context if possible
-        print(f"Unexpected error during user login: {e}")
-        raise HTTPException(status_code=500, detail="Internal server error during login.")
+        print(f"An unexpected error occurred: {e}")
+        raise HTTPException(status_code=500, detail="An unexpected error occurred during login.")

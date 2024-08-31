@@ -1,8 +1,9 @@
 from typing import Annotated
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, status, Response
 
 from ..controllers.auth_controller import register_regular_user, login_user
-from ..schemas import RegisterUser, RegisterResponseSchema, LoginResponseSchema, LoginSchema
+from ..schemas import RegisterUser, RegisterResponseSchema, LoginResponseSchema, LoginSchema, ResponseSchema
+from ..helpers import ApiResponse
 
 router = APIRouter(prefix='/auth', tags=['auth'])
 
@@ -29,24 +30,27 @@ async def register(user: Annotated[RegisterUser, Depends()]):
         # Handle any unexpected errors gracefully and log if necessary
         raise HTTPException(status_code=500, detail="An unexpected error occurred during registration.")
 
-
-@router.post('/login', response_model=LoginResponseSchema, status_code=status.HTTP_200_OK)
-async def login(user: Annotated[LoginSchema, Depends()]):
+@router.post('/login', response_model=ResponseSchema, status_code=status.HTTP_200_OK)
+async def login(user: Annotated[LoginSchema, Depends()], response: Response):
     """
     Login route to authenticate a user.
     This route uses the login_user function from the auth controller to handle user login.
 
     Args:
         user: LoginSchema - A validated user schema from the request body.
+        response: Response - The response object to set the status code dynamically.
 
     Returns:
-        LoginResponseSchema: The details of the authenticated user.
+        ResponseSchema: The details of the authenticated user or an error message.
     """
-    return await login_user(user)
-    # try:
-    #     return await login_user(user)
-    # except HTTPException as e:
-    #     raise e
-    # except Exception as e:
-    #     # Handle any unexpected errors gracefully and log if necessary
-    #     raise HTTPException(status_code=500, detail="An unexpected error occurred during login.")
+    try:
+        data = await login_user(user)
+        return ApiResponse.create_response(data=data, message="Login successful", status="success", status_code=200)
+    except HTTPException as e:
+        response.status_code = e.status_code  # Correct way to set the status code
+        print(f"An HTTPException occurred on router level: {e}")
+        return ApiResponse.create_response(message=e.detail, status="error", status_code=e.status_code, data=None)
+    except Exception as e:
+        response.status_code = 500  # Correct way to set the status code
+        print(f"An unexpected error occurred on router level: {e}")
+        return ApiResponse.create_response(message="An unexpected error occurred during login.", status="error", status_code=500, data=None)
