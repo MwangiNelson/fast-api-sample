@@ -104,16 +104,11 @@ async def register_regular_user(request: RegisterUser) -> RegisterResponseSchema
             corporate_id=new_user.corporate_id
         )
 
-        # Construct the response using RegisterResponseSchema
-        return RegisterResponseSchema(
-            status="success",
-            data={"user": user_data.dict()},
-            message="Registration successful. Please await verification of your account."
-        )
+        return user_data
     
     except SQLAlchemyError as e:
         logger.error(f"Database error: {e}")
-        raise Exception("A database error occurred. Please try again later.")
+        raise HTTPException(status_code =e.status_code, detail=e.detail)
 
     except Exception as e:
         await commit_rollback()
