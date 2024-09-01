@@ -1,13 +1,20 @@
 from typing import Annotated
 from fastapi import APIRouter, Depends, HTTPException, status, Response
 
+
+from ..helpers.responses import registration_responses, custom_http_exception
 from ..controllers.auth_controller import register_regular_user, login_user
 from ..schemas import RegisterUser, RegisterResponseSchema, LoginResponseSchema, LoginSchema, ResponseSchema
 from ..helpers import ApiResponse
 
 router = APIRouter(prefix='/auth', tags=['auth'])
 
-@router.post('/register', response_model=RegisterResponseSchema, status_code=status.HTTP_201_CREATED)
+@router.post(
+    '/register', 
+    response_model=RegisterResponseSchema, 
+    status_code=status.HTTP_201_CREATED,
+    responses=registration_responses
+)
 async def register(user: Annotated[RegisterUser, Depends()]):
     """
     Register route to create a new regular user.
@@ -15,9 +22,7 @@ async def register(user: Annotated[RegisterUser, Depends()]):
     
 
     Args:
-    
-        user: RegisterRegularUser - A validated user schema from the request body.
-
+        user: RegisterUser - A validated user schema from the request body.
 
     Returns:
         RegisterResponseSchema: The details of the registered user.
@@ -25,10 +30,12 @@ async def register(user: Annotated[RegisterUser, Depends()]):
     try:
         return await register_regular_user(user)
     except HTTPException as e:
-        raise e
+        # Custom error response format
+        return custom_http_exception(e.status_code, e.detail)
     except Exception as e:
-        # Handle any unexpected errors gracefully and log if necessary
-        raise HTTPException(status_code=500, detail="An unexpected error occurred during registration.")
+        # Handle any unexpected errors gracefully
+        return custom_http_exception(500, "An unexpected error occurred during registration.")
+
 
 @router.post('/login', response_model=ResponseSchema, status_code=status.HTTP_200_OK)
 async def login(user: Annotated[LoginSchema, Depends()], response: Response):

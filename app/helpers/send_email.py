@@ -112,22 +112,38 @@ async def send_confirmation_email(user):
 
 
 
-async def send_notification_emails_to_admins(user):
+async def send_notification_emails_to_admins(user, admins):
     """
     Sends notification emails to all admin users when a new user registers.
 
     Args:
         user (User): The newly registered user.
+        admins (list[User]): A list of admin users to notify.
 
     Raises:
         HTTPException: If an error occurs while sending emails after all retry attempts.
+    
+    Explanation:
+        This function is primarily used to notify admin users when a new user registers. 
+        It operates in a separate asynchronous task created using `asyncio.create_task` 
+        to ensure that the email-sending process does not block the main application flow.
+
+        Sending emails can involve significant delays due to network I/O, especially when 
+        there are multiple admins to notify. By running this function in a separate task, 
+        the main user registration process can proceed without waiting for all the emails 
+        to be sent.
+
+        The use of `asyncio.gather` allows multiple email-sending operations to run 
+        concurrently, making the process efficient and fast. This approach improves the 
+        overall performance and responsiveness of the application, especially in scenarios 
+        with many admin recipients.
     """
     try:
-        admins = await UserRepo.get_all_admins()
         if not admins:
             logger.warning("No admins found to notify about the new user registration.")
             return
 
+        # Prepare the email tasks for sending notifications
         admin_tasks = [
             async_send_email(
                 admin.email,
@@ -138,6 +154,7 @@ async def send_notification_emails_to_admins(user):
             for admin in admins
         ]
 
+        # Use gather to run all email tasks asynchronously
         await asyncio.gather(*admin_tasks)
         logger.info(f"Notification emails sent to {len(admins)} admins for new user registration: {user.email}")
 
@@ -147,4 +164,7 @@ async def send_notification_emails_to_admins(user):
 
     except Exception as e:
         logger.error(f"Unexpected error while sending notification emails to admins: {e}")
-        raise HTTPException(status_code=500, detail=f"An unexpected error occurred while sending notification emails to admins: {e}")
+        raise HTTPException(
+            status_code=500, 
+            detail=f"An unexpected error occurred while sending notification emails to admins: {e}"
+        )

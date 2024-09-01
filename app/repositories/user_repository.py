@@ -3,21 +3,22 @@ This module handles all the database operations for the user model
 such as create, read, update, delete, etc.
 """
 
-from sqlalchemy import select, update, delete, and_
+from sqlalchemy import select
 from app.config import db, commit_rollback
-from app.models import user
 from app.models.user import User
 from app.models.role import Role
 from .base_repository import BaseRepo
+from app.utils.error_handlers import db_error_handler
 from fastapi import HTTPException
 from sqlalchemy.exc import SQLAlchemyError
 
 
 class UserRepo(BaseRepo):
     
-    model = user.User
+    model = User
 
     @classmethod
+    @db_error_handler
     async def create(cls, user: User) -> User:
         """
         Creates a new user record in the database.
@@ -34,10 +35,10 @@ class UserRepo(BaseRepo):
         # Commit and refresh user to get updated fields
         await commit_rollback()
         await db.refresh(user, ['id', 'fname', 'lname', 'email'])
-
         return user
     
     @classmethod
+    @db_error_handler
     async def get_by_email(cls, email: str) -> User | None:
         """
         Fetches a user by email.
@@ -60,23 +61,19 @@ class UserRepo(BaseRepo):
     
 
     @classmethod
+    @db_error_handler
     async def get_all_admins(cls) -> list[User]:
         """
         Fetches all admin users from the database.
 
         Returns:
-            list[User]: A list of users with admin permissions.
+            list[User]: A list of admin users with permissions to manage users.
         """
-        # Define the query to get users with admin roles
         query = select(User).join(Role).where(
             Role.permissions['users'].contains(['create', 'read', 'update', 'delete'])
         )
-
-        # Execute the query and fetch the results
         result = await db.execute(query)
         admins = result.scalars().all()
-        
-        # Return the list of admin users
         return admins
     
     @classmethod

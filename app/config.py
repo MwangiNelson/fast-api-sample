@@ -34,6 +34,15 @@ class DatabaseSession:
         async with self.engine.begin() as conn:
             await conn.run_sync(Base.metadata.create_all)
 
+    async def new_session(self):
+        """Create a new independent session."""
+        # Creates a new session instance without altering the main session
+        session = async_sessionmaker(
+            self.engine, expire_on_commit=False, class_=AsyncSession
+        )()
+        return session
+
+
 db = DatabaseSession()
 
 

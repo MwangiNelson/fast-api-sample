@@ -10,15 +10,18 @@ from jose import jwt, JWTError
 from passlib.context import CryptContext
 from pydantic import BaseModel
 from sqlalchemy.sql import select
+from sqlalchemy.exc import SQLAlchemyError
+from typing import Union
 
 from ..config import db, commit_rollback
 from ..helpers.send_email import send_confirmation_email, send_notification_emails_to_admins
-from ..models import user
+from ..helpers.email_validator import is_disposable_email
+from ..models.user import User
 from ..models.role import Role
 from ..repositories.auth_repository import JWTRepository
 from ..repositories.user_repository import UserRepo
-from ..schemas import RegisterUser, RegisterResponseSchema, LoginResponseSchema, LoginSchema
-from ..helpers.email_validator import is_disposable_email
+from ..schemas import RegisterUser, RegisterResponseSchema, BaseUserDataSchema, LoginResponseSchema, LoginSchema
+
 
 logger = logging.getLogger(__name__)
 
@@ -47,6 +50,7 @@ def is_valid_email(email: str) -> bool:
 
 # Register a regular user
 async def register_regular_user(request: RegisterUser) -> RegisterResponseSchema:
+    # Validate email format and check if it's disposable
     if not is_valid_email(request.email):
         raise HTTPException(status_code=400, detail="Invalid email format")
     if is_disposable_email(request.email):
@@ -65,7 +69,7 @@ async def register_regular_user(request: RegisterUser) -> RegisterResponseSchema
         raise HTTPException(status_code=400, detail="RegularUser role not found. Please seed the roles.")
 
     # Create a new user with the fetched role_id
-    new_user = user.User(
+    new_user = User(
         fname=request.fname,
         lname=request.lname,
         email=request.email,
@@ -80,30 +84,41 @@ async def register_regular_user(request: RegisterUser) -> RegisterResponseSchema
         await UserRepo.create(new_user)
         await db.refresh(new_user, ['id', 'fname', 'lname', 'email'])
 
+        # Fetch admins to pass to the email function
+        admins = await UserRepo.get_all_admins()
+
+        # Trigger asynchronous tasks for sending emails
         await send_confirmation_email(new_user)
+        asyncio.create_task(send_notification_emails_to_admins(new_user, admins))
 
-        asyncio.create_task(send_notification_emails_to_admins(new_user))
+        # Use the BaseUserDataSchema to serialize user details
+        user_data = BaseUserDataSchema(
+            id=new_user.id,
+            fname=new_user.fname,
+            lname=new_user.lname,
+            email=new_user.email,
+            created_at=new_user.created_at,
+            updated_at=new_user.updated_at,
+            verified=new_user.verified,
+            role="User",
+            corporate_id=new_user.corporate_id
+        )
 
+        # Construct the response using RegisterResponseSchema
         return RegisterResponseSchema(
-        id=new_user.id,
-        fname=new_user.fname,
-        lname=new_user.lname,
-        email=new_user.email,
-        created_at=new_user.created_at,
-        updated_at=new_user.updated_at,
-        verified=new_user.verified,
-        role="User",
-        corporate_id=new_user.corporate_id
-    )
+            status="success",
+            data={"user": user_data.dict()},
+            message="Registration successful. Please await verification of your account."
+        )
+    
+    except SQLAlchemyError as e:
+        logger.error(f"Database error: {e}")
+        raise Exception("A database error occurred. Please try again later.")
 
     except Exception as e:
-        print(e)
         await commit_rollback()
         raise HTTPException(status_code=500, detail="Registration failed due to an internal error.")
 
-
-from fastapi import HTTPException
-from typing import Union
 
 async def login_user(request: LoginSchema) -> LoginResponseSchema:
     """
