@@ -1,6 +1,18 @@
 from datetime import datetime
-from typing import Optional
+from typing import Optional, TypeVar, Generic
 from pydantic import BaseModel, ConfigDict
+from pydantic.generics import GenericModel
+
+
+class ResponseSchema(BaseModel):
+    """
+    Base response schema to return a consistent response format.
+    
+    """
+    status: str
+    message: str
+    data: dict | None = None
+    status_code: int  
 
 
 # Base user schema with common fields
@@ -28,7 +40,6 @@ class RegisterCorporateUser(CorporateUser):
     pass
 
 
-# Registration schema for corporate itself
 class RegisterCorporate(BaseModel):
     name: str
     email: str
@@ -38,6 +49,20 @@ class RegisterCorporate(BaseModel):
     role_id: int
     address: str
     billing_info: str
+
+
+class UserSchema(BaseUser):
+    id: int
+    verified: bool
+    updated_at: datetime
+    created_at: datetime
+    reset_code: Optional[str] = None
+    reset_code_expires: Optional[datetime] = None
+    role_id: int
+    corporate_id: Optional[int] = None
+    subscriptions_id: Optional[int] = None
+
+    model_config = ConfigDict(from_attributes=True)
 
 
 # Base schema with common user data fields
@@ -77,3 +102,20 @@ class RegisterResponseSchema(BaseModel):
     message: str
 
     model_config = ConfigDict(from_attributes=True)
+
+class LoginResponseSchema(BaseModel):
+    """
+    Schema to return upon successful user login.
+    Includes user details and a JWT token.
+    """
+    token: str
+    user_role: str
+    corporate_id: Optional[int] = None
+
+
+class LoginSchema(BaseModel):
+    """
+    Schema to validate login credentials.
+    """
+    email: str
+    password: str

@@ -11,15 +11,17 @@ from passlib.context import CryptContext
 from pydantic import BaseModel
 from sqlalchemy.sql import select
 from sqlalchemy.exc import SQLAlchemyError
+from typing import Union
 
 from ..config import db, commit_rollback
 from ..helpers.send_email import send_confirmation_email, send_notification_emails_to_admins
+from ..helpers.email_validator import is_disposable_email
 from ..models.user import User
 from ..models.role import Role
 from ..repositories.auth_repository import JWTRepository
 from ..repositories.user_repository import UserRepo
-from ..schemas import RegisterUser, RegisterResponseSchema, BaseUserDataSchema
-from ..helpers.email_validator import is_disposable_email
+from ..schemas import RegisterUser, RegisterResponseSchema, BaseUserDataSchema, LoginResponseSchema, LoginSchema
+
 
 logger = logging.getLogger(__name__)
 
@@ -116,3 +118,40 @@ async def register_regular_user(request: RegisterUser) -> RegisterResponseSchema
     except Exception as e:
         await commit_rollback()
         raise HTTPException(status_code=500, detail="Registration failed due to an internal error.")
+
+
+async def login_user(request: LoginSchema) -> LoginResponseSchema:
+    """
+    Log in a user.
+    
+    Args:
+        request (LoginSchema): A validated user schema from the request body.
+        
+    Returns:
+        LoginResponseSchema: The details of the authenticated user.
+    """
+    try:
+        user = await UserRepo.get_by_email(request.email)
+        if not user:
+            raise HTTPException(status_code=404, detail="User not found.")
+
+        if not user.verified:
+            raise HTTPException(status_code=401, detail="User account not verified.")
+
+        if not pwd_context.verify(request.password, user.password_hash):
+            raise HTTPException(status_code=401, detail="Invalid email or password.")
+
+        token = JWTRepository(data={'email': user.email}).generate_token()
+        user_role = await UserRepo.get_role_by_id(user.role_id)
+        
+        return LoginResponseSchema(
+            token=token,
+            user_role=user_role.role_name,
+            corporate_id=user.corporate_id
+        )
+    except HTTPException as e:
+        print(f"An HTTPException occurred: {e}")
+        raise HTTPException(status_code=e.status_code, detail=e.detail)
+    except Exception as e:
+        print(f"An unexpected error occurred: {e}")
+        raise HTTPException(status_code=500, detail="An unexpected error occurred during login.")
