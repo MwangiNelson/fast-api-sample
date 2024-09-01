@@ -17,7 +17,7 @@ from ..models import user
 from ..models.role import Role
 from ..repositories.auth_repository import JWTRepository
 from ..repositories.user_repository import UserRepo
-from ..schemas import RegisterUser, RegisterResponseSchema
+from ..schemas import RegisterUser, RegisterResponseSchema, LoginResponseSchema, LoginSchema
 from ..helpers.email_validator import is_disposable_email
 
 logger = logging.getLogger(__name__)
@@ -100,3 +100,43 @@ async def register_regular_user(request: RegisterUser) -> RegisterResponseSchema
         print(e)
         await commit_rollback()
         raise HTTPException(status_code=500, detail="Registration failed due to an internal error.")
+
+
+from fastapi import HTTPException
+from typing import Union
+
+async def login_user(request: LoginSchema) -> LoginResponseSchema:
+    """
+    Log in a user.
+    
+    Args:
+        request (LoginSchema): A validated user schema from the request body.
+        
+    Returns:
+        LoginResponseSchema: The details of the authenticated user.
+    """
+    try:
+        user = await UserRepo.get_by_email(request.email)
+        if not user:
+            raise HTTPException(status_code=404, detail="User not found.")
+
+        if not user.verified:
+            raise HTTPException(status_code=401, detail="User account not verified.")
+
+        if not pwd_context.verify(request.password, user.password_hash):
+            raise HTTPException(status_code=401, detail="Invalid email or password.")
+
+        token = JWTRepository(data={'email': user.email}).generate_token()
+        user_role = await UserRepo.get_role_by_id(user.role_id)
+        
+        return LoginResponseSchema(
+            token=token,
+            user_role=user_role.role_name,
+            corporate_id=user.corporate_id
+        )
+    except HTTPException as e:
+        print(f"An HTTPException occurred: {e}")
+        raise HTTPException(status_code=e.status_code, detail=e.detail)
+    except Exception as e:
+        print(f"An unexpected error occurred: {e}")
+        raise HTTPException(status_code=500, detail="An unexpected error occurred during login.")

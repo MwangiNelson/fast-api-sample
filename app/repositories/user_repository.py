@@ -9,6 +9,9 @@ from app.models import user
 from app.models.user import User
 from app.models.role import Role
 from .base_repository import BaseRepo
+from fastapi import HTTPException
+from sqlalchemy.exc import SQLAlchemyError
+
 
 class UserRepo(BaseRepo):
     
@@ -45,9 +48,15 @@ class UserRepo(BaseRepo):
         Returns:
             User | None: The user with the specified email, or None if not found.
         """
-        query = select(cls.model).where(cls.model.email == email)
-        result = await db.execute(query)
-        return result.scalar_one_or_none()
+        try:
+            query = select(User).where(User.email == email)
+            return (await db.execute(query)).scalar_one_or_none()
+        except SQLAlchemyError as e:
+            print(f"The following error occurred: {e}")
+            raise HTTPException(status_code=500, detail="An unexpected error occurred.")
+        except Exception as e:
+            print(f"The following error occurred: {e}")
+            raise HTTPException(status_code=500, detail="An unexpected error occurred.")
     
 
     @classmethod
@@ -69,3 +78,18 @@ class UserRepo(BaseRepo):
         
         # Return the list of admin users
         return admins
+    
+    @classmethod
+    async def get_role_by_id(cls, role_id: int) -> Role | None:
+        """
+        Fetches a role by its ID.
+
+        Args:
+            role_id (int): The ID of the role to be fetched.
+
+        Returns:
+            Role | None: The role with the specified ID, or None if not found.
+        """
+        query = select(Role).where(Role.id == role_id)
+        result = await db.execute(query)
+        return result.scalar_one_or_none()
