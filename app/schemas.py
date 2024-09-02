@@ -11,8 +11,7 @@ class ResponseSchema(BaseModel):
     """
     status: str
     message: str
-    data: dict | None = None
-    status_code: int  
+    data: dict | None = None 
 
 
 # Base user schema with common fields

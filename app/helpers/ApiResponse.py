@@ -16,10 +16,9 @@ from ..schemas import ResponseSchema
 #     """
 #     return ResponseSchema(status=status, message=message, data=data)
 
-def create_response(message: str, status: str, status_code: int, data: dict | None = None):
+def create_response(message: str, status: str, data: dict | None = None):
         return ResponseSchema(
             status=status,
             message=message,
-            data=data,
-            status_code=status_code  # Pass the status_code
+            data=data
         )

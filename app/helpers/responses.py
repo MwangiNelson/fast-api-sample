@@ -21,6 +21,14 @@ auth_responses = {
     **common_responses,
 }
 
+#login responses
+login_responses = {
+    400: {"description": "Bad Request - Invalid input data."},
+    401: {"description": "Unauthorized - Invalid credentials."},
+    404: {"description": "Not Found - User not found."},
+    **common_responses,
+}
+
 
 def custom_http_exception(status_code: int, message: str):
     """
