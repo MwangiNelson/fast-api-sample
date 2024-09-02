@@ -11,16 +11,14 @@ router = APIRouter(prefix='/auth', tags=['auth'])
 
 @router.post(
     '/register', 
-    response_model=RegisterResponseSchema, 
-    status_code=status.HTTP_201_CREATED,
+    response_model=RegisterResponseSchema,
     responses=registration_responses
 )
-async def register(user: Annotated[RegisterUser, Depends()]):
+async def register(user: Annotated[RegisterUser, Depends()], response: Response):
     """
     Register route to create a new regular user.
     This route uses the register_regular_user function from the auth controller to handle user registration.
     
-
     Args:
         user: RegisterUser - A validated user schema from the request body.
 
@@ -28,14 +26,30 @@ async def register(user: Annotated[RegisterUser, Depends()]):
         RegisterResponseSchema: The details of the registered user.
     """
     try:
-        return await register_regular_user(user)
+        data = await register_regular_user(user)
+        data = data.dict()
+        return ApiResponse.create_response(
+            data=data, 
+            message="User registration successful", 
+            status="success", 
+            status_code=201
+        )
     except HTTPException as e:
-        # Custom error response format
-        return custom_http_exception(e.status_code, e.detail)
+        response.status_code = e.status_code
+        return ApiResponse.create_response(
+            message=e.detail, 
+            status="error", 
+            status_code=e.status_code, 
+            data=None
+        )
     except Exception as e:
-        # Handle any unexpected errors gracefully
-        return custom_http_exception(500, "An unexpected error occurred during registration.")
-
+        response.status_code = 500
+        return ApiResponse.create_response(
+            message="An unexpected error occurred during registration.", 
+            status="error", 
+            status_code=500, 
+            data=None
+        )
 
 @router.post('/login', response_model=ResponseSchema, status_code=status.HTTP_200_OK)
 async def login(user: Annotated[LoginSchema, Depends()], response: Response):
