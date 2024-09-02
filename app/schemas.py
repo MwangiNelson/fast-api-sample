@@ -118,3 +118,19 @@ class LoginSchema(BaseModel):
     """
     email: str
     password: str
+
+
+class RessetCodeSchema(BaseModel):
+    """
+    Schema to validate email for password reset.
+    """
+    email: str
+
+
+class ResetPasswordSchema(BaseModel):
+    """
+    Schema to validate password reset credentials.
+    """
+    email: str
+    reset_code: str
+    new_password: str

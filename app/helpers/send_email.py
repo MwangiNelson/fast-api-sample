@@ -168,3 +168,36 @@ async def send_notification_emails_to_admins(user, admins):
             status_code=500, 
             detail=f"An unexpected error occurred while sending notification emails to admins: {e}"
         )
+
+
+async def send_reset_code_email(user):
+    """
+    Sends a reset code email to the user for password recovery.
+    Args:
+        user (User): The user object containing user information.
+    Raises:
+        HTTPException: If sending the email fails after all retry attempts.
+    """
+    try:
+        # Format the email content more clearly
+        email_subject = "Amua Sasa - Password Reset Code"
+        email_body = (
+            f"We Heard you forgot your password. No worries!\n"
+            f"Here is your reset code: {user.reset_code}\n\n"
+            f"Please use this code to reset your password.\n\n"
+            f"If you didn't request this, please ignore this email. or reach out to our support team.\n\n"
+        )
+        # Await the async email sending function
+        await async_send_email(user.email, user.fname, email_subject, email_body)
+        
+        logger.info(f"Reset code email sent to {user.email}")
+
+    except HTTPException as e:
+        # If all retries fail, log and raise the HTTPException
+        logger.error(f"Failed to send reset code email after retries: {e.detail}")
+        raise HTTPException(status_code=500, detail=f"Failed to send reset code email to {user.email}: {e}")
+
+    except Exception as e:
+        # Capture unexpected errors
+        logger.error(f"Unexpected error while sending reset code email: {e}")
+        raise HTTPException(status_code=500, detail=f"An unexpected error occurred while sending reset code email to {user.email}: {e}")
