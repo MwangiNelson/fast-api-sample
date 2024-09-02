@@ -60,3 +60,13 @@ def user_data():
         "email": "mtsumijr@gmail.com",
         "password_hash": "securepassword123"
     }
+
+# Tests register_route
+@pytest.fixture
+def new_user_data():
+    return {
+        "fname": "John",
+        "lname": "Doe",
+        "email": "mtsumijr@gmail.com",
+        "password": "securepassword123"
+    }
