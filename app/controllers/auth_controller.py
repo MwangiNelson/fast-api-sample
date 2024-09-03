@@ -1,8 +1,10 @@
 import asyncio
 import logging
 import re
-from datetime import datetime, timezone
+import random
+import string
 
+from datetime import datetime, timezone, timedelta
 from decouple import config
 from fastapi import Depends, HTTPException
 from fastapi.security import OAuth2PasswordBearer
@@ -13,14 +15,15 @@ from sqlalchemy.sql import select
 from sqlalchemy.exc import SQLAlchemyError
 from typing import Union
 
+
 from ..config import db, commit_rollback
-from ..helpers.send_email import send_confirmation_email, send_notification_emails_to_admins
+from ..helpers.send_email import send_confirmation_email, send_notification_emails_to_admins, send_reset_code_email
 from ..helpers.email_validator import is_disposable_email
 from ..models.user import User
 from ..models.role import Role
 from ..repositories.auth_repository import JWTRepository
 from ..repositories.user_repository import UserRepo
-from ..schemas import RegisterUser, RegisterResponseSchema, BaseUserDataSchema, LoginResponseSchema, LoginSchema
+from ..schemas import RegisterUser, RegisterResponseSchema, BaseUserDataSchema, LoginResponseSchema, LoginSchema, ResetCodeSchema, ResetPasswordSchema
 
 
 logger = logging.getLogger(__name__)
@@ -150,3 +153,95 @@ async def login_user(request: LoginSchema) -> LoginResponseSchema:
     except Exception as e:
         print(f"An unexpected error occurred: {e}")
         raise HTTPException(status_code=500, detail="An unexpected error occurred during login.")
+
+
+async def reset_code(request: ResetCodeSchema) -> dict:
+    """
+    Reset code route to send a reset code to the user's email.
+    This route uses the forgot_password function from the auth controller to handle the reset code process.
+
+    Args:
+        request (ResetCodeSchema): A validated user schema from the request body.
+
+    Returns:
+        dict: A message indicating the status of the reset code process.
+    """
+    try:
+        user = await UserRepo.get_by_email(request.email)
+        if not user:
+            raise HTTPException(status_code=404, detail="User not found.")
+
+        if not user.verified:
+            raise HTTPException(status_code=401, detail="User account not verified.")
+        
+        current_time = datetime.now(timezone.utc)
+        expire_date = current_time + timedelta(hours=6)
+        reset_code = ''.join(random.choices(string.ascii_letters + string.digits, k=6))
+        user.reset_code = reset_code
+        user.reset_code_expires = expire_date
+        await commit_rollback()
+
+        # Send the reset code to the user's email
+        await send_reset_code_email(user)
+        return {"message": "Reset code sent successfully."}
+    except SQLAlchemyError as e:
+        logger.error(f"Database error: {e}")
+        raise HTTPException(status_code=500, detail=f"The following error occurred: {e}")
+    
+    except HTTPException as e:
+        logger.error(f"HTTP error: {e}")
+        raise HTTPException(status_code=e.status_code, detail=e.detail)
+    except Exception as e:
+        logger.error(f"An unexpected error occurred: {e}")
+        raise HTTPException(status_code=500, detail=f"An unexpected error occurred: {e}")
+    
+
+async def reset_password(request: ResetPasswordSchema) -> dict:
+    """
+    Reset password route to reset the user's password.
+    This route uses the reset_password function from the auth controller to handle the password reset process.
+
+    Args:
+
+        user (ResetPasswordSchema): A validated user schema from the request body.
+                                    with email, reset_code, and new_password fields.
+
+    Returns:
+        dict: A message indicating the status of the password reset process.
+    """
+    try:
+        user = await UserRepo.get_by_email(request.email)
+        if not user:
+            raise HTTPException(status_code=404, detail="User not found.")
+
+        if not user.verified:
+            raise HTTPException(status_code=401, detail="User account not verified.")
+
+        if user.reset_code != request.reset_code:
+            raise HTTPException(status_code=400, detail="Invalid reset code.")
+        
+        # Ensure current_time is offset-aware
+        current_time = datetime.now(timezone.utc)
+
+        # Convert naive datetime to offset-aware
+        if user.reset_code_expires.tzinfo is None:
+            user_reset_code_expires = user.reset_code_expires.replace(tzinfo=timezone.utc)
+        else:
+            user_reset_code_expires = user.reset_code_expires
+
+        if user_reset_code_expires < current_time:
+            raise HTTPException(status_code=400, detail="Reset code has expired. Please request a new one.")
+
+        password = pwd_context.hash(request.new_password)
+        await UserRepo.update_password(user, password)
+        return {"message": "Password reset successful."}
+    except SQLAlchemyError as e:
+        logger.error(f"Database error: {e}")
+        raise HTTPException(status_code=500, detail=f"The following error occurred: {e}")
+    except HTTPException as e:
+        logger.error(f"HTTP error: {e}")
+        raise HTTPException(status_code=e.status_code, detail=e.detail)
+    except Exception as e:
+        logger.error(f"An unexpected error occurred: {e}")
+        raise HTTPException(status_code=500, detail=f"An unexpected error occurred: {e}")
+    

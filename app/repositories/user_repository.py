@@ -90,3 +90,28 @@ class UserRepo(BaseRepo):
         query = select(Role).where(Role.id == role_id)
         result = await db.execute(query)
         return result.scalar_one_or_none()
+    
+    @classmethod
+    async def update_password(cls, user: User, password: str) -> User:
+        """
+        Updates the password of a user.
+        set reset_code = None, reset_code_expires = None
+
+        Args:
+            user (User): The user whose password is to be updated.
+            password (str): The new password to be set.
+
+        Returns:
+            User: The user with the updated password.
+        """
+        try:
+            user.password = password
+            user.reset_code = None
+            user.reset_code_expires = None
+            await commit_rollback()
+            return f"Password updated successfully for {user.email}"
+        except SQLAlchemyError as e:
+            raise HTTPException(status_code=500, detail="An unexpected sqlalchemy error occurred.")
+        except Exception as e:
+            raise HTTPException(status_code=500, detail="An unexpected error occurred.")
+        
