@@ -1,8 +1,8 @@
 import pytest
-from httpx import AsyncClient
+from httpx import AsyncClient, ASGITransport
 from app.main import app
 from sqlalchemy import text
-from tests.test_utils import seed_roles_locally, create_admin_locally
+from tests.integration.test_utils import seed_roles_locally, create_admin_locally
 
 @pytest.mark.asyncio
 async def test_register_route(new_user_data, session, mocker):
@@ -21,7 +21,7 @@ async def test_register_route(new_user_data, session, mocker):
         mocker.patch('app.repositories.user_repository.db.session', session_instance)
 
         # Use AsyncClient for async testing
-        async with AsyncClient(app=app, base_url="http://test") as ac:
+        async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as ac:
             response = await ac.post("/auth/register", json=new_user_data)
 
             # Print or log the response JSON to see the error details if any

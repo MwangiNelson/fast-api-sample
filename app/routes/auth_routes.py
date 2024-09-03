@@ -12,7 +12,8 @@ router = APIRouter(prefix='/auth', tags=['auth'])
 @router.post(
     '/register',
     response_model=ResponseSchema,
-    responses=registration_responses
+    responses=registration_responses,
+    status_code=status.HTTP_201_CREATED
 )
 async def register(user: Annotated[RegisterUser, Body(...)], response: Response):
     """

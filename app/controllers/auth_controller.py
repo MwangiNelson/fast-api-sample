@@ -88,8 +88,8 @@ async def register_regular_user(request: RegisterUser) -> RegisterResponseSchema
         admins = await UserRepo.get_all_admins()
 
         # Trigger asynchronous tasks for sending emails
-        # await send_confirmation_email(new_user)
-        # asyncio.create_task(send_notification_emails_to_admins(new_user, admins))    
+        await send_confirmation_email(new_user)
+        asyncio.create_task(send_notification_emails_to_admins(new_user, admins))    
 
         # Test fail here because of expired user object
         logger.warning(f" Serializing User {new_user.email} for response, where code fails because of exired user object")

@@ -12,7 +12,7 @@ TEST_DATABASE_URL = config("TEST_DATABASE_URL")
 
 # New async engine and sessionmaker for testing
 engine = create_async_engine(TEST_DATABASE_URL, future=True, echo=True)
-TestingSessionLocal = async_sessionmaker(autocommit=False, autoflush=False, bind=engine, class_=AsyncSession)
+TestingSessionLocal = async_sessionmaker(autocommit=False, autoflush=False, bind=engine, class_=AsyncSession, expire_on_commit=False)
 
 @pytest.fixture(scope="session")
 async def db():
