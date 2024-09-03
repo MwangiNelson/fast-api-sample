@@ -103,7 +103,7 @@ async def register_regular_user(request: RegisterUser) -> RegisterResponseSchema
             created_at=new_user.created_at,
             updated_at=new_user.updated_at,
             verified=new_user.verified,
-            role="User",
+            role="RegularUser",
             corporate_id=new_user.corporate_id
         )
 
