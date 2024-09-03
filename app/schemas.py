@@ -90,18 +90,6 @@ class UserDataSchema(BaseUserDataSchema):
     # Additional fields specific to UserDataSchema can be added here if needed
     pass
 
-# Registration response schema inherits from BaseUserDataSchema
-class RegisterResponseSchema(BaseModel):
-    """
-    Schema to return upon successful user registration.
-    Includes the status, user details, and a success message.
-    """
-    status: str
-    data: Optional[dict] = None  # Data is expected to contain the user information encapsulated in a dict
-    message: str
-
-    model_config = ConfigDict(from_attributes=True)
-
 class LoginResponseSchema(BaseModel):
     """
     Schema to return upon successful user login.
