@@ -120,7 +120,7 @@ class LoginSchema(BaseModel):
     password: str
 
 
-class RessetCodeSchema(BaseModel):
+class ResetCodeSchema(BaseModel):
     """
     Schema to validate email for password reset.
     """

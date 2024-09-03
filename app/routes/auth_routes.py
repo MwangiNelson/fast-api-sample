@@ -1,13 +1,16 @@
 from typing import Annotated
 from fastapi import APIRouter, Depends, HTTPException, status, Response, Body
+import logging
 
 
 from ..helpers.responses import registration_responses, login_responses, reset_password_responses, forgot_password_responses
 from ..controllers.auth_controller import register_regular_user, login_user
 from ..helpers import ApiResponse
 from ..helpers import responses as ApimodelResponses
-from ..schemas import RegisterUser, RegisterResponseSchema, LoginResponseSchema, LoginSchema, ResponseSchema, RessetCodeSchema, ResetPasswordSchema
+from ..schemas import RegisterUser, RegisterResponseSchema, LoginResponseSchema, LoginSchema, ResponseSchema, ResetCodeSchema, ResetPasswordSchema
 from ..controllers import auth_controller
+
+logger = logging.getLogger(__name__)
 
 
 router = APIRouter(prefix='/auth', tags=['auth'])
@@ -84,13 +87,13 @@ async def login(user: Annotated[LoginSchema, Body(...)], response: Response):
 @router.get('/reset-code',
                 response_model=ResponseSchema,
                 responses=forgot_password_responses)
-async def reset_code(User: Annotated[RessetCodeSchema, Depends()], response: Response):
+async def reset_code(User: Annotated[ResetCodeSchema, Depends()], response: Response):
     """
     Reset code route to send a reset code to the user's email.
     This route uses the forgot_password function from the auth controller to handle the reset code process.
 
     Args:
-        user: RessetCodeSchema - A validated user schema from the request body.
+        user: ResetCodeSchema - A validated user schema from the request body.
         response: Response - The response object to set the status code dynamically.
 
     Returns:
@@ -131,8 +134,10 @@ async def reset_password(User: Annotated[ResetPasswordSchema, Depends()], respon
         
         return ApiResponse.create_response(data=data, message="Password reset successful", status="success")
     except HTTPException as e:
+        logger.error(f"An HTTPException occurred: {e}")
         response.status_code = e.status_code
         return ApiResponse.create_response(message=e.detail, status="error", data=None)
     except Exception as e:
+        logger.error(f"An unexpected error occurred: {e}")
         response.status_code = 500
         return ApiResponse.create_response(message="An unexpected error occurred during password reset.", status="error", data=None)

@@ -23,7 +23,7 @@ from ..models.user import User
 from ..models.role import Role
 from ..repositories.auth_repository import JWTRepository
 from ..repositories.user_repository import UserRepo
-from ..schemas import RegisterUser, RegisterResponseSchema, BaseUserDataSchema, LoginResponseSchema, LoginSchema, RessetCodeSchema, ResetPasswordSchema
+from ..schemas import RegisterUser, RegisterResponseSchema, BaseUserDataSchema, LoginResponseSchema, LoginSchema, ResetCodeSchema, ResetPasswordSchema
 
 
 logger = logging.getLogger(__name__)
@@ -155,13 +155,13 @@ async def login_user(request: LoginSchema) -> LoginResponseSchema:
         raise HTTPException(status_code=500, detail="An unexpected error occurred during login.")
 
 
-async def reset_code(request: RessetCodeSchema) -> dict:
+async def reset_code(request: ResetCodeSchema) -> dict:
     """
     Reset code route to send a reset code to the user's email.
     This route uses the forgot_password function from the auth controller to handle the reset code process.
 
     Args:
-        request (RessetCodeSchema): A validated user schema from the request body.
+        request (ResetCodeSchema): A validated user schema from the request body.
 
     Returns:
         dict: A message indicating the status of the reset code process.
@@ -185,14 +185,14 @@ async def reset_code(request: RessetCodeSchema) -> dict:
         await send_reset_code_email(user)
         return {"message": "Reset code sent successfully."}
     except SQLAlchemyError as e:
-        print(f"An SQLAlchemyError occurred: {e}")
+        logger.error(f"Database error: {e}")
         raise HTTPException(status_code=500, detail=f"The following error occurred: {e}")
     
     except HTTPException as e:
-        print(f"An HTTPException occurred: {e}")
+        logger.error(f"HTTP error: {e}")
         raise HTTPException(status_code=e.status_code, detail=e.detail)
     except Exception as e:
-        print(f"An unexpected error occurred: {e}")
+        logger.error(f"An unexpected error occurred: {e}")
         raise HTTPException(status_code=500, detail=f"An unexpected error occurred: {e}")
     
 
@@ -223,9 +223,6 @@ async def reset_password(request: ResetPasswordSchema) -> dict:
         # Ensure current_time is offset-aware
         current_time = datetime.now(timezone.utc)
 
-        
-        #print the user.reset_code to see if stored as 
-        print(user.reset_code_expires)
         # Convert naive datetime to offset-aware
         if user.reset_code_expires.tzinfo is None:
             user_reset_code_expires = user.reset_code_expires.replace(tzinfo=timezone.utc)
@@ -239,12 +236,12 @@ async def reset_password(request: ResetPasswordSchema) -> dict:
         await UserRepo.update_password(user, password)
         return {"message": "Password reset successful."}
     except SQLAlchemyError as e:
-        print(f"An SQLAlchemyError occurred: {e}")
+        logger.error(f"Database error: {e}")
         raise HTTPException(status_code=500, detail=f"The following error occurred: {e}")
     except HTTPException as e:
-        print(f"An HTTPException occurred: {e}")
+        logger.error(f"HTTP error: {e}")
         raise HTTPException(status_code=e.status_code, detail=e.detail)
     except Exception as e:
-        print(f"An unexpected error occurred: {e}")
+        logger.error(f"An unexpected error occurred: {e}")
         raise HTTPException(status_code=500, detail=f"An unexpected error occurred: {e}")
     
