@@ -23,7 +23,7 @@ from ..models.user import User
 from ..models.role import Role
 from ..repositories.auth_repository import JWTRepository
 from ..repositories.user_repository import UserRepo
-from ..schemas import RegisterUser, RegisterResponseSchema, BaseUserDataSchema, LoginResponseSchema, LoginSchema, ResetCodeSchema, ResetPasswordSchema
+from ..schemas import UserRole, RegisterUser, RegisterResponseSchema, BaseUserDataSchema, LoginResponseSchema, LoginSchema, ResetCodeSchema, ResetPasswordSchema
 
 
 logger = logging.getLogger(__name__)
@@ -65,7 +65,7 @@ async def register_regular_user(request: RegisterUser) -> RegisterResponseSchema
 
     current_time = datetime.now(timezone.utc)
     # Fetch the RegularUser role from the database
-    regular_user_role = await db.execute(select(Role).where(Role.role_name == "RegularUser"))
+    regular_user_role = await db.execute(select(Role).where(Role.role_name == UserRole.REGULAR_USER.value))
     role = regular_user_role.scalar_one_or_none()
 
     if not role:
@@ -103,7 +103,7 @@ async def register_regular_user(request: RegisterUser) -> RegisterResponseSchema
             created_at=new_user.created_at,
             updated_at=new_user.updated_at,
             verified=new_user.verified,
-            role="RegularUser",
+            role=UserRole.REGULAR_USER.value,
             corporate_id=new_user.corporate_id
         )
 
