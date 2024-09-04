@@ -59,6 +59,29 @@ class UserRepo(BaseRepo):
             print(f"The following error occurred: {e}")
             raise HTTPException(status_code=500, detail="An unexpected error occurred.")
     
+    
+    @classmethod
+    @db_error_handler
+    async def get_by_id(cls, user_id: int) -> User | None:
+        """
+        Fetches a user by ID.
+
+        Args:
+            user_id (int): The ID of the user to be fetched.
+
+        Returns:
+            User | None: The user with the specified ID, or None if not found.
+        """
+        try:
+            query = select(User).where(User.id == user_id)
+            return (await db.execute(query)).scalar_one_or_none()
+        except SQLAlchemyError as e:
+            print(f"The following error occurred: {e}")
+            raise HTTPException(status_code=500, detail="An unexpected error occurred.")
+        except Exception as e:
+            print(f"The following error occurred: {e}")
+            raise HTTPException(status_code=500, detail="An unexpected error occurred.")
+
 
     @classmethod
     @db_error_handler
@@ -110,6 +133,26 @@ class UserRepo(BaseRepo):
             user.reset_code_expires = None
             await commit_rollback()
             return f"Password updated successfully for {user.email}"
+        except SQLAlchemyError as e:
+            raise HTTPException(status_code=500, detail="An unexpected sqlalchemy error occurred.")
+        except Exception as e:
+            raise HTTPException(status_code=500, detail="An unexpected error occurred.")
+
+    @classmethod
+    async def verify_user(cls, user: User) -> User:
+        """
+        Verifies a user by setting the is_verified field to True.
+
+        Args:
+            user (User): The user to be verified.
+
+        Returns:
+            User: The verified user.
+        """
+        try:
+            user.is_verified = True
+            await commit_rollback()
+            return user
         except SQLAlchemyError as e:
             raise HTTPException(status_code=500, detail="An unexpected sqlalchemy error occurred.")
         except Exception as e:

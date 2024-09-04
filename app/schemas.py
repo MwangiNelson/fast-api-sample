@@ -133,6 +133,13 @@ class ResetPasswordSchema(BaseModel):
     reset_code: str
     new_password: str
 
+class EmailVerificationSchema(BaseModel):
+    """
+    Schema to validate email verification token.
+    """
+    user_id: int
+    reset_code: str
+
 class UserRole(Enum):
     ADMIN = "Admin"
     REGULAR_USER = "RegularUser"
