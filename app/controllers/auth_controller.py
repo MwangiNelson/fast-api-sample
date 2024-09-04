@@ -1,29 +1,40 @@
 import asyncio
 import logging
-import re
 import random
+import re
 import string
-
 from datetime import datetime, timezone, timedelta
+
 from decouple import config
 from fastapi import Depends, HTTPException
 from fastapi.security import OAuth2PasswordBearer
 from jose import jwt, JWTError
 from passlib.context import CryptContext
 from pydantic import BaseModel
-from sqlalchemy.sql import select
 from sqlalchemy.exc import SQLAlchemyError
-from typing import Union
-
+from sqlalchemy.sql import select
 
 from ..config import db, commit_rollback
-from ..helpers.send_email import send_confirmation_email, send_notification_emails_to_admins, send_reset_code_email
 from ..helpers.email_validator import is_disposable_email
-from ..models.user import User
+from ..helpers.send_email import (
+    send_confirmation_email,
+    send_notification_emails_to_admins,
+    send_reset_code_email,
+)
 from ..models.role import Role
+from ..models.user import User
 from ..repositories.auth_repository import JWTRepository
 from ..repositories.user_repository import UserRepo
-from ..schemas import RegisterUser, RegisterResponseSchema, BaseUserDataSchema, LoginResponseSchema, LoginSchema, ResetCodeSchema, ResetPasswordSchema
+from ..schemas import (
+    BaseUserDataSchema,
+    LoginResponseSchema,
+    LoginSchema,
+    RegisterUser,
+    ResetCodeSchema,
+    ResetPasswordSchema,
+    UserRole,
+)
+
 
 
 logger = logging.getLogger(__name__)
@@ -52,7 +63,7 @@ def is_valid_email(email: str) -> bool:
     return re.match(email_regex, email) is not None
 
 # Register a regular user
-async def register_regular_user(request: RegisterUser) -> RegisterResponseSchema:
+async def register_regular_user(request: RegisterUser) -> BaseUserDataSchema:
     # Validate email format and check if it's disposable
     if not is_valid_email(request.email):
         raise HTTPException(status_code=400, detail="Invalid email format")
@@ -65,7 +76,7 @@ async def register_regular_user(request: RegisterUser) -> RegisterResponseSchema
 
     current_time = datetime.now(timezone.utc)
     # Fetch the RegularUser role from the database
-    regular_user_role = await db.execute(select(Role).where(Role.role_name == "RegularUser"))
+    regular_user_role = await db.execute(select(Role).where(Role.role_name == UserRole.REGULAR_USER.value))
     role = regular_user_role.scalar_one_or_none()
 
     if not role:
@@ -105,7 +116,7 @@ async def register_regular_user(request: RegisterUser) -> RegisterResponseSchema
             created_at=new_user.created_at,
             updated_at=new_user.updated_at,
             verified=new_user.verified,
-            role="User",
+            role=UserRole.REGULAR_USER.value,
             corporate_id=new_user.corporate_id
         )
 
@@ -114,6 +125,11 @@ async def register_regular_user(request: RegisterUser) -> RegisterResponseSchema
     except SQLAlchemyError as e:
         logger.error(f"Database error: {e}")
         raise HTTPException(status_code =e.status_code, detail=e.detail)
+    
+    except HTTPException as e:
+        await commit_rollback()
+        logger.error(f"HTTP error: {e}")
+        raise HTTPException(status_code=e.status_code, detail=e.detail)
 
     except Exception as e:
         await commit_rollback()
