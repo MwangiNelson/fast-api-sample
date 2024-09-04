@@ -1,4 +1,5 @@
 from datetime import datetime
+from enum import Enum
 from typing import Optional
 from pydantic import BaseModel, ConfigDict
 from enum import Enum
@@ -40,8 +41,8 @@ class CorporateUser(BaseUser):
 
 # Registration schema for regular user
 class RegisterUser(BaseUser):
-    pass
-
+    class Config:
+        extra = "forbid"
 
 # Registration schema for corporate user
 class RegisterCorporateUser(CorporateUser):
@@ -131,3 +132,8 @@ class ResetPasswordSchema(BaseModel):
     email: str
     reset_code: str
     new_password: str
+
+class UserRole(Enum):
+    ADMIN = "Admin"
+    REGULAR_USER = "RegularUser"
+    CORPORATE_ADMIN = "CorporateAdmin"

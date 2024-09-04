@@ -3,16 +3,84 @@ from fastapi.responses import JSONResponse
 
 # Common error responses
 common_responses = {
-    422: {"description": "Unprocessable Entity - Validation error."},
-    500: {"description": "Internal Server Error - An unexpected error occurred."},
+    422: {
+        "description": "Unprocessable Entity - Validation error. This occurs when required fields are missing, "
+                       "data types are incorrect, or input data does not meet validation criteria.",
+        "content": {
+            "application/json": {
+                "example": {
+                    "detail": [
+                        {
+                            "type": "missing",
+                            "loc": ["body", "lname"],
+                            "msg": "Field required",
+                            "input": {
+                                "fname": "string",
+                                "email": "string",
+                                "password": "string"
+                            }
+                        }
+                    ]
+                }
+            }
+        }
+    },
+    500: {
+        "description": "Internal Server Error - An unexpected error occurred on the server, often due to an unhandled exception or server misconfiguration.",
+        "content": {
+            "application/json": {
+                "example": {
+                    "status": "error",
+                    "message": "An unexpected error occurred during registration.",
+                    "data": None
+                }
+            }
+        }
+    },
 }
 
 # Registration-specific responses
 registration_responses = {
-    400: {"description": "Bad Request - Invalid input data."},
-    409: {"description": "Conflict - User already exists."},
+    400: {
+        "description": "Bad Request - Invalid input data. This can occur when the email format is incorrect or when disposable emails are used.",
+        "content": {
+            "application/json": {
+                "examples": {
+                    "invalid_email_format": {
+                        "summary": "Invalid Email Format",
+                        "value": {
+                            "status": "error",
+                            "message": "Invalid email format",
+                            "data": None
+                        }
+                    },
+                    "disposable_email": {
+                        "summary": "Disposable Email Not Allowed",
+                        "value": {
+                            "status": "error",
+                            "message": "Disposable emails are not allowed",
+                            "data": None
+                        }
+                    }
+                }
+            }
+        }
+    },
+    409: {
+        "description": "Conflict - This error occurs when trying to register with an email that already exists in the system.",
+        "content": {
+            "application/json": {
+                "example": {
+                    "status": "error",
+                    "message": "Email already exists",
+                    "data": None
+                }
+            }
+        }
+    },
     **common_responses,
 }
+
 
 # Authentication-specific responses (login routes)
 auth_responses = {

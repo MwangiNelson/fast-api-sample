@@ -28,14 +28,15 @@ router = APIRouter(prefix='/auth', tags=['auth'])
 )
 async def register(user: Annotated[RegisterUser, Body(...)], response: Response):
     """
-    Register route to create a new regular user.
-    This route uses the register_regular_user function from the auth controller to handle user registration.
+-    Register route to create a new regular user.
+
+-    This route handles user registration.
     
     Args:
         user: RegisterUser - A validated user schema from the request body.
 
     Returns:
-        ResponseSchema: The message and status and data of the registered user or an error message.
+        ResponseSchema: The message, status and data of the registered user or an error message.
     """
     try:
         data = await register_regular_user(user)
@@ -147,3 +148,4 @@ async def reset_password(User: Annotated[ResetPasswordSchema, Depends()], respon
         logger.error(f"An unexpected error occurred: {e}")
         response.status_code = 500
         return ApiResponse.create_response(message="An unexpected error occurred during password reset.", status="error", data=None)
+    

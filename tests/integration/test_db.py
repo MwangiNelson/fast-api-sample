@@ -8,7 +8,7 @@ from app.models.role import Role
 from unittest.mock import patch
 from sqlalchemy.exc import OperationalError
 from app.config import DatabaseSession
-from .test_utils import seed_roles_locally
+from tests.integration.test_utils import seed_roles_locally
 
 @pytest.mark.asyncio
 async def test_database_connection(db):
