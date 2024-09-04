@@ -1,9 +1,9 @@
 import asyncio
-from concurrent.futures import ThreadPoolExecutor
+
 from email.mime.multipart import MIMEMultipart
 from email.mime.text import MIMEText
 import logging
-import smtplib
+import aiosmtplib
 import ssl
 from decouple import config
 from fastapi import HTTPException
@@ -18,13 +18,10 @@ SMTP_PORT = 465
 
 logger = logging.getLogger(__name__)
 
-# Create a ThreadPoolExecutor for asynchronous execution
-executor = ThreadPoolExecutor()
-
 @retry(stop=stop_after_attempt(3), wait=wait_exponential(multiplier=1, min=4, max=10))
-def send_email(recipient_email, recipient_name, subject, body):
+async def send_email(recipient_email, recipient_name, subject, body):
     """
-    Sends an email to the specified recipient.
+    Sends an email to the specified recipient asynchronously.
     Args:
         recipient_email (str): The email address of the recipient.
         recipient_name (str): The name of the recipient.
@@ -61,26 +58,18 @@ def send_email(recipient_email, recipient_name, subject, body):
     message.attach(part1)
     message.attach(part2)
 
-    # Set up the SSL context
-    context = ssl.create_default_context()
     try:
-        with smtplib.SMTP_SSL(SMTP_SERVER, SMTP_PORT, context=context) as server:
-            server.login(SENDER_EMAIL, SENDER_PASSWORD)
-            server.sendmail(SENDER_EMAIL, recipient_email, message.as_string())
+        async with aiosmtplib.SMTP(hostname=SMTP_SERVER, port=SMTP_PORT, use_tls=True) as server:
+            await server.login(SENDER_EMAIL, SENDER_PASSWORD)
+            await server.send_message(message)
         logger.info(f"Email sent successfully to {recipient_email}")
-    except smtplib.SMTPException as e:
+    except aiosmtplib.SMTPException as e:
         logger.error(f"Failed to send email to {recipient_email}: {e}")
         raise HTTPException(status_code=500, detail=f"Failed to send email to {recipient_email}: {e}")
     except Exception as e:
         logger.error(f"An unexpected error occurred: {e}")
         raise HTTPException(status_code=500, detail=f"An unexpected error occurred while sending email to {recipient_email}: {e}")
 
-async def async_send_email(*args, **kwargs):
-    """
-    Runs the send_email function asynchronously using ThreadPoolExecutor.
-    """
-    loop = asyncio.get_event_loop()
-    await loop.run_in_executor(executor, send_email, *args, **kwargs)
 
 async def send_confirmation_email(user):
     """
@@ -92,7 +81,7 @@ async def send_confirmation_email(user):
     """
     try:
         # Await the retry mechanism to handle its own retries
-        await async_send_email(
+        await send_email(
             user.email,
             user.fname,
             "Registration Successful",
@@ -111,41 +100,22 @@ async def send_confirmation_email(user):
         raise HTTPException(status_code=500, detail=f"An unexpected error occurred while sending confirmation email to {user.email}: {e}")
 
 
-
 async def send_notification_emails_to_admins(user, admins):
     """
     Sends notification emails to all admin users when a new user registers.
-
     Args:
         user (User): The newly registered user.
         admins (list[User]): A list of admin users to notify.
-
     Raises:
         HTTPException: If an error occurs while sending emails after all retry attempts.
-    
-    Explanation:
-        This function is primarily used to notify admin users when a new user registers. 
-        It operates in a separate asynchronous task created using `asyncio.create_task` 
-        to ensure that the email-sending process does not block the main application flow.
-
-        Sending emails can involve significant delays due to network I/O, especially when 
-        there are multiple admins to notify. By running this function in a separate task, 
-        the main user registration process can proceed without waiting for all the emails 
-        to be sent.
-
-        The use of `asyncio.gather` allows multiple email-sending operations to run 
-        concurrently, making the process efficient and fast. This approach improves the 
-        overall performance and responsiveness of the application, especially in scenarios 
-        with many admin recipients.
     """
     try:
         if not admins:
             logger.warning("No admins found to notify about the new user registration.")
             return
 
-        # Prepare the email tasks for sending notifications
         admin_tasks = [
-            async_send_email(
+            send_email(
                 admin.email,
                 admin.fname,
                 "New User Registration",
@@ -154,20 +124,14 @@ async def send_notification_emails_to_admins(user, admins):
             for admin in admins
         ]
 
-        # Use gather to run all email tasks asynchronously
         await asyncio.gather(*admin_tasks)
         logger.info(f"Notification emails sent to {len(admins)} admins for new user registration: {user.email}")
-
     except HTTPException as e:
         logger.error(f"Failed to send notification emails to admins after retries: {e.detail}")
         raise HTTPException(status_code=500, detail="Failed to send notification emails to admins after retries.")
-
     except Exception as e:
         logger.error(f"Unexpected error while sending notification emails to admins: {e}")
-        raise HTTPException(
-            status_code=500, 
-            detail=f"An unexpected error occurred while sending notification emails to admins: {e}"
-        )
+        raise HTTPException(status_code=500, detail=f"An unexpected error occurred while sending notification emails to admins: {e}")
 
 
 async def send_reset_code_email(user):
@@ -188,7 +152,7 @@ async def send_reset_code_email(user):
             f"If you didn't request this, please ignore this email. or reach out to our support team.\n\n"
         )
         # Await the async email sending function
-        await async_send_email(user.email, user.fname, email_subject, email_body)
+        await send_email(user.email, user.fname, email_subject, email_body)
         
         logger.info(f"Reset code email sent to {user.email}")
 

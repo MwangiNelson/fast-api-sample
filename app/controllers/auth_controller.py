@@ -125,6 +125,11 @@ async def register_regular_user(request: RegisterUser) -> BaseUserDataSchema:
     except SQLAlchemyError as e:
         logger.error(f"Database error: {e}")
         raise HTTPException(status_code =e.status_code, detail=e.detail)
+    
+    except HTTPException as e:
+        await commit_rollback()
+        logger.error(f"HTTP error: {e}")
+        raise HTTPException(status_code=e.status_code, detail=e.detail)
 
     except Exception as e:
         await commit_rollback()
