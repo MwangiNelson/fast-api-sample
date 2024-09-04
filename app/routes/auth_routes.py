@@ -1,14 +1,19 @@
 from typing import Annotated
-from fastapi import APIRouter, Depends, HTTPException, status, Response, Body
 import logging
 
+from fastapi import APIRouter, Depends, HTTPException, status, Response, Body
 
-from ..helpers.responses import registration_responses, login_responses, reset_password_responses, forgot_password_responses
+from ..controllers import auth_controller
 from ..controllers.auth_controller import register_regular_user, login_user
 from ..helpers import ApiResponse
-from ..helpers import responses as ApimodelResponses
-from ..schemas import RegisterUser, RegisterResponseSchema, LoginResponseSchema, LoginSchema, ResponseSchema, ResetCodeSchema, ResetPasswordSchema
-from ..controllers import auth_controller
+from ..helpers.responses import (
+    registration_responses,
+    login_responses,
+    reset_password_responses,
+    forgot_password_responses,
+)
+from ..schemas import RegisterUser, LoginSchema, ResponseSchema, ResetCodeSchema, ResetPasswordSchema
+
 
 logger = logging.getLogger(__name__)
 

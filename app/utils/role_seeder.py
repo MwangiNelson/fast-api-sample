@@ -1,10 +1,12 @@
-# seeder.py
 import logging
+
 from sqlalchemy import select
+
 from app.config import db, commit_rollback
 from app.models.role import Role
 from app.utils.permissions_loader import load_permissions
-from app.enums.roles_enum import UserRole
+from app.schemas import UserRole
+
 
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)

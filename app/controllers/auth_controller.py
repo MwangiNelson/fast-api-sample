@@ -1,28 +1,39 @@
 import asyncio
 import logging
-import re
 import random
+import re
 import string
-
 from datetime import datetime, timezone, timedelta
+
 from decouple import config
 from fastapi import Depends, HTTPException
 from fastapi.security import OAuth2PasswordBearer
 from jose import jwt, JWTError
 from passlib.context import CryptContext
 from pydantic import BaseModel
-from sqlalchemy.sql import select
 from sqlalchemy.exc import SQLAlchemyError
-
+from sqlalchemy.sql import select
 
 from ..config import db, commit_rollback
-from ..helpers.send_email import send_confirmation_email, send_notification_emails_to_admins, send_reset_code_email
 from ..helpers.email_validator import is_disposable_email
-from ..models.user import User
+from ..helpers.send_email import (
+    send_confirmation_email,
+    send_notification_emails_to_admins,
+    send_reset_code_email,
+)
 from ..models.role import Role
+from ..models.user import User
 from ..repositories.auth_repository import JWTRepository
 from ..repositories.user_repository import UserRepo
-from ..schemas import UserRole, RegisterUser, RegisterResponseSchema, BaseUserDataSchema, LoginResponseSchema, LoginSchema, ResetCodeSchema, ResetPasswordSchema
+from ..schemas import (
+    BaseUserDataSchema,
+    LoginResponseSchema,
+    LoginSchema,
+    RegisterUser,
+    ResetCodeSchema,
+    ResetPasswordSchema,
+    UserRole,
+)
 
 
 
