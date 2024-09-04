@@ -1,5 +1,5 @@
 import asyncio
-from concurrent.futures import ThreadPoolExecutor
+
 from email.mime.multipart import MIMEMultipart
 from email.mime.text import MIMEText
 import logging
@@ -17,9 +17,6 @@ SMTP_SERVER = config('SMTP_SERVER')
 SMTP_PORT = 465
 
 logger = logging.getLogger(__name__)
-
-# Create a ThreadPoolExecutor for asynchronous execution
-executor = ThreadPoolExecutor()
 
 @retry(stop=stop_after_attempt(3), wait=wait_exponential(multiplier=1, min=4, max=10))
 async def send_email(recipient_email, recipient_name, subject, body):
