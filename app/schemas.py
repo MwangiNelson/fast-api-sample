@@ -1,6 +1,16 @@
 from datetime import datetime
 from typing import Optional
 from pydantic import BaseModel, ConfigDict
+from enum import Enum
+
+
+class UserRole(Enum):
+    """	
+    Enum schema to represent the different user roles.
+    """
+    ADMIN = "Admin"
+    REGULAR_USER = "RegularUser"
+    CORPORATE_ADMIN = "CorporateAdmin"
 
 
 class ResponseSchema(BaseModel):
