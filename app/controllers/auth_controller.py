@@ -13,7 +13,6 @@ from passlib.context import CryptContext
 from pydantic import BaseModel
 from sqlalchemy.sql import select
 from sqlalchemy.exc import SQLAlchemyError
-from typing import Union
 
 
 from ..config import db, commit_rollback
@@ -24,6 +23,7 @@ from ..models.role import Role
 from ..repositories.auth_repository import JWTRepository
 from ..repositories.user_repository import UserRepo
 from ..schemas import UserRole, RegisterUser, RegisterResponseSchema, BaseUserDataSchema, LoginResponseSchema, LoginSchema, ResetCodeSchema, ResetPasswordSchema
+
 
 
 logger = logging.getLogger(__name__)
@@ -52,7 +52,7 @@ def is_valid_email(email: str) -> bool:
     return re.match(email_regex, email) is not None
 
 # Register a regular user
-async def register_regular_user(request: RegisterUser) -> RegisterResponseSchema:
+async def register_regular_user(request: RegisterUser) -> BaseUserDataSchema:
     # Validate email format and check if it's disposable
     if not is_valid_email(request.email):
         raise HTTPException(status_code=400, detail="Invalid email format")
@@ -92,8 +92,10 @@ async def register_regular_user(request: RegisterUser) -> RegisterResponseSchema
 
         # Trigger asynchronous tasks for sending emails
         await send_confirmation_email(new_user)
-        asyncio.create_task(send_notification_emails_to_admins(new_user, admins))
+        asyncio.create_task(send_notification_emails_to_admins(new_user, admins))    
 
+        # Test fail here because of expired user object
+        logger.warning(f" Serializing User {new_user.email} for response, where code fails because of exired user object")
         # Use the BaseUserDataSchema to serialize user details
         user_data = BaseUserDataSchema(
             id=new_user.id,
