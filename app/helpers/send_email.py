@@ -18,6 +18,7 @@ SMTP_PORT = 465
 
 logger = logging.getLogger(__name__)
 
+
 @retry(stop=stop_after_attempt(3), wait=wait_exponential(multiplier=1, min=4, max=10))
 async def send_email(recipient_email, recipient_name, subject, body):
     """
@@ -30,17 +31,17 @@ async def send_email(recipient_email, recipient_name, subject, body):
     Raises:
         HTTPException: If sending the email fails.
     """
-    # Set up the message with both plain text and HTML content
+    #set up the message with both plain text and html content
     message = MIMEMultipart("alternative")
     message["From"] = SENDER_EMAIL
     message["To"] = recipient_email
     message["Subject"] = subject
 
-    # Plain text content
+    #plain text content
     text = f"Hi {recipient_name},\n\n{body}\n\nRegards,\nAmua Sasa"
     part1 = MIMEText(text, "plain")
 
-    # HTML content
+    #html content
     html = f"""\
     <html>
         <body>
@@ -54,14 +55,14 @@ async def send_email(recipient_email, recipient_name, subject, body):
     """
     part2 = MIMEText(html, "html")
 
-    # Attach both plain and HTML parts to the message
+    #attach both plain text and html content to the message
     message.attach(part1)
     message.attach(part2)
 
     try:
-        async with aiosmtplib.SMTP(hostname=SMTP_SERVER, port=SMTP_PORT, use_tls=True) as server:
-            await server.login(SENDER_EMAIL, SENDER_PASSWORD)
-            await server.send_message(message)
+        async with aiosmtplib.SMTP(hostname=SMTP_SERVER, port=SMTP_PORT, use_tls=True) as smtp:
+            await smtp.login(SENDER_EMAIL, SENDER_PASSWORD)
+            await smtp.send_message(message)
         logger.info(f"Email sent successfully to {recipient_email}")
     except aiosmtplib.SMTPException as e:
         logger.error(f"Failed to send email to {recipient_email}: {e}")
