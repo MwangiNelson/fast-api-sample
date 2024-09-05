@@ -85,14 +85,6 @@ class SubscriptionRepo(BaseRepo):
             print(f"The following exception error occured on subscription repo create: {e}")
             raise HTTPException(status_code=500, detail="An unexpected error occurred.")
         
-    
-    # @staticmethod
-    # async def get_active_subscription(user_id: int):
-    #     return await Subscription.query.where(
-    #         (Subscription.user_id == user_id) &
-    #         (Subscription.status == "ACTIVE") &
-    #         (Subscription.end_date > datetime.now(timezone.utc))
-    #     ).first()
 
     @classmethod
     @db_error_handler
