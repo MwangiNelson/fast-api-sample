@@ -34,6 +34,7 @@ from ..schemas import (
     ResetCodeSchema,
     ResetPasswordSchema,
     UserRole,
+    EmailVerificationSchema
 )
 
 
@@ -83,11 +84,17 @@ async def register_regular_user(request: RegisterUser) -> BaseUserDataSchema:
     if not role:
         raise HTTPException(status_code=400, detail="RegularUser role not found. Please seed the roles.")
 
+
+    expire_date = current_time + timedelta(hours=6)
+    reset_code = ''.join(random.choices(string.ascii_letters + string.digits, k=8))
+
     # Create a new user with the fetched role_id
     new_user = User(
         fname=request.fname,
         lname=request.lname,
         email=request.email,
+        reset_code=reset_code,
+        reset_code_expires=expire_date,
         password_hash=pwd_context.hash(request.password),
         role_id=role.id,
         verified=False,
@@ -104,11 +111,12 @@ async def register_regular_user(request: RegisterUser) -> BaseUserDataSchema:
 
         # Trigger asynchronous tasks for sending emails
         await send_confirmation_email(new_user)
-        asyncio.create_task(send_notification_emails_to_admins(new_user, admins))    
+        # asyncio.create_task(send_notification_emails_to_admins(new_user, admins))    
 
         # Test fail here because of expired user object
         logger.warning(f" Serializing User {new_user.email} for response, where code fails because of exired user object")
         # Use the BaseUserDataSchema to serialize user details
+        
         user_data = BaseUserDataSchema(
             id=new_user.id,
             fname=new_user.fname,
@@ -283,3 +291,47 @@ async def reset_password(request: ResetPasswordSchema) -> dict:
         logger.error(f"An unexpected error occurred: {e}")
         raise HTTPException(status_code=500, detail=f"An unexpected error occurred: {e}")
     
+
+async def verify_email(request: EmailVerificationSchema) -> dict:
+    """
+    Verify email route to verify the user's email.
+    This route uses the verify_email function from the auth controller to handle the email verification process.
+
+    Args:
+
+        user (EmailVerificationSchema): A validated user schema from the request body with email and verification_code.
+
+    Returns:
+        dict: A message indicating the status of the email verification process.
+    """
+    try:
+        user = await UserRepo.get_by_id(request.user_id)
+        if not user:
+            raise HTTPException(status_code=404, detail="User not found.")
+
+        if user.reset_code != request.reset_code:
+            raise HTTPException(status_code=400, detail="Invalid verification code.")
+
+        # Ensure current_time is offset-aware
+        current_time = datetime.now(timezone.utc)
+
+        # Convert naive datetime to offset-aware
+        if user.reset_code_expires.tzinfo is None:
+            user_reset_code_expires = user.reset_code_expires.replace(tzinfo=timezone.utc)
+        else:
+            user_reset_code_expires = user.reset_code_expires
+
+        if user_reset_code_expires < current_time:
+            raise HTTPException(status_code=400, detail="Verification code has expired. Please request a new one.")
+
+        await UserRepo.verify_user(user)
+        return {"message": "Email verified successful."}
+    except SQLAlchemyError as e:
+        logger.error(f"Database error: {e}")
+        raise HTTPException(status_code=500, detail=f"The following error occurred: {e}")
+    except HTTPException as e:
+        logger.error(f"HTTP error: {e}")
+        raise HTTPException(status_code=e.status_code, detail=e.detail)
+    except Exception as e:
+        logger.error(f"An unexpected error occurred: {e}")
+        raise HTTPException(status_code=500, detail=f"An unexpected error occurred: {e}")

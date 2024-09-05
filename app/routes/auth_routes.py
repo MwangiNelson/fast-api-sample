@@ -7,12 +7,13 @@ from ..controllers import auth_controller
 from ..controllers.auth_controller import register_regular_user, login_user
 from ..helpers import ApiResponse
 from ..helpers.responses import (
-    registration_responses,
-    login_responses,
-    reset_password_responses,
+    registration_responses,login_responses,reset_password_responses,
     forgot_password_responses,
 )
-from ..schemas import RegisterUser, LoginSchema, ResponseSchema, ResetCodeSchema, ResetPasswordSchema
+from ..schemas import (
+    RegisterUser,LoginSchema, ResponseSchema, ResetCodeSchema, ResetPasswordSchema,
+    EmailVerificationSchema
+)
 
 
 logger = logging.getLogger(__name__)
@@ -148,4 +149,35 @@ async def reset_password(User: Annotated[ResetPasswordSchema, Depends()], respon
         logger.error(f"An unexpected error occurred: {e}")
         response.status_code = 500
         return ApiResponse.create_response(message="An unexpected error occurred during password reset.", status="error", data=None)
+
+
+@router.post('/verify-email',
+                response_model=ResponseSchema,
+                responses=reset_password_responses)
+async def verify_email(User: Annotated[EmailVerificationSchema, Depends()], response: Response):
+    """
+    Verify email route to verify the user's email.
+    This route uses the verify_email function from the auth controller to handle the email verification process.
+
+    Args:
+
+        user: ResetPasswordSchema - A validated user schema from the request body with email, reset code, and new password.
+
+        response: Response - The response object to set the status code dynamically.
+
+    Returns:
     
+        ResponseSchema: The schema containing the status, message, and data of the email verification process.
+    """
+    try:
+        data = await auth_controller.verify_email(User)
+        
+        return ApiResponse.create_response(data=None, message="Email verified successfully", status="success")
+    except HTTPException as e:
+        logger.error(f"An HTTPException occurred: {e}")
+        response.status_code = e.status_code
+        return ApiResponse.create_response(message=e.detail, status="error", data=None)
+    except Exception as e:
+        logger.error(f"An unexpected error occurred: {e}")
+        response.status_code = 500
+        return ApiResponse.create_response(message="An unexpected error occurred during email verification.", status="error", data=None)
