@@ -9,22 +9,19 @@ from .api_key import ApiKey
 from .subscription import Subscription
 from .payment_methods import PaymentMethod
 from .wallet import Wallet
-# from .transaction import Transaction
-
-
 from ..config import Base
+
 
 
 
 class User(Base):
     """
-    Create the user table.
-    
-    Args:
-        Base: The base class from the config file.
-    
-    Returns:
-        None
+    Represents a user in the system with personal details, account status, and relationships 
+    to other entities like roles, subscriptions, and corporate accounts.
+
+    Note:
+        This model may be expanded in the future to include additional fields 
+        and relationships as the system evolves (e.g., statements, transaction history).
     """
     
     __tablename__ = 'users'
@@ -49,3 +46,14 @@ class User(Base):
     api_key = relationship("ApiKey", back_populates="user")
     wallet = relationship("Wallet", back_populates="user")
     payment_methods = relationship("PaymentMethod", back_populates="user")
+
+    def __repr__(self):
+        """Provides a detailed string representation of the User object."""
+        return (
+            f"<User(id={self.id}, fname={self.fname}, lname={self.lname}, email={self.email}, "
+            f"verified={self.verified}, role_id={self.role_id}, corporate_id={self.corporate_id})>"
+        )
+
+    def __str__(self):
+        """Provides a simple string representation of the User object."""
+        return f"User: {self.fname} {self.lname} ({self.email})"
