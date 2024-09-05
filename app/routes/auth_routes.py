@@ -6,7 +6,7 @@ from fastapi import APIRouter, Depends, HTTPException, status, Response, Body
 from ..controllers import auth_controller
 from ..controllers.auth_controller import register_regular_user, login_user
 from ..helpers import ApiResponse
-from ..helpers.responses import (
+from ..helpers.auth_responses import (
     registration_responses,login_responses,reset_password_responses,
     forgot_password_responses,
 )
@@ -63,32 +63,31 @@ async def register(user: Annotated[RegisterUser, Body(...)], response: Response)
         )
 
 @router.post('/login',
-                response_model=ResponseSchema,
-                responses=login_responses)
+            response_model=ResponseSchema,
+            responses=login_responses)
 async def login(user: Annotated[LoginSchema, Body(...)], response: Response):
     """
-    Login route to authenticate a user.
-    This route uses the login_user function from the auth controller to handle user login.
+-    Authenticates a user using the provided credentials.
 
     Args:
-        user: LoginSchema - A validated user schema from the request body.
-        response: Response - The response object to set the status code dynamically.
+        user (LoginSchema): A validated user schema from the request body.
+        response (Response): The response object used to dynamically set the status code.
 
     Returns:
-        ResponseSchema: The details of the authenticated user or an error message.
+        ResponseSchema: Includes the status, message, and relevant data (e.g., user token, role, subscriptions).
     """
     try:
         data = await login_user(user)
         #update data to a dictionary
-        data = data.dict()
+        data = data.model_dump()
         return ApiResponse.create_response(data=data, message="Login successful", status="success")
     except HTTPException as e:
-        response.status_code = e.status_code  # Correct way to set the status code
-        print(f"An HTTPException occurred on router level: {e}")
+        response.status_code = e.status_code
+        logger.error(f"An HTTPException occurred: {e}")
         return ApiResponse.create_response(message=e.detail, status="error", data=None)
     except Exception as e:
         response.status_code = 500  # Correct way to set the status code
-        print(f"An unexpected error occurred on router level: {e}")
+        logger.error(f"An unexpected error occurred: {e}")
         return ApiResponse.create_response(message="An unexpected error occurred during login.", status="error", data=None)
 
 

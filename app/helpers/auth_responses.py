@@ -1,8 +1,8 @@
 # responses.py
 from fastapi.responses import JSONResponse
 
-# Common error responses
-common_responses = {
+# Common error responses defined individually
+unprocessable_entity_response = {
     422: {
         "description": "Unprocessable Entity - Validation error. This occurs when required fields are missing, "
                        "data types are incorrect, or input data does not meet validation criteria.",
@@ -24,20 +24,41 @@ common_responses = {
                 }
             }
         }
-    },
+    }
+}
+
+internal_server_error_response = {
     500: {
         "description": "Internal Server Error - An unexpected error occurred on the server, often due to an unhandled exception or server misconfiguration.",
         "content": {
             "application/json": {
                 "example": {
                     "status": "error",
-                    "message": "An unexpected error occurred during registration.",
+                    "message": "An unexpected error occurred.",
                     "data": None
                 }
             }
         }
-    },
+    }
 }
+
+not_found_response = {
+    404: {
+        "description": "Not Found - The requested resource was not found.",
+        "content": {
+            "application/json": {
+                "example": {
+                    "status": "error",
+                    "message": "Resource not found.",
+                    "data": None
+                }
+            }
+        }
+    }
+}
+
+# Combining common responses without duplication
+common_responses = {**unprocessable_entity_response, **internal_server_error_response}
 
 # Registration-specific responses
 registration_responses = {
@@ -91,9 +112,55 @@ auth_responses = {
 
 #login responses
 login_responses = {
-    400: {"description": "Bad Request - Invalid input data."},
-    401: {"description": "Unauthorized - Invalid credentials."},
-    404: {"description": "Not Found - User not found."},
+    200: {
+        "description": "Successful Login - Returns user token, role, corporate ID, and active subscriptions.",
+        "content": {
+            "application/json": {
+                "example": {
+                    "status": "success",
+                    "message": "Login successful",
+                    "data": {
+                        "token": "example.jwt.token",
+                        "user_role": "RegularUser",
+                        "corporate_id": None,
+                        "subscriptions": [
+                            {
+                                "type": "free",
+                                "start_date": "2024-09-05T07:23:32",
+                                "end_date": "2034-09-03T07:23:32",
+                                "status": "active"
+                            }
+                        ]
+                    }
+                }
+            }
+        }
+    },
+    400: {
+        "description": "Bad Request - Invalid input data.",
+        "content": {
+            "application/json": {
+                "example": {
+                    "status": "error",
+                    "message": "Bad Request - Invalid input data.",
+                    "data": None
+                }
+            }
+        }
+    },
+    401: {
+        "description": "Unauthorized - Invalid credentials or unverified account.",
+        "content": {
+            "application/json": {
+                "example": {
+                    "status": "error",
+                    "message": "User account not verified.",
+                    "data": None
+                }
+            }
+        }
+    },
+    **not_found_response,
     **common_responses,
 }
 
@@ -111,29 +178,3 @@ reset_password_responses = {
     401: {"description": "Unauthorized - Usernot verified."},
     **common_responses,
 }
-
-
-def custom_http_exception(status_code: int, message: str):
-    """
-    Creates a custom error response in the format:
-    {
-        "status": "failed",
-        "message": <message>,
-        "data": {}
-    }
-    
-    Args:
-        status_code (int): The HTTP status code.
-        message (str): The error message.
-
-    Returns:
-        JSONResponse: The formatted error response.
-    """
-    return JSONResponse(
-        status_code=status_code,
-        content={
-            "status": "failed",
-            "message": message,
-            "data": {}
-        }
-    )
