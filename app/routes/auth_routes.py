@@ -172,7 +172,7 @@ async def verify_email(User: Annotated[EmailVerificationSchema, Depends()], resp
     try:
         data = await auth_controller.verify_email(User)
         
-        return ApiResponse.create_response(data=data, message="Email verification successful", status="success")
+        return ApiResponse.create_response(data=None, message="Email verified successfully", status="success")
     except HTTPException as e:
         logger.error(f"An HTTPException occurred: {e}")
         response.status_code = e.status_code
