@@ -184,10 +184,9 @@ async def login_user(request: LoginSchema) -> LoginResponseSchema:
             for sub in all_subscriptions if sub.status == SubscriptionStatus.ACTIVE
         ]
 
-        #TODO: Return only the most relevant subscription.
-        #TODO: we need to define what the most relevant subscription would be.
-        # currently returning all active subscriptions
+        # TODO: Define the most relevant subscription and adjust the logic accordingly.
         subscription_details = active_subscriptions if active_subscriptions else None
+
         return LoginResponseSchema(
             token=token,
             user_role=user_role.role_name,
@@ -195,12 +194,11 @@ async def login_user(request: LoginSchema) -> LoginResponseSchema:
             subscriptions=subscription_details
         )
     except HTTPException as e:
-        logger.error(f"HTTP error: {e}")
+        logger.error(f"HTTP error occurred during login: {e.detail}")
         raise HTTPException(status_code=e.status_code, detail=e.detail)
     except Exception as e:
-        logger.error(f"An unexpected error occurred: {e}")
+        logger.error(f"Unexpected error during login: {e}")
         raise HTTPException(status_code=500, detail="An unexpected error occurred during login.")
-
 
 async def reset_code(request: ResetCodeSchema) -> dict:
     """
