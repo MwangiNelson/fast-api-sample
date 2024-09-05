@@ -7,10 +7,13 @@ from sqlalchemy import select
 from app.config import db, commit_rollback
 from app.models.user import User
 from app.models.role import Role
+from app.models.subscription import Subscription
 from .base_repository import BaseRepo
 from app.utils.error_handlers import db_error_handler
 from fastapi import HTTPException
 from sqlalchemy.exc import SQLAlchemyError
+from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import selectinload
 
 
 class UserRepo(BaseRepo):
@@ -100,6 +103,7 @@ class UserRepo(BaseRepo):
         return admins
     
     @classmethod
+    @db_error_handler
     async def get_role_by_id(cls, role_id: int) -> Role | None:
         """
         Fetches a role by its ID.
@@ -158,3 +162,27 @@ class UserRepo(BaseRepo):
         except Exception as e:
             raise HTTPException(status_code=500, detail="An unexpected error occurred.")
         
+    @classmethod
+    @db_error_handler
+    async def get_subscriptions(cls, user_id: int) -> list[Subscription]:
+        """
+        Fetch all subscriptions associated with a user by user_id, 
+        eagerly loading the subscription_type relationship.
+
+        Args:
+            user_id (int): The ID of the user.
+
+        Returns:
+            list[Subscription]: A list of subscriptions associated with the user.
+        """
+        # Execute the query to fetch subscriptions
+        subscriptions_query = await db.execute(
+            select(Subscription)
+            .options(selectinload(Subscription.subscription_type))  # Eager loads the subscription_type relationship
+            .where(Subscription.user_id == user_id)
+        )
+        
+        # Fetch all subscriptions from the query result
+        subscriptions = subscriptions_query.scalars().all()
+
+        return subscriptions

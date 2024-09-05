@@ -1,6 +1,7 @@
 from datetime import datetime
 from enum import Enum
-from typing import Optional
+from typing import Optional, Dict, Any, List
+
 from pydantic import BaseModel, ConfigDict
 from enum import Enum
 
@@ -12,6 +13,11 @@ class UserRole(Enum):
     ADMIN = "Admin"
     REGULAR_USER = "RegularUser"
     CORPORATE_ADMIN = "CorporateAdmin"
+
+class SubscriptionTypeEnum(Enum):
+    FREE = "free"
+    BASIC = "basic"
+    PREMIUM = "premium"
 
 
 class ResponseSchema(BaseModel):
@@ -108,6 +114,7 @@ class LoginResponseSchema(BaseModel):
     token: str
     user_role: str
     corporate_id: Optional[int] = None
+    subscriptions: List[Dict[str, Any]]
 
 
 class LoginSchema(BaseModel):

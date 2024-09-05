@@ -19,7 +19,7 @@ class Subscription(Base):
     """
     __tablename__ = 'subscriptions'
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
-    user_id: Mapped[int] = mapped_column(ForeignKey('users.id'), nullable=True, unique=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey('users.id'), nullable=True)
     subscription_type_id = Column(Integer, ForeignKey(SubscriptionType.id), nullable=False, index=True)
     start_date: Mapped[datetime] = mapped_column(TIMESTAMP, nullable=False)
     end_date: Mapped[datetime] = mapped_column(TIMESTAMP, nullable=True)
