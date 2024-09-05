@@ -23,6 +23,7 @@ from ..helpers.send_email import (
 )
 from ..models.role import Role
 from ..models.user import User
+from ..models.subscription import SubscriptionStatus
 from ..repositories.auth_repository import JWTRepository
 from ..repositories.user_repository import UserRepo
 from ..schemas import (
@@ -160,16 +161,35 @@ async def login_user(request: LoginSchema) -> LoginResponseSchema:
         token = JWTRepository(data={'email': user.email}).generate_token()
         user_role = await UserRepo.get_role_by_id(user.role_id)
         
+        # Fetch the user's subscriptions using the UserRepo method
+        all_subscriptions = await UserRepo.get_subscriptions(user.id)
+
+        # Filter to get active subscriptions only
+        active_subscriptions = [
+            {
+                "type": sub.subscription_type.name,
+                "start_date": sub.start_date.isoformat(),
+                "end_date": sub.end_date.isoformat() if sub.end_date else None,
+                "status": sub.status.value
+            }
+            for sub in all_subscriptions if sub.status == SubscriptionStatus.ACTIVE
+        ]
+
+        #TODO: Return only the most relevant subscription.
+        #TODO: we need to define what the most relevant subscription would be.
+        # currently returning all active subscriptions
+        subscription_details = active_subscriptions if active_subscriptions else None
         return LoginResponseSchema(
             token=token,
             user_role=user_role.role_name,
-            corporate_id=user.corporate_id
+            corporate_id=user.corporate_id,
+            subscriptions=subscription_details
         )
     except HTTPException as e:
-        print(f"An HTTPException occurred: {e}")
+        logger.error(f"HTTP error: {e}")
         raise HTTPException(status_code=e.status_code, detail=e.detail)
     except Exception as e:
-        print(f"An unexpected error occurred: {e}")
+        logger.error(f"An unexpected error occurred: {e}")
         raise HTTPException(status_code=500, detail="An unexpected error occurred during login.")
 
 
