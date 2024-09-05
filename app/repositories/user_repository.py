@@ -154,7 +154,9 @@ class UserRepo(BaseRepo):
             User: The verified user.
         """
         try:
-            user.is_verified = True
+            user.verified = True
+            user.reset_code = None
+            user.reset_code_expires = None
             await commit_rollback()
             return user
         except SQLAlchemyError as e:
