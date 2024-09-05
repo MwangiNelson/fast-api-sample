@@ -147,13 +147,14 @@ async def register_regular_user(request: RegisterUser) -> BaseUserDataSchema:
 
 async def login_user(request: LoginSchema) -> LoginResponseSchema:
     """
-    Log in a user.
-    
+    Authenticates a user based on the provided credentials.
+
     Args:
-        request (LoginSchema): A validated user schema from the request body.
-        
+        request (LoginSchema): The login request containing the user's email and password.
+
     Returns:
-        LoginResponseSchema: The details of the authenticated user.
+        LoginResponseSchema: Contains the user's authentication token, role, corporate ID, 
+        and active subscriptions if the login is successful.
     """
     try:
         user = await UserRepo.get_by_email(request.email)
