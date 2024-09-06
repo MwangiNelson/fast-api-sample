@@ -81,14 +81,14 @@ async def seed_roles_locally(session):
 async def seed_subscription_types(session):
     """Seed subscription types into the database."""
     subscription_types = [
-        {"name": "FREE", "amount": 0, "duration_in_days": 30, "restriction_statement": '{}', "is_active": True},
-        {"name": "BASIC", "amount": 10, "duration_in_days": 30, "restriction_statement": '{}',"is_active": True},
-        {"name": "PREMIUM", "amount": 20, "duration_in_days": 30, "restriction_statement": '{}', "is_active": True}
+        {"name": "FREE", "amount": 0, "duration_in_days": 30, "restriction_statement": '{}', "is_corporate": False, "is_active": True},
+        {"name": "BASIC", "amount": 10, "duration_in_days": 30, "restriction_statement": '{}', "is_corporate": False, "is_active": True},
+        {"name": "PREMIUM", "amount": 20, "duration_in_days": 30, "restriction_statement": '{}', "is_corporate": False, "is_active": True}
     ]
     for sub_type in subscription_types:
         insert_query = text("""
-            INSERT INTO subscription_types (name, amount, duration_in_days, restriction_statement, is_active)
-            VALUES (:name, :amount, :duration_in_days, :restriction_statement, :is_active)
+            INSERT INTO subscription_types (name, amount, duration_in_days, restriction_statement, is_corporate, is_active)
+            VALUES (:name, :amount, :duration_in_days, :restriction_statement, :is_corporate, :is_active)
             ON DUPLICATE KEY UPDATE id=id
         """)
         await session.execute(insert_query, sub_type)
