@@ -1,11 +1,11 @@
 from typing import Annotated
-import logging
 
 from fastapi import APIRouter, Depends, HTTPException, status, Response, Body
 
 from ..controllers import auth_controller
 from ..controllers.auth_controller import register_regular_user, login_user
 from ..helpers import ApiResponse
+from ..helpers.logging_config import get_logger
 from ..helpers.auth_responses import (
     registration_responses,login_responses,reset_password_responses,
     forgot_password_responses,
@@ -16,7 +16,7 @@ from ..schemas import (
 )
 
 
-logger = logging.getLogger(__name__)
+logger = get_logger(__name__)
 
 
 router = APIRouter(prefix='/auth', tags=['auth'])

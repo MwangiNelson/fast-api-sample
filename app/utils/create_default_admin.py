@@ -14,8 +14,8 @@ logger = get_logger(__name__)
 pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
 
 # Fetch credentials from environment variables
-ADMIN_EMAIL = config("SENDER_EMAIL")
-ADMIN_PASSWORD = config("SENDER_PASSWORD")
+ADMIN_EMAIL = config("ADMIN_EMAIL")
+ADMIN_PASSWORD = config("ADMIN_PASSWORD")
 
 async def create_default_admin():
     """
