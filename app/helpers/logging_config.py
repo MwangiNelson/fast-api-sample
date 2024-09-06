@@ -27,20 +27,15 @@ LOGGING_CONFIG = {
         "file": {
             "class": "logging.handlers.RotatingFileHandler",
             "filename": "app.log",
-            "formatter": "json",  # Use the JSON formatter for file logs
-            "level": "INFO",  # Start logging from INFO level in file
+            "formatter": "json",  # indicates the JSON formatter for file logs
+            "level": "INFO",  # Starts logging from INFO level in file
             "maxBytes": 10485760,  # 10MB per log file
-            "backupCount": 5,      # Keep up to 5 backup files
+            "backupCount": 5,      # Keeps up to 5 backup files
         },
     },
-    "loggers": {
-        "sqlalchemy.engine": {
-            "level": "WARNING",  # Set SQLAlchemy to WARNING level to reduce noise
-            "handlers": ["console", "file"],
-            "propagate": False,
-        },
-      },
     "root": {
+        # To log to both console and file, uncomment the line below
+        # currently, only console logging is enabled
         # "handlers": ["console", "file"],
         "handlers": ["console"],
         "level": "DEBUG",  # DEBUG for development, INFO in production
