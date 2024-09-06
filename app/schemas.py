@@ -47,8 +47,9 @@ class CorporateUser(BaseUser):
 
 # Registration schema for regular user
 class RegisterUser(BaseUser):
-    class Config:
-        extra = "forbid"
+    model_config = {
+        "extra": "forbid"
+    }
 
 # Registration schema for corporate user
 class RegisterCorporateUser(CorporateUser):

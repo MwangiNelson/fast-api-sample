@@ -41,7 +41,7 @@ async def register(user: Annotated[RegisterUser, Body(...)], response: Response)
     """
     try:
         data = await register_regular_user(user)
-        data = data.dict()
+        data = data.model_dump()
         return ApiResponse.create_response(
             data=data, 
             message="User registration successful", 
@@ -91,10 +91,10 @@ async def login(user: Annotated[LoginSchema, Body(...)], response: Response):
         return ApiResponse.create_response(message="An unexpected error occurred during login.", status="error", data=None)
 
 
-@router.get('/reset-code',
+@router.post('/reset-code',
                 response_model=ResponseSchema,
                 responses=forgot_password_responses)
-async def reset_code(User: Annotated[ResetCodeSchema, Depends()], response: Response):
+async def reset_code(User: Annotated[ResetCodeSchema, Body(...)], response: Response):
     """
     Reset code route to send a reset code to the user's email.
     This route uses the forgot_password function from the auth controller to handle the reset code process.
