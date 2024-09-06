@@ -25,6 +25,7 @@ class SubscriptionType(Base):
     amount: Mapped[int] = mapped_column(Integer)
     duration_in_days: Mapped[int] = mapped_column(Integer)  # We can set to a large number for 'unlimited' (e.g., 3650 for 10 years)
     restriction_statement: Mapped[Dict[str, Any]] = mapped_column(JSON)  # Stores restrictions as JSON
+    is_corporate: Mapped[bool] = mapped_column(Boolean, default=False)
     is_active: Mapped[bool] = mapped_column(Boolean, default=True)
     created_at: Mapped[datetime] = mapped_column(TIMESTAMP, server_default=text('CURRENT_TIMESTAMP'))
     updated_at: Mapped[datetime] = mapped_column(
@@ -53,6 +54,7 @@ class SubscriptionType(Base):
                 amount=get_default_amount(type_enum),
                 duration_in_days=get_default_duration(type_enum),
                 restriction_statement=get_restrictions(type_enum),  # Fetch structured restrictions
+                is_corporate=False,
             )
             db.add(new_type)
             await commit_rollback()
