@@ -17,9 +17,9 @@ from typing import Dict
 
 from ..config import db, commit_rollback
 from ..helpers.email_validator import is_disposable_email
+from ..helpers.logging_config import get_logger
 from ..helpers.send_email import (
     send_confirmation_email,
-    send_notification_emails_to_admins,
     send_reset_code_email,
 )
 from ..models.role import Role
@@ -42,7 +42,7 @@ from ..schemas import (
 
 
 
-logger = logging.getLogger(__name__)
+logger = get_logger(__name__)
 
 # Config constants
 SECRET_KEY = config('SECRET_KEY')
@@ -109,15 +109,10 @@ async def register_regular_user(request: RegisterUser) -> BaseUserDataSchema:
         await UserRepo.create(new_user)
         await db.refresh(new_user, ['id', 'fname', 'lname', 'email'])
 
-        # Fetch admins to pass to the email function
-        admins = await UserRepo.get_all_admins()
-
         # Trigger asynchronous tasks for sending emails
         await send_confirmation_email(new_user)
         # asyncio.create_task(send_notification_emails_to_admins(new_user, admins))    
 
-        # Test fail here because of expired user object
-        logger.warning(f" Serializing User {new_user.email} for response, where code fails because of exired user object")
         # Use the BaseUserDataSchema to serialize user details
         
         user_data = BaseUserDataSchema(
@@ -188,7 +183,7 @@ async def login_user(request: LoginSchema) -> LoginResponseSchema:
         ]
 
         # TODO: Define the most relevant subscription and adjust the logic accordingly.
-        subscription_details = active_subscriptions if active_subscriptions else None
+        subscription_details = active_subscriptions if active_subscriptions else []
 
         return LoginResponseSchema(
             token=token,

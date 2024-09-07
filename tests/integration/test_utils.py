@@ -1,6 +1,6 @@
 # tests/test_utils.py
 
-from sqlalchemy import select
+from sqlalchemy import select, text
 from app.models.role import Role
 from app.models.user import User
 from app.models.subscription_type import SubscriptionType
@@ -176,3 +176,19 @@ async def seed_subscription_types(session):
         raise Exception(f"Failed to seed subscription types: {', '.join(missing_types)}")
     else:
         print("Subscription types seeded successfully.")
+
+async def seed_subscription_types(session):
+    """Seed subscription types into the database."""
+    subscription_types = [
+        {"name": "FREE", "amount": 0, "duration_in_days": 30, "restriction_statement": '{}', "is_corporate": False, "is_active": True},
+        {"name": "BASIC", "amount": 10, "duration_in_days": 30, "restriction_statement": '{}', "is_corporate": False, "is_active": True},
+        {"name": "PREMIUM", "amount": 20, "duration_in_days": 30, "restriction_statement": '{}', "is_corporate": False, "is_active": True}
+    ]
+    for sub_type in subscription_types:
+        insert_query = text("""
+            INSERT INTO subscription_types (name, amount, duration_in_days, restriction_statement, is_corporate, is_active)
+            VALUES (:name, :amount, :duration_in_days, :restriction_statement, :is_corporate, :is_active)
+            ON DUPLICATE KEY UPDATE id=id
+        """)
+        await session.execute(insert_query, sub_type)
+    await session.commit()

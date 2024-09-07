@@ -103,13 +103,6 @@ registration_responses = {
 }
 
 
-# Authentication-specific responses (login routes)
-auth_responses = {
-    401: {"description": "Unauthorized - Invalid credentials."},
-    403: {"description": "Forbidden - Access denied."},
-    **common_responses,
-}
-
 #login responses
 login_responses = {
     200: {
@@ -167,7 +160,19 @@ login_responses = {
 # Forgot password responses
 forgot_password_responses = {
     400: {"description": "Bad Request - Invalid input data."},
-    404: {"description": "Not Found - User not found."},
+    401: {
+        "description": "Unauthorized - The user's account is not verified.",
+        "content": {
+            "application/json": {
+                "example": {
+                    "status": "error",
+                    "message": "User account not verified.",
+                    "data": None
+                }
+            }
+        }
+    },
+    **not_found_response,
     **common_responses,
 }
 
