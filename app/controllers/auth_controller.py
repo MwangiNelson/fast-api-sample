@@ -313,6 +313,9 @@ async def verify_email(request: EmailVerificationSchema) -> Dict[str, str]:
         _validate_reset_code(user.reset_code, request.reset_code)
         _check_code_expiration(user.reset_code_expires)
 
+        #if use is verified, return message
+        if user.verified==True:
+            raise HTTPException(status_code=400, detail="User already verified.")
         verify = await UserRepo.verify_user(user)
         if not verify:
             raise HTTPException(status_code=500, detail="Email verification failed. Please try again.")
@@ -350,8 +353,11 @@ def _check_code_expiration(reset_code_expires: datetime) -> None:
     current_time = datetime.now(timezone.utc)
     expiration_time = reset_code_expires.replace(tzinfo=timezone.utc)
 
+    logger.info(f"Current time: {current_time}, Expiration time: {expiration_time}")
+
     if expiration_time < current_time:
         raise HTTPException(status_code=400, detail="Verification code has expired. Please request a new one.")
+        return
 
 
 async def _assign_free_subscription(user_id: int) -> None:

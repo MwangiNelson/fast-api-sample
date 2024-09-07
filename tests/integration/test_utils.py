@@ -3,6 +3,14 @@
 from sqlalchemy import select
 from app.models.role import Role
 from app.models.user import User
+from app.models.subscription_type import SubscriptionType
+from datetime import datetime, timedelta
+from app.schemas import SubscriptionTypeEnum
+from app.utils.subscription_type_config import get_default_amount, get_default_duration, get_restrictions
+
+import logging
+
+logger = logging.getLogger(__name__)
 
 async def create_admin_locally(session):
     """
@@ -76,3 +84,95 @@ async def seed_roles_locally(session):
         raise Exception(f"Failed to seed roles: {', '.join(missing_roles)}")
     else:
         print("Roles seeded successfully.")
+
+
+
+
+
+async def seed_user_with_unverified_email(session, expired=False, verified=False):
+    """
+    Localized seeding function to create a user with an unverified email.
+    This function is useful for tests that require a user with an unverified email.
+    """
+
+    #get regular user role
+    role_result = await session.execute(select(Role).where(Role.role_name == "RegularUser"))
+    regular_user_role = role_result.scalars().first()
+    role_id = regular_user_role.id
+    # expire_date = datetime.now() + timedelta(minutes=5)
+    if expired:
+        expire_date = datetime.now() - timedelta(hours=1)
+        logger.info(f"Reset code expired at: {expire_date}")
+    else:
+        expire_date = datetime.now() + timedelta(minutes=5)
+    
+    logger.info(f"Reset code expires at: {expire_date}")
+
+    verified = verified
+    user_data = User(
+        fname="Test",
+        lname="User",
+        email="joetest@gmail.com",
+        password_hash="securepassword",  # Use a hashed password in practice
+        role_id=role_id,
+        verified=verified,
+        reset_code="123456",
+        reset_code_expires=expire_date
+    )
+    session.add(user_data)
+    await session.commit()
+    await session.refresh(user_data)
+    #print user id
+    print(f"User created with id: {user_data.id}and email: {user_data.email} and reset code: {user_data.reset_code}")
+    return user_data
+
+
+async def seed_subscription_types(session):
+    """
+    Seed the initial subscription types into the database if they do not already exist.
+
+    This function ensures that the required subscription types (FREE, BASIC, PREMIUM)
+    are present in the database. If a subscription type already exists, it is not duplicated.
+
+    Args:
+        session (AsyncSession): The database session used to execute queries.
+    """
+    # Fetch existing subscription types
+    existing_types = await session.execute(select(SubscriptionType.name))
+    existing_type_names = {type_[0] for type_ in existing_types.fetchall()}
+
+    subscription_types_to_add = []
+
+    # Define subscription types to be added
+    types_to_check = [
+        SubscriptionTypeEnum.FREE,
+        SubscriptionTypeEnum.BASIC,
+        SubscriptionTypeEnum.PREMIUM,
+    ]
+
+    # Check and prepare new subscription types
+    for type_enum in types_to_check:
+        if type_enum.value not in existing_type_names:
+            new_type = SubscriptionType(
+                name=type_enum.value,
+                amount=get_default_amount(type_enum),
+                duration_in_days=get_default_duration(type_enum),
+                restriction_statement=get_restrictions(type_enum),
+            )
+            subscription_types_to_add.append(new_type)
+
+    # Add new subscription types to session and commit if there are any to add
+    if subscription_types_to_add:
+        session.add_all(subscription_types_to_add)
+        await session.commit()
+
+    # Verify that subscription types were added successfully
+    final_types = await session.execute(select(SubscriptionType.name))
+    final_type_names = {type_[0] for type_ in final_types.fetchall()}
+
+    # Check if all required subscription types are seeded correctly
+    missing_types = {type_enum.value for type_enum in types_to_check} - final_type_names
+    if missing_types:
+        raise Exception(f"Failed to seed subscription types: {', '.join(missing_types)}")
+    else:
+        print("Subscription types seeded successfully.")
