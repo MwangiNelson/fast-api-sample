@@ -117,7 +117,8 @@ class SubscriptionRepo(BaseRepo):
     @db_error_handler
     async def assign_free_subscription(cls, user_id: int) -> Subscription:
         """
-        Assigns a free subscription to a user.
+        Assigns a free subscription to a user if they do not already have an active subscription.
+        this will enable the user to access the platform for free for unlimited time but with limited features and requests.
 
         Args:
             user_id (int): The ID of the user to assign the free subscription to.

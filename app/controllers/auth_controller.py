@@ -292,6 +292,8 @@ async def reset_password(request: ResetPasswordSchema) -> dict:
 async def verify_email(request: EmailVerificationSchema) -> Dict[str, str]:
     """
     Verifies the user's email and assigns a free subscription.
+    by default user is assigned a free subscription to start with this is 
+    to allow user to use the application and see the value of the application as well spread the word to other users.
 
     Args:
         request (EmailVerificationSchema): Validated schema containing user_id and reset_code.
