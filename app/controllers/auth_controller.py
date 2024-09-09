@@ -304,7 +304,12 @@ async def verify_email(request: EmailVerificationSchema) -> Dict[str, str]:
         subscription errors, or unexpected issues.
     """
     try:
-        user = await _get_user_by_id(request.user_id)
+        # Fetch the user by ID to affirm existence
+        user = await UserRepo.get_by_id(request.user_id)
+        if not user:
+            raise HTTPException(status_code=404, detail="User not found.")
+
+        
         _validate_reset_code(user.reset_code, request.reset_code)
         _check_code_expiration(user.reset_code_expires)
 
@@ -314,7 +319,11 @@ async def verify_email(request: EmailVerificationSchema) -> Dict[str, str]:
         verify = await UserRepo.verify_user(user)
         if not verify:
             raise HTTPException(status_code=500, detail="Email verification failed. Please try again.")
-        await _assign_free_subscription(user.id)
+        
+        # Assign a free subscription to the user
+        verify = await SubscriptionRepo.assign_free_subscription(user.id)
+        if not verify:
+            raise HTTPException(status_code=500, detail="Free subscription assignment failed.")
 
         return {"message": "Email verified successfully."}
 
@@ -328,13 +337,6 @@ async def verify_email(request: EmailVerificationSchema) -> Dict[str, str]:
         logger.error(f"Unexpected error: {e}")
         raise HTTPException(status_code=500, detail="An unexpected error occurred.")
 
-
-async def _get_user_by_id(user_id: int):
-    """Fetch the user by ID and handle the case where the user is not found."""
-    user = await UserRepo.get_by_id(user_id)
-    if not user:
-        raise HTTPException(status_code=404, detail="User not found.")
-    return user
 
 
 def _validate_reset_code(stored_code: str, provided_code: str) -> None:
@@ -354,26 +356,3 @@ def _check_code_expiration(reset_code_expires: datetime) -> None:
         raise HTTPException(status_code=400, detail="Verification code has expired. Please request a new one.")
         return
 
-
-async def _assign_free_subscription(user_id: int) -> None:
-    """Assign a free subscription to the user."""
-
-    # Check if the user already has an active subscription
-    existing_subscription = await SubscriptionRepo.get_active_subscription(user_id)
-    if existing_subscription:
-        logger.info(f"User {user_id} already has an active subscription. Skipping new subscription creation.")
-        return
-    
-    free_subscription = await SubscriptionRepo.get_subscription_type_by_name("Free")
-    if not free_subscription:
-        raise HTTPException(status_code=500, detail="Free subscription type not found. Please seed the subscription types.")
-
-    start_date = datetime.now(timezone.utc)
-    end_date = start_date + timedelta(days=free_subscription.duration_in_days)
-    subscription_data = Subscription(
-        user_id=user_id,
-        subscription_type_id=free_subscription.id,
-        start_date=start_date,
-        end_date=end_date
-    )
-    await SubscriptionRepo.create(subscription_data)

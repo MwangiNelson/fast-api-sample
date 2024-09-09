@@ -111,3 +111,51 @@ class SubscriptionRepo(BaseRepo):
         except Exception as e:
             print(f"The following error occurred: {e}")
             raise HTTPException(status_code=500, detail="An unexpected error occurred.")
+    
+
+    @classmethod
+    @db_error_handler
+    async def assign_free_subscription(cls, user_id: int) -> Subscription:
+        """
+        Assigns a free subscription to a user.
+
+        Args:
+            user_id (int): The ID of the user to assign the free subscription to.
+
+        Returns:
+            Subscription: The created free subscription.
+        """
+        try:
+
+            # Check if the user already has an active subscription
+            active_subscription = await cls.get_active_subscription(user_id)
+            if active_subscription:
+                raise HTTPException(status_code=400, detail="User already has an active subscription.")
+
+            # Fetch the free subscription type
+            free_subscription_type = await cls.get_subscription_type_by_name("Free")
+            if not free_subscription_type:
+                raise HTTPException(status_code=500, detail="Free subscription type not found.")
+            
+            # Create a new subscription object
+            new_subscription = Subscription(
+                user_id=user_id,
+                subscription_type_id=free_subscription_type.id,
+                start_date=datetime.now(timezone.utc),
+                end_date=datetime.now(timezone.utc),
+                status="ACTIVE"
+            )
+            
+            # Add the subscription to the session
+            db.add(new_subscription)
+            
+            # Commit and refresh subscription to get updated fields
+            await commit_rollback()
+            await db.refresh(new_subscription, ['id', 'user_id', 'subscription_type_id', 'start_date', 'end_date', 'status', 'created_at'])
+            return new_subscription
+        except SQLAlchemyError as e:
+            print(f"The following error occurred: {e}")
+            raise HTTPException(status_code=500, detail="An unexpected error occurred.")
+        except Exception as e:
+            print(f"The following error occurred: {e}")
+            raise HTTPException(status_code=500, detail="An unexpected error occurred.")
