@@ -6,13 +6,16 @@ from app.models.user import User
 from app.models.role import Role
 from app.repositories.user_repository import UserRepo
 from app.config import db, commit_rollback
+from app.helpers.logging_config import get_logger
+
+logger = get_logger(__name__)
 
 # Password context for hashing the admin password
 pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
 
 # Fetch credentials from environment variables
-ADMIN_EMAIL = config("SENDER_EMAIL")
-ADMIN_PASSWORD = config("SENDER_PASSWORD")
+ADMIN_EMAIL = config("ADMIN_EMAIL")
+ADMIN_PASSWORD = config("ADMIN_PASSWORD")
 
 async def create_default_admin():
     """
@@ -39,7 +42,7 @@ async def create_default_admin():
     # Checking if the admin user already exists
     existing_admin = await UserRepo.get_by_email(ADMIN_EMAIL)
     if existing_admin:
-        print("Default admin already exists.")
+        logger.info("Default admin user already exists.")
         return
 
     # Create a new admin user with the fetched role
@@ -56,4 +59,4 @@ async def create_default_admin():
 
     # Add the new admin user to the database
     await UserRepo.create(new_admin)
-    print("Default admin user created successfully.")
+    logger.info("Default admin user created.")

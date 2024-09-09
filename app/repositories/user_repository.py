@@ -7,10 +7,13 @@ from sqlalchemy import select
 from app.config import db, commit_rollback
 from app.models.user import User
 from app.models.role import Role
+from app.models.subscription import Subscription
 from .base_repository import BaseRepo
 from app.utils.error_handlers import db_error_handler
 from fastapi import HTTPException
 from sqlalchemy.exc import SQLAlchemyError
+from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import selectinload
 
 
 class UserRepo(BaseRepo):
@@ -59,6 +62,29 @@ class UserRepo(BaseRepo):
             print(f"The following error occurred: {e}")
             raise HTTPException(status_code=500, detail="An unexpected error occurred.")
     
+    
+    @classmethod
+    @db_error_handler
+    async def get_by_id(cls, user_id: int) -> User | None:
+        """
+        Fetches a user by ID.
+
+        Args:
+            user_id (int): The ID of the user to be fetched.
+
+        Returns:
+            User | None: The user with the specified ID, or None if not found.
+        """
+        try:
+            query = select(User).where(User.id == user_id)
+            return (await db.execute(query)).scalar_one_or_none()
+        except SQLAlchemyError as e:
+            print(f"The following error occurred: {e}")
+            raise HTTPException(status_code=500, detail="An unexpected error occurred.")
+        except Exception as e:
+            print(f"The following error occurred: {e}")
+            raise HTTPException(status_code=500, detail="An unexpected error occurred.")
+
 
     @classmethod
     @db_error_handler
@@ -77,6 +103,7 @@ class UserRepo(BaseRepo):
         return admins
     
     @classmethod
+    @db_error_handler
     async def get_role_by_id(cls, role_id: int) -> Role | None:
         """
         Fetches a role by its ID.
@@ -90,3 +117,72 @@ class UserRepo(BaseRepo):
         query = select(Role).where(Role.id == role_id)
         result = await db.execute(query)
         return result.scalar_one_or_none()
+    
+    @classmethod
+    async def update_password(cls, user: User, password: str) -> User:
+        """
+        Updates the password of a user.
+        set reset_code = None, reset_code_expires = None
+
+        Args:
+            user (User): The user whose password is to be updated.
+            password (str): The new password to be set.
+
+        Returns:
+            User: The user with the updated password.
+        """
+        try:
+            user.password = password
+            user.reset_code = None
+            user.reset_code_expires = None
+            await commit_rollback()
+            return f"Password updated successfully for {user.email}"
+        except SQLAlchemyError as e:
+            raise HTTPException(status_code=500, detail="An unexpected sqlalchemy error occurred.")
+        except Exception as e:
+            raise HTTPException(status_code=500, detail="An unexpected error occurred.")
+
+    @classmethod
+    async def verify_user(cls, user: User) -> User:
+        """
+        Verifies a user by setting the is_verified field to True.
+
+        Args:
+            user (User): The user to be verified.
+
+        Returns:
+            User: The verified user.
+        """
+        try:
+            user.is_verified = True
+            await commit_rollback()
+            return user
+        except SQLAlchemyError as e:
+            raise HTTPException(status_code=500, detail="An unexpected sqlalchemy error occurred.")
+        except Exception as e:
+            raise HTTPException(status_code=500, detail="An unexpected error occurred.")
+        
+    @classmethod
+    @db_error_handler
+    async def get_subscriptions(cls, user_id: int) -> list[Subscription]:
+        """
+        Fetch all subscriptions associated with a user by user_id, 
+        eagerly loading the subscription_type relationship.
+
+        Args:
+            user_id (int): The ID of the user.
+
+        Returns:
+            list[Subscription]: A list of subscriptions associated with the user.
+        """
+        # Execute the query to fetch subscriptions
+        subscriptions_query = await db.execute(
+            select(Subscription)
+            .options(selectinload(Subscription.subscription_type))  # Eager loads the subscription_type relationship
+            .where(Subscription.user_id == user_id)
+        )
+        
+        # Fetch all subscriptions from the query result
+        subscriptions = subscriptions_query.scalars().all()
+
+        return subscriptions

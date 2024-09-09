@@ -1,7 +1,23 @@
 from datetime import datetime
-from typing import Optional, TypeVar, Generic
+from enum import Enum
+from typing import Optional, Dict, Any, List
+
 from pydantic import BaseModel, ConfigDict
-from pydantic.generics import GenericModel
+from enum import Enum
+
+
+class UserRole(Enum):
+    """	
+    Enum schema to represent the different user roles.
+    """
+    ADMIN = "Admin"
+    REGULAR_USER = "RegularUser"
+    CORPORATE_ADMIN = "CorporateAdmin"
+
+class SubscriptionTypeEnum(Enum):
+    FREE = "free"
+    BASIC = "basic"
+    PREMIUM = "premium"
 
 
 class ResponseSchema(BaseModel):
@@ -11,8 +27,7 @@ class ResponseSchema(BaseModel):
     """
     status: str
     message: str
-    data: dict | None = None
-    status_code: int  
+    data: dict | None = None 
 
 
 # Base user schema with common fields
@@ -32,8 +47,9 @@ class CorporateUser(BaseUser):
 
 # Registration schema for regular user
 class RegisterUser(BaseUser):
-    pass
-
+    model_config = {
+        "extra": "forbid"
+    }
 
 # Registration schema for corporate user
 class RegisterCorporateUser(CorporateUser):
@@ -91,18 +107,6 @@ class UserDataSchema(BaseUserDataSchema):
     # Additional fields specific to UserDataSchema can be added here if needed
     pass
 
-# Registration response schema inherits from BaseUserDataSchema
-class RegisterResponseSchema(BaseModel):
-    """
-    Schema to return upon successful user registration.
-    Includes the status, user details, and a success message.
-    """
-    status: str
-    data: Optional[dict] = None  # Data is expected to contain the user information encapsulated in a dict
-    message: str
-
-    model_config = ConfigDict(from_attributes=True)
-
 class LoginResponseSchema(BaseModel):
     """
     Schema to return upon successful user login.
@@ -111,6 +115,7 @@ class LoginResponseSchema(BaseModel):
     token: str
     user_role: str
     corporate_id: Optional[int] = None
+    subscriptions: List[Dict[str, Any]]
 
 
 class LoginSchema(BaseModel):
@@ -119,3 +124,31 @@ class LoginSchema(BaseModel):
     """
     email: str
     password: str
+
+
+class ResetCodeSchema(BaseModel):
+    """
+    Schema to validate email for password reset.
+    """
+    email: str
+
+
+class ResetPasswordSchema(BaseModel):
+    """
+    Schema to validate password reset credentials.
+    """
+    email: str
+    reset_code: str
+    new_password: str
+
+class EmailVerificationSchema(BaseModel):
+    """
+    Schema to validate email verification token.
+    """
+    user_id: int
+    reset_code: str
+
+class UserRole(Enum):
+    ADMIN = "Admin"
+    REGULAR_USER = "RegularUser"
+    CORPORATE_ADMIN = "CorporateAdmin"

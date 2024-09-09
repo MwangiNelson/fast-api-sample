@@ -12,18 +12,15 @@ TEST_DATABASE_URL = config("TEST_DATABASE_URL")
 
 # New async engine and sessionmaker for testing
 engine = create_async_engine(TEST_DATABASE_URL, future=True, echo=True)
-TestingSessionLocal = async_sessionmaker(autocommit=False, autoflush=False, bind=engine, class_=AsyncSession)
+TestingSessionLocal = async_sessionmaker(autocommit=False, autoflush=False, bind=engine, class_=AsyncSession, expire_on_commit=False)
 
 @pytest.fixture(scope="session")
 async def db():
     """Setup the db and create all tables before running tests."""
+    await real_db.init()
     # Bind the testing engine to the real_db
     real_db.engine = engine
     real_db.session = TestingSessionLocal()
-
-    # Creates all tables
-    async with engine.begin() as conn:
-        await conn.run_sync(Base.metadata.create_all)
     
     yield real_db
 
@@ -37,13 +34,39 @@ async def db():
 @pytest.fixture(scope="function")
 async def session(db):
     """New database session for each test."""
-    async for db_instance in db:
-        async with db_instance.session() as session:
+    async with engine.begin() as conn:
+        await conn.run_sync(Base.metadata.drop_all)
+        await conn.run_sync(Base.metadata.create_all)
+    async with TestingSessionLocal() as session:
+        try:
+            await session.begin()
             yield session
+        finally:
             await session.rollback()
+            await session.close()
 
 @pytest.fixture(scope="module")
 def client():
     """Test client for making HTTP requests."""
     app = init_app()
     return TestClient(app)
+
+# Tests commit_rollback
+@pytest.fixture
+def user_data():
+    return {
+        "fname": "John",
+        "lname": "Doe",
+        "email": "mtsumijr@gmail.com",
+        "password_hash": "securepassword123"
+    }
+
+# Tests register_route
+@pytest.fixture
+def new_user_data():
+    return {
+        "fname": "John",
+        "lname": "Doe",
+        "email": "mtsumijr@gmail.com",
+        "password": "securepassword123"
+    }
