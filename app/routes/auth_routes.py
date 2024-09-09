@@ -153,7 +153,7 @@ async def reset_password(User: Annotated[ResetPasswordSchema, Depends()], respon
 @router.post('/verify-email',
                 response_model=ResponseSchema,
                 responses=reset_password_responses)
-async def verify_email(User: Annotated[EmailVerificationSchema, Depends()], response: Response):
+async def verify_email(User: EmailVerificationSchema, response: Response):
     """
     Verify email route to verify the user's email.
     This route uses the verify_email function from the auth controller to handle the email verification process.
