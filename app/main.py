@@ -11,7 +11,7 @@ async def lifespan(app: FastAPI):
     # Startup code
     await db.init()
     await db.create_all()
-    await seed_roles()
+    await seed_roles(db.session)
     await seed_subscription_types(db.session)
     # Create default admin user
     await create_default_admin()
