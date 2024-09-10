@@ -13,6 +13,7 @@ from passlib.context import CryptContext
 from pydantic import BaseModel
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.sql import select
+from typing import Dict
 
 from ..config import db, commit_rollback
 from ..helpers.email_validator import is_disposable_email
@@ -23,9 +24,11 @@ from ..helpers.send_email import (
 )
 from ..models.role import Role
 from ..models.user import User
+from ..models.subscription import Subscription
 from ..models.subscription import SubscriptionStatus
 from ..repositories.auth_repository import JWTRepository
 from ..repositories.user_repository import UserRepo
+from ..repositories.subscription_repository import SubscriptionRepo
 from ..schemas import (
     BaseUserDataSchema,
     LoginResponseSchema,
@@ -286,46 +289,72 @@ async def reset_password(request: ResetPasswordSchema) -> dict:
         raise HTTPException(status_code=500, detail=f"An unexpected error occurred: {e}")
     
 
-async def verify_email(request: EmailVerificationSchema) -> dict:
+async def verify_email(request: EmailVerificationSchema) -> Dict[str, str]:
     """
-    Verify email route to verify the user's email.
-    This route uses the verify_email function from the auth controller to handle the email verification process.
+    Verifies the user's email and assigns a free subscription.
+    by default user is assigned a free subscription to start with this is 
+    to allow user to use the application and see the value of the application as well spread the word to other users.
 
     Args:
-
-        user (EmailVerificationSchema): A validated user schema from the request body with email and verification_code.
+        request (EmailVerificationSchema): Validated schema containing user_id and reset_code.
 
     Returns:
-        dict: A message indicating the status of the email verification process.
+        Dict[str, str]: A message indicating the success of the email verification.
+
+    Raises:
+        HTTPException: Raised in case of user not found, invalid reset code, code expiration, 
+        subscription errors, or unexpected issues.
     """
     try:
+        # Fetch the user by ID to affirm existence
         user = await UserRepo.get_by_id(request.user_id)
         if not user:
             raise HTTPException(status_code=404, detail="User not found.")
 
-        if user.reset_code != request.reset_code:
-            raise HTTPException(status_code=400, detail="Invalid verification code.")
+        
+        _validate_reset_code(user.reset_code, request.reset_code)
+        _check_code_expiration(user.reset_code_expires)
 
-        # Ensure current_time is offset-aware
-        current_time = datetime.now(timezone.utc)
+        #if use is verified, return message
+        if user.verified==True:
+            raise HTTPException(status_code=400, detail="User already verified.")
+        verify = await UserRepo.verify_user(user)
+        if not verify:
+            raise HTTPException(status_code=500, detail="Email verification failed. Please try again.")
+        
+        # Assign a free subscription to the user
+        verify = await SubscriptionRepo.assign_free_subscription(user.id)
+        if not verify:
+            raise HTTPException(status_code=500, detail="Free subscription assignment failed.")
 
-        # Convert naive datetime to offset-aware
-        if user.reset_code_expires.tzinfo is None:
-            user_reset_code_expires = user.reset_code_expires.replace(tzinfo=timezone.utc)
-        else:
-            user_reset_code_expires = user.reset_code_expires
+        return {"message": "Email verified successfully."}
 
-        if user_reset_code_expires < current_time:
-            raise HTTPException(status_code=400, detail="Verification code has expired. Please request a new one.")
-
-        await UserRepo.verify_user(user)
-        return {"message": "Email verified successful."}
+    except HTTPException as e:
+        logger.error(f"HTTP error: {e.detail}")
+        raise
     except SQLAlchemyError as e:
         logger.error(f"Database error: {e}")
-        raise HTTPException(status_code=500, detail=f"The following error occurred: {e}")
-    except HTTPException as e:
-        logger.error(f"HTTP error: {e}")
-        raise HTTPException(status_code=e.status_code, detail=e.detail)
+        raise HTTPException(status_code=500, detail="A database error occurred.")
     except Exception as e:
-        logger.error(f"An unexpected error occurred: {e}")
-        raise HTTPException(status_code=500, detail=f"An unexpected error occurred: {e}")
+        logger.error(f"Unexpected error: {e}")
+        raise HTTPException(status_code=500, detail="An unexpected error occurred.")
+
+
+
+def _validate_reset_code(stored_code: str, provided_code: str) -> None:
+    """Validate that the provided reset code matches the stored reset code."""
+    if stored_code != provided_code:
+        raise HTTPException(status_code=400, detail="Invalid verification code.")
+
+
+def _check_code_expiration(reset_code_expires: datetime) -> None:
+    """Check if the reset code has expired based on the current time."""
+    current_time = datetime.now(timezone.utc)
+    expiration_time = reset_code_expires.replace(tzinfo=timezone.utc)
+
+    logger.info(f"Current time: {current_time}, Expiration time: {expiration_time}")
+
+    if expiration_time < current_time:
+        raise HTTPException(status_code=400, detail="Verification code has expired. Please request a new one.")
+        return
+
