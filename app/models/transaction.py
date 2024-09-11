@@ -1,4 +1,5 @@
 from datetime import datetime
+from typing import Optional
 from sqlalchemy import Column, Integer, String, ForeignKey, TIMESTAMP
 from sqlalchemy.orm import relationship, Mapped, mapped_column
 from ..config import Base
@@ -22,7 +23,8 @@ class Transaction(Base):
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
     wallet_id: Mapped[int] = mapped_column(Integer, ForeignKey('wallets.id'), nullable=False)
-    amount: Mapped[int] = mapped_column(Integer, nullable=False) #This will act as a the balance of the wallet
+    billing_details_id: Mapped[Optional[int]] = mapped_column(ForeignKey('billing_details.id'), nullable=True)
+    amount: Mapped[int] = mapped_column(Integer, nullable=False)
     type: Mapped[TransactionType] = mapped_column(String(255), nullable=False)
     created_at: Mapped[datetime] = mapped_column(TIMESTAMP, server_default=text('CURRENT_TIMESTAMP'))
     updated_at: Mapped[datetime] = mapped_column(TIMESTAMP, server_default=text('CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP'))
@@ -31,3 +33,4 @@ class Transaction(Base):
     # Relationships
     wallet = relationship("Wallet", back_populates="transactions")
     subscription = relationship("Subscription", back_populates="transactions")
+    billing_details = relationship("BillingDetails", back_populates="transactions")

@@ -46,6 +46,7 @@ class User(Base):
     api_key = relationship("ApiKey", back_populates="user")
     wallet = relationship("Wallet", back_populates="user")
     payment_methods = relationship("PaymentMethod", back_populates="user")
+    billing_details = relationship("BillingDetails", back_populates="user", uselist=False)
 
     def __repr__(self):
         """Provides a detailed string representation of the User object."""
@@ -57,3 +58,7 @@ class User(Base):
     def __str__(self):
         """Provides a simple string representation of the User object."""
         return f"User: {self.fname} {self.lname} ({self.email})"
+    
+    def is_corporate_user(self):
+        """Check if the user belongs to a corporate."""
+        return self.corporate_id is not None

@@ -1,6 +1,7 @@
-from sqlalchemy import Column, Integer, String, ForeignKey, TIMESTAMP, Enum
+from sqlalchemy import Column, Integer, String, ForeignKey, TIMESTAMP, Enum, CheckConstraint
 from sqlalchemy.orm import relationship, Mapped, mapped_column
 from datetime import datetime
+from typing import Optional
 from ..config import Base
 from sqlalchemy.sql import text
 from enum import Enum as PyEnum
@@ -20,7 +21,9 @@ class Subscription(Base):
     __tablename__ = 'subscriptions'
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
     user_id: Mapped[int] = mapped_column(ForeignKey('users.id'), nullable=True)
+    corporate_id: Mapped[int] = mapped_column(ForeignKey('corporates.id'), nullable=True)
     subscription_type_id = Column(Integer, ForeignKey(SubscriptionType.id), nullable=False, index=True)
+    billing_details_id: Mapped[Optional[int]] = mapped_column(ForeignKey('billing_details.id'), nullable=True)
     start_date: Mapped[datetime] = mapped_column(TIMESTAMP, nullable=False)
     end_date: Mapped[datetime] = mapped_column(TIMESTAMP, nullable=True)
     status: Mapped[SubscriptionStatus] = mapped_column(Enum(SubscriptionStatus), default=SubscriptionStatus.ACTIVE)
@@ -29,4 +32,13 @@ class Subscription(Base):
     # define relationship with the other tables
     subscription_type = relationship("SubscriptionType", back_populates="subscription")
     user = relationship("User", back_populates="subscriptions")
+    corporate = relationship("Corporate", back_populates="subscriptions")
     transactions = relationship("Transaction", back_populates="subscription")
+    billing_details = relationship("BillingDetails", back_populates="subscription")
+
+    __table_args__ = (
+        CheckConstraint(
+            "(user_id IS NULL AND corporate_id IS NOT NULL) OR (user_id IS NOT NULL AND corporate_id IS NULL)",
+            name="check_user_or_corporate"
+        ),
+    )
