@@ -35,10 +35,10 @@ async def test_reset_code_successful(session, mocker):
         await session_instance.commit()
 
         # Mock the email sending function to avoid actual email sending
-        mocker.patch('app.controllers.auth_controller.send_reset_code_email', return_value=None)
+        mocker.patch('app.controllers.auth.user_auth.send_reset_code_email', return_value=None)
 
         # Mock the session instance correctly to avoid conflicts in the user repository
-        mocker.patch('app.controllers.auth_controller.db.session', session_instance)
+        mocker.patch('app.controllers.auth.user_auth.db.session', session_instance)
 
         # Perform reset code request
         reset_code_data = {
@@ -126,7 +126,7 @@ async def test_reset_code_database_error(session, mocker):
         await seed_subscription_types(session_instance)
 
         # Simulate a database error during reset code process
-        mocker.patch('app.controllers.auth_controller.db.session', side_effect=Exception("Database error"))
+        mocker.patch('app.controllers.auth.user_auth.db.session', side_effect=Exception("Database error"))
 
         reset_code_data = {
             "email": "error@example.com"

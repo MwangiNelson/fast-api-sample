@@ -1,16 +1,16 @@
 import pytest
 from unittest.mock import AsyncMock, patch, MagicMock
-from app.controllers.auth_controller import register_regular_user
+from app.controllers.auth.user_auth import register_regular_user
 from app.schemas import RegisterUser, BaseUserDataSchema
 import logging
 
 logger = logging.getLogger(__name__)
 
 @pytest.mark.asyncio
-@patch('app.controllers.auth_controller.UserRepo')
-@patch('app.controllers.auth_controller.db')
-@patch('app.controllers.auth_controller.send_confirmation_email') 
-@patch('app.controllers.auth_controller.send_notification_emails_to_admins')
+@patch('app.controllers.auth.user_auth.UserRepo')
+@patch('app.controllers.auth.user_auth.db')
+@patch('app.controllers.auth.user_auth.send_confirmation_email') 
+@patch('app.controllers.auth.user_auth.send_notification_emails_to_admins')
 async def test_register_regular_user_success(
     mock_send_notification_emails_to_admins, 
     mock_send_confirmation_email, 
@@ -52,7 +52,7 @@ async def test_register_regular_user_success(
     assert existing_user is None, f"Expected get_by_email to return None, got {existing_user}"
 
     # Mock the User instance with required attributes
-    with patch('app.controllers.auth_controller.User', autospec=True) as MockUser:
+    with patch('app.controllers.auth.user_auth.User', autospec=True) as MockUser:
         mock_user_instance = MockUser.return_value
         mock_user_instance.id = 1
         mock_user_instance.fname = new_user_data.fname
