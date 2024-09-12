@@ -9,8 +9,9 @@ async def seed_subscription_types(db: AsyncSession):
     """
     Seed the initial subscription types into the database if they do not already exist.
 
-    This function ensures that the required subscription types (FREE, BASIC, PREMIUM)
-    are present in the database. If a subscription type already exists, it is not duplicated.
+    This function ensures that the required subscription types (FREE, BASIC, PREMIUM, 
+    CORPORATE_BASIC, CORPORATE_PREMIUM) are present in the database. If a subscription type 
+    already exists, it is not duplicated.
 
     Args:
         db (AsyncSession): The database session used to execute queries.
@@ -26,9 +27,11 @@ async def seed_subscription_types(db: AsyncSession):
     """
     # List of subscription types to seed into the database, can be expanded as needed in the schema
     subscription_types = [
-        SubscriptionTypeEnum.FREE,     # Free subscription with limited access
-        SubscriptionTypeEnum.BASIC,    # Basic subscription with moderate access
-        SubscriptionTypeEnum.PREMIUM,  # Premium subscription with full access
+        SubscriptionTypeEnum.FREE,              # Free subscription with limited access
+        SubscriptionTypeEnum.BASIC,             # Basic subscription with moderate access
+        SubscriptionTypeEnum.PREMIUM,           # Premium subscription with full access
+        SubscriptionTypeEnum.CORPORATE_BASIC,   # Corporate Basic subscription
+        SubscriptionTypeEnum.CORPORATE_PREMIUM, # Corporate Premium subscription
     ]
 
     # Iterates over each type and ensure it exists in the database
