@@ -33,4 +33,4 @@ class Transaction(Base):
     # Relationships
     wallet = relationship("Wallet", back_populates="transactions")
     subscription = relationship("Subscription", back_populates="transactions")
-    billing_details = relationship("BillingDetails", back_populates="transactions")
+    billing_details = relationship("BillingDetails", back_populates="transaction")
