@@ -145,7 +145,7 @@ class EmailVerificationSchema(BaseModel):
     """
     Schema to validate email verification token.
     """
-    user_id: int
+    email: str
     reset_code: str
 
 class UserRole(Enum):

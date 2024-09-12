@@ -306,8 +306,9 @@ async def verify_email(request: EmailVerificationSchema) -> Dict[str, str]:
         subscription errors, or unexpected issues.
     """
     try:
-        # Fetch the user by ID to affirm existence
-        user = await UserRepo.get_by_id(request.user_id)
+        # Fetch the user by email
+        print(f"request.email: {request.email}")
+        user = await UserRepo.get_by_email(request.email)
         if not user:
             raise HTTPException(status_code=404, detail="User not found.")
 

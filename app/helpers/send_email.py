@@ -97,6 +97,8 @@ async def send_confirmation_email(user):
             f"Welcome to Amua Sasa!\n"
             f"Please verify your email address by clicking the link below:\n"
             f"{verification_url}\n\n"
+            f"Or copy and paste the following link in your browser:\n"
+            f"{user.reset_code}\n\n"
             f"Thank you for choosing Amua Sasa!"
         )
        await send_email(user.email, user.fname, email_subject, email_body)
