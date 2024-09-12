@@ -9,7 +9,7 @@ from sqlalchemy.orm import relationship, Mapped, mapped_column
 
 from ..config import Base, db, commit_rollback
 from ..schemas import SubscriptionTypeEnum
-from ..utils.subscription_type_config import get_default_amount, get_default_duration, get_restrictions
+from ..utils.config.subscription_type_config import get_default_amount, get_default_duration, get_restrictions
 
 logger = logging.getLogger(__name__)
 logging.basicConfig(level=logging.INFO)

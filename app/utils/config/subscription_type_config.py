@@ -7,7 +7,7 @@ the application to manage and enforce subscription-specific rules and behaviors.
 """
 
 from typing import Dict, Any
-from ..schemas import SubscriptionTypeEnum
+from ...schemas import SubscriptionTypeEnum
 
 # Default amounts for each subscription type, used to set the pricing.
 DEFAULT_AMOUNTS = {

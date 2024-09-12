@@ -29,6 +29,5 @@ async def test_seed_roles(session: AsyncSession, mocker):
         # Check that all expected roles were seeded
         assert set(expected_roles).issubset(set(role_names)), "Not all roles were seeded correctly."
 
-        # Optional: check if permissions are correctly loaded
         admin_role = next(role for role in roles if role.role_name == "Admin")
         assert "create" in admin_role.permissions["roles"], "Admin role permissions not correctly set."
