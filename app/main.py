@@ -2,9 +2,9 @@ from fastapi import FastAPI
 from contextlib import asynccontextmanager
 from .config import db
 from .routes import auth_routes
-from .utils.create_default_admin import create_default_admin
-from .utils.role_seeder import seed_roles
-from .utils.subscription_type_seeder import seed_subscription_types
+from .utils.seeders.create_default_admin import create_default_admin
+from .utils.seeders.role_seeder import seed_roles
+from .utils.seeders.subscription_type_seeder import seed_subscription_types
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):

@@ -3,7 +3,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.config import db, commit_rollback
 from app.models.role import Role
-from app.utils.permissions_loader import load_permissions
+from app.utils.auth.permissions.permissions_loader import load_permissions
 from app.helpers.logging_config import logging
 from app.schemas import UserRole
 import hashlib

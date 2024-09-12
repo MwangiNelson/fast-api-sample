@@ -7,13 +7,13 @@ from sqlalchemy import select
 from app.models.role import Role
 from app.schemas import UserRole
 from app.helpers.logging_config import logging
-from app.utils.permissions_loader import load_permissions
-from app.utils.role_seeder import seed_roles, calculate_permission_hash
+from app.utils.auth.permissions.permissions_loader import load_permissions
+from app.utils.seeders.role_seeder import seed_roles, calculate_permission_hash
 
 logger = logging.getLogger(__name__)
 
 @pytest.mark.asyncio(loop_scope='session')
-@patch('app.utils.permissions_loader.load_permissions')
+@patch('app.utils.auth.permissions.permissions_loader.load_permissions')
 async def test_seed_roles_create_new_roles(mock_load_permissions, mocker, session: AsyncSession):
     """
     Test that new roles are created when they don't exist in the database,
