@@ -18,7 +18,8 @@ class SubscriptionTypeEnum(Enum):
     FREE = "free"
     BASIC = "basic"
     PREMIUM = "premium"
-
+    CORPORATE_BASIC = "corporate_basic"
+    CORPORATE_PREMIUM = "corporate_premium"
 
 class ResponseSchema(BaseModel):
     """

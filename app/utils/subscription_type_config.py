@@ -14,6 +14,8 @@ DEFAULT_AMOUNTS = {
     SubscriptionTypeEnum.FREE: 0,
     SubscriptionTypeEnum.BASIC: 10,
     SubscriptionTypeEnum.PREMIUM: 20,
+    SubscriptionTypeEnum.CORPORATE_BASIC: 50,
+    SubscriptionTypeEnum.CORPORATE_PREMIUM: 100,
 }
 
 # Default durations for each subscription type (in days), used to determine the subscription validity period.
@@ -21,6 +23,8 @@ DEFAULT_DURATIONS = {
     SubscriptionTypeEnum.FREE: 3650,  # Represents 'unlimited' access for 10 years.
     SubscriptionTypeEnum.BASIC: 30,   # 30 days for basic monthly subscriptions.
     SubscriptionTypeEnum.PREMIUM: 365,  # 365 days for premium yearly subscriptions.
+    SubscriptionTypeEnum.CORPORATE_BASIC: 30,  # Corporate basic monthly subscription.
+    SubscriptionTypeEnum.CORPORATE_PREMIUM: 365,
 }
 
 # Restrictions for each subscription type, dictating access levels and usage limits.
@@ -36,6 +40,16 @@ RESTRICTIONS = {
     SubscriptionTypeEnum.PREMIUM: {
         "page_limit": "unlimited",      # No limits on access.
         "feature_access": "all",        # Full access to all features.
+    },
+    SubscriptionTypeEnum.CORPORATE_BASIC: {
+        "page_limit": 100,
+        "feature_access": "corporate_standard",
+        "user_limit": 50,
+    },
+    SubscriptionTypeEnum.CORPORATE_PREMIUM: {
+        "page_limit": "unlimited",
+        "feature_access": "corporate_all",
+        "user_limit": 200,
     },
 }
 
