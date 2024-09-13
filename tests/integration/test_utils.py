@@ -6,7 +6,7 @@ from app.models.user import User
 from app.models.subscription_type import SubscriptionType
 from datetime import datetime, timedelta
 from app.schemas import SubscriptionTypeEnum
-from app.utils.subscription_type_config import get_default_amount, get_default_duration, get_restrictions
+from app.utils.config.subscription_type_config import get_default_amount, get_default_duration, get_restrictions
 
 import logging
 

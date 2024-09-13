@@ -7,11 +7,11 @@ from app.models.role import Role
 from app.repositories.user_repository import UserRepo
 from app.config import db, commit_rollback
 from app.helpers.logging_config import get_logger
+from app.utils.auth.hashing import hash_password
+from app.utils.auth.permissions.permissions_loader import load_permissions
 
 logger = get_logger(__name__)
 
-# Password context for hashing the admin password
-pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
 
 # Fetch credentials from environment variables
 ADMIN_EMAIL = config("ADMIN_EMAIL")
@@ -26,18 +26,20 @@ async def create_default_admin():
     admin_role = await db.execute(select(Role).where(Role.role_name == "Admin"))
     admin_role = admin_role.scalar_one_or_none()
 
+    # Load permissions from the permissions.json file
+    permissions = load_permissions()
+    admin_permissions = permissions.get("Admin", {})
+
     if not admin_role:
         # Creating admin role with full permissions if it does not exist
         admin_role = Role(
             role_name="Admin",
-            permissions={
-                "users": ["create", "read", "update", "delete"],
-                "roles": ["create", "read", "update", "delete"],
-                "settings": ["read", "update"]
-            }
+            permissions=admin_permissions
         )
         db.add(admin_role)
+        logger.warning("Admin role created.")
         await commit_rollback()
+    logger.info("Admin role exists.")
 
     # Checking if the admin user already exists
     existing_admin = await UserRepo.get_by_email(ADMIN_EMAIL)
@@ -50,7 +52,7 @@ async def create_default_admin():
         fname="Default",
         lname="Admin",
         email=ADMIN_EMAIL,
-        password_hash=pwd_context.hash(ADMIN_PASSWORD),
+        password_hash=hash_password(ADMIN_PASSWORD),
         role_id=admin_role.id,
         verified=True,
         created_at=datetime.utcnow(),

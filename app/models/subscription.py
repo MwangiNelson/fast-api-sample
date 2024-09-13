@@ -6,6 +6,7 @@ from ..config import Base
 from sqlalchemy.sql import text
 from enum import Enum as PyEnum
 from .subscription_type import SubscriptionType
+from .billing_detail import BillingDetails
 
 # ENUMs for subscription status
 class SubscriptionStatus(PyEnum):

@@ -1,7 +1,7 @@
 import pytest
 from httpx import AsyncClient, ASGITransport
 from app.main import app
-from app.controllers.auth_controller import pwd_context
+from app.controllers.auth.user_auth import pwd_context
 from sqlalchemy import text
 from tests.integration.test_utils import seed_roles_locally, create_admin_locally, seed_subscription_types
 import logging

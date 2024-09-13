@@ -2,7 +2,7 @@
 import pytest
 from sqlalchemy import select
 
-from app.utils.subscription_type_seeder import seed_subscription_types
+from app.utils.seeders.subscription_type_seeder import seed_subscription_types
 from app.models.subscription_type import SubscriptionType
 from app.schemas import SubscriptionTypeEnum
 
@@ -22,14 +22,14 @@ async def test_seed_subscription_types_idempotency(session, mocker):
     # First call to seeder
     async for session_instance in session:
         # Mock the database session used in the seeder function to ensure it uses the test session
-        mocker.patch('app.utils.subscription_type_seeder.db.session', session_instance)
+        mocker.patch('app.utils.seeders.subscription_type_seeder.db.session', session_instance)
         # Run the seeder function to insert subscription types
         await seed_subscription_types(session_instance)
 
     # Second call to seeder in a separate context to test idempotency
     async for session_instance in session:
         # Patch the session again to make sure the seeder uses the correct session
-        mocker.patch('app.utils.subscription_type_seeder.db.session', session_instance)
+        mocker.patch('app.utils.seeders.subscription_type_seeder.db.session', session_instance)
         # Run the seeder function again to see if duplicates are created
         await seed_subscription_types(session_instance)
 
@@ -57,7 +57,7 @@ async def test_seed_subscription_types(session, mocker):
     """
     async for session in session:
         # Mock the session to ensure the seeder uses the test session instance
-        mocker.patch('app.utils.subscription_type_seeder.db.session', session)
+        mocker.patch('app.utils.seeders.subscription_type_seeder.db.session', session)
         # Run the seeder function to insert the subscription types
         await seed_subscription_types(session)
 
@@ -66,9 +66,11 @@ async def test_seed_subscription_types(session, mocker):
         seeded_types = result.scalars().all()
 
         # Verify the correct subscription types were seeded
-        assert len(seeded_types) == 3
+        assert len(seeded_types) == 5
         seeded_names = [stype.name for stype in seeded_types]
         # Check that each expected subscription type name is present in the results
         assert SubscriptionTypeEnum.FREE.value in seeded_names
         assert SubscriptionTypeEnum.BASIC.value in seeded_names
         assert SubscriptionTypeEnum.PREMIUM.value in seeded_names
+        assert SubscriptionTypeEnum.CORPORATE_BASIC.value in seeded_names
+        assert SubscriptionTypeEnum.CORPORATE_PREMIUM.value in seeded_names

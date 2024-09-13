@@ -2,8 +2,8 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, status, Response, Body
 
-from ..controllers import auth_controller
-from ..controllers.auth_controller import register_regular_user, login_user
+from ..controllers.auth import user_auth
+from ..controllers.auth.user_auth import register_regular_user, login_user
 from ..helpers import ApiResponse
 from ..helpers.logging_config import get_logger
 from ..helpers.auth_responses import (
@@ -107,7 +107,7 @@ async def reset_code(User: Annotated[ResetCodeSchema, Body(...)], response: Resp
         ResponseSchema: The message indicating the status of the reset code process.
     """
     try:
-        data = await auth_controller.reset_code(User)
+        data = await user_auth.reset_code(User)
         
         return ApiResponse.create_response(data=data, message="Reset code sent successfully", status="success")
     except HTTPException as e:
@@ -137,7 +137,7 @@ async def reset_password(User: Annotated[ResetPasswordSchema, Depends()], respon
         ResponseSchema: The schema containing the status, message, and data of the password reset process.
     """
     try:
-        data = await auth_controller.reset_password(User)
+        data = await user_auth.reset_password(User)
         
         return ApiResponse.create_response(data=data, message="Password reset successful", status="success")
     except HTTPException as e:
@@ -169,7 +169,7 @@ async def verify_email(User: EmailVerificationSchema, response: Response):
         ResponseSchema: The schema containing the status, message, and data of the email verification process.
     """
     try:
-        data = await auth_controller.verify_email(User)
+        data = await user_auth.verify_email(User)
         
         return ApiResponse.create_response(data=None, message="Email verified successfully", status="success")
     except HTTPException as e:
