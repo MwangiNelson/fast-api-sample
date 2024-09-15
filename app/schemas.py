@@ -153,3 +153,12 @@ class UserRole(Enum):
     ADMIN = "Admin"
     REGULAR_USER = "RegularUser"
     CORPORATE_ADMIN = "CorporateAdmin"
+
+
+class UpdatePasswordSchema(BaseModel):
+    """
+    Schema to validate updating password.
+    """
+    user_id: int
+    old_password: str
+    new_password: str
