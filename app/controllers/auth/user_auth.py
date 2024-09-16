@@ -21,6 +21,7 @@ from ...helpers.logging_config import get_logger
 from ...helpers.send_email import (
     send_confirmation_email,
     send_reset_code_email,
+    
 )
 from ...models.role import Role
 from ...models.user import User
@@ -37,7 +38,8 @@ from ...schemas import (
     ResetCodeSchema,
     ResetPasswordSchema,
     UserRole,
-    EmailVerificationSchema
+    EmailVerificationSchema,
+     UpdatePasswordSchema
 )
 
 
@@ -359,3 +361,34 @@ def _check_code_expiration(reset_code_expires: datetime) -> None:
         raise HTTPException(status_code=400, detail="Verification code has expired. Please request a new one.")
         return
 
+async def update_password(request: UpdatePasswordSchema) -> dict:
+    """
+    Update the user's password with the old password. This route is authenticated.
+
+    Args:
+        request (UpdatePasswordSchema): A validated user schema from the request body.
+
+    Returns:
+        dict: A message indicating the status of the password update process.
+    """
+    try:
+        user = await UserRepo.get_by_id(request.user_id)
+        if not user:
+            raise HTTPException(status_code=404, detail="User not found.")
+        
+        if not pwd_context.verify(request.old_password, user.password_hash):
+            raise HTTPException(status_code=401, detail="Invalid old password.")
+
+        password = pwd_context.hash(request.new_password)
+        await UserRepo.update_password(user, password)
+        
+        return {"message": "Password updated successfully."}
+    except SQLAlchemyError as e:
+        logger.error(f"Database error: {e}")
+        raise HTTPException(status_code=500, detail=f"The following error occurred: {e}")
+    except HTTPException as e:
+        logger.error(f"HTTP error: {e}")
+        raise HTTPException(status_code=e.status_code, detail=e.detail)
+    except Exception as e:
+        logger.error(f"An unexpected error occurred: {e}")
+        raise HTTPException(status_code=500, detail=f"An unexpected error occurred: {e}")
