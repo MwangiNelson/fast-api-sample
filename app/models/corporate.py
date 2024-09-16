@@ -16,8 +16,8 @@ class Corporate(Base):
     __tablename__ = 'corporates'
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
-    name: Mapped[str] = mapped_column(String(255))
-    address: Mapped[str] = mapped_column(String(255))
+    corporate_name: Mapped[str] = mapped_column(String(255), nullable=False, unique=True)
+    corporate_address: Mapped[str] = mapped_column(String(255))
     verification_status: Mapped[VerificationStatus] = mapped_column(Enum(VerificationStatus), default=VerificationStatus.PENDING)
     industry: Mapped[str] = mapped_column(String(255), nullable=True)  # Field to specify the industry type
     created_at: Mapped[datetime] = mapped_column(TIMESTAMP, server_default=text('CURRENT_TIMESTAMP'))

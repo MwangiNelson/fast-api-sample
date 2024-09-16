@@ -3,8 +3,7 @@ from enum import Enum
 from typing import Optional, Dict, Any, List
 
 from pydantic import BaseModel, ConfigDict
-from enum import Enum
-
+from app.models.corporate import VerificationStatus
 
 class UserRole(Enum):
     """	
@@ -108,6 +107,32 @@ class UserDataSchema(BaseUserDataSchema):
     # Additional fields specific to UserDataSchema can be added here if needed
     pass
 
+class CorporateDataSchema(BaseModel):
+    """
+    Schema representing corporate data fields.
+    """
+    id: int
+    company_name: str
+    company_address: str
+    industry: Optional[str] = None
+    verification_status: VerificationStatus
+    created_at: datetime
+    updated_at: datetime
+
+    model_config = ConfigDict(from_attributes=True)
+
+class CorporateAdminDataSchema(BaseModel):
+    """
+    Schema representing the complete response for corporate admin registration,
+    including nested user and corporate data.
+    """
+    user: BaseUserDataSchema
+    corporate: CorporateDataSchema
+
+    model_config = ConfigDict(from_attributes=True)
+
+    
+
 class LoginResponseSchema(BaseModel):
     """
     Schema to return upon successful user login.
@@ -152,4 +177,10 @@ class EmailVerificationSchema(BaseModel):
 class UserRole(Enum):
     ADMIN = "Admin"
     REGULAR_USER = "RegularUser"
-    CORPORATE_ADMIN = "CorporateAdmin"
+    CORPORATE_ADMIN = "CorporateAdmin" 
+
+
+class RegisterCorporateAdmin(BaseUser):
+    company_name: str
+    company_address: str
+    industry: Optional[str] = None
