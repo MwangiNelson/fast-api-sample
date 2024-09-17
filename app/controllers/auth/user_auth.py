@@ -1,32 +1,23 @@
-import asyncio
-import logging
 import random
-import re
 import string
 from datetime import datetime, timezone, timedelta
 
 from decouple import config
-from fastapi import Depends, HTTPException
-from fastapi.security import OAuth2PasswordBearer
-from jose import jwt, JWTError
-from passlib.context import CryptContext
+from fastapi import HTTPException
 from pydantic import BaseModel
 from sqlalchemy.exc import SQLAlchemyError
-from sqlalchemy.sql import select
 from typing import Dict
 
 from ...config import db, commit_rollback
-from ...helpers.email_validator import is_disposable_email
 from ...helpers.logging_config import get_logger
 from ...helpers.send_email import (
     send_confirmation_email,
     send_reset_code_email,
 )
-from ...models.role import Role
-from ...models.user import User
-from ...models.subscription import Subscription
+from ...models.corporate import Corporate, VerificationStatus
 from ...models.subscription import SubscriptionStatus
 from ...repositories.auth_repository import JWTRepository
+from ...repositories.corporate_repository import CorporateRepo
 from ...repositories.user_repository import UserRepo
 from ...repositories.subscription_repository import SubscriptionRepo
 from ...schemas import (
@@ -39,8 +30,8 @@ from ...schemas import (
     UserRole,
     EmailVerificationSchema
 )
-
-
+from ...utils.auth.hashing import hash_password, verify_password
+from ...utils.auth.user_utils import validate_email, fetch_role_by_name, create_new_user
 
 logger = get_logger(__name__)
 
@@ -48,10 +39,6 @@ logger = get_logger(__name__)
 SECRET_KEY = config('SECRET_KEY')
 ALGORITHM = config('ALGORITHM', default="HS256")
 ACCESS_TOKEN_VALIDITY = int(config('ACCESS_TOKEN_VALIDITY', default=30))
-
-# OAuth2 and password hashing setup
-oauth2_scheme = OAuth2PasswordBearer(tokenUrl="auth/login")
-pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
 
 # Token and Token Data Schemas
 class Token(BaseModel):
@@ -62,59 +49,71 @@ class TokenData(BaseModel):
     id: int | None = None
     email: str | None = None
 
-# Helper function to validate email format
-def is_valid_email(email: str) -> bool:
-    email_regex = r'^[a-zA-Z0-9_.+-]+@[a-zA-Z0-9-]+\.[a-zA-Z0-9-.]+$'
-    return re.match(email_regex, email) is not None
 
-# Register a regular user
-async def register_regular_user(request: RegisterUser) -> BaseUserDataSchema:
-    # Validate email format and check if it's disposable
-    if not is_valid_email(request.email):
-        raise HTTPException(status_code=400, detail="Invalid email format")
-    if is_disposable_email(request.email):
-        raise HTTPException(status_code=400, detail="Disposable emails are not allowed")
+async def register_user(
+    request: RegisterUser,
+    is_corporate_admin: bool = False,
+) -> BaseUserDataSchema:
+    """
+    Registers a user, either as a regular user or as a corporate admin.
 
-    existing_user = await UserRepo.get_by_email(request.email)
-    if existing_user:
-        raise HTTPException(status_code=409, detail="Email already exists")
+    Args:
+        request (RegisterUser): User registration data.
+        is_corporate_admin (bool): Flag to determine if the user is a corporate admin.
 
-    current_time = datetime.now(timezone.utc)
-    # Fetch the RegularUser role from the database
-    regular_user_role = await db.execute(select(Role).where(Role.role_name == UserRole.REGULAR_USER.value))
-    role = regular_user_role.scalar_one_or_none()
-
-    if not role:
-        raise HTTPException(status_code=400, detail="RegularUser role not found. Please seed the roles.")
-
-
-    expire_date = current_time + timedelta(hours=6)
-    reset_code = ''.join(random.choices(string.ascii_letters + string.digits, k=8))
-
-    # Create a new user with the fetched role_id
-    new_user = User(
-        fname=request.fname,
-        lname=request.lname,
-        email=request.email,
-        reset_code=reset_code,
-        reset_code_expires=expire_date,
-        password_hash=pwd_context.hash(request.password),
-        role_id=role.id,
-        verified=False,
-        created_at=current_time,
-        updated_at=current_time
-    )
-
+    Returns:
+        BaseUserDataSchema: The registered user data.
+    """
     try:
+        # Validate email format and check if it's disposable
+        if not await validate_email(request.email):
+            logger.error(f"Invalid email detected: {request.email}")
+            raise HTTPException(status_code=400, detail="Invalid email format")
+        # If registering as a corporate admin, ensure company details are provided
+        if is_corporate_admin:
+            if not request.company_name or not request.company_address:
+                logger.error("Company name and address are required for corporate admin registration.")
+                raise HTTPException(status_code=400, detail="Company name and address are required for corporate admin registration.")
+        # Determine the role based on the is_corporate_admin flag
+        if is_corporate_admin:
+            # Fetches the CorporateAdmin role
+            role = await fetch_role_by_name(UserRole.CORPORATE_ADMIN.value, db)
+        else:
+            # Fetches the RegularUser role
+            role = await fetch_role_by_name(UserRole.REGULAR_USER.value, db)
+
+        if not role:
+            raise HTTPException(status_code=400, detail="User role not found. Please seed the roles.")
+
+        # Creates a new user with the fetched role_id
+        new_user = create_new_user(
+            fname=request.fname,
+            lname=request.lname,
+            email=request.email,
+            password=request.password,
+            role_id=role.id,
+            corporate_id=None,  # No corporate association at this stage
+        )
+
+        # Save the new user
         await UserRepo.create(new_user)
-        await db.refresh(new_user, ['id', 'fname', 'lname', 'email'])
+        # Create a corporate entry if registering as a corporate admin
+        if is_corporate_admin and request.company_name:
+            new_corporate = Corporate(
+                corporate_name=request.company_name,
+                corporate_address=request.company_address,
+                industry=request.industry,
+                verification_status=VerificationStatus.PENDING
+            )
+            await CorporateRepo.create(new_corporate)
+            # Associate the new user with the corporate
+            new_user.corporate_id = new_corporate.id
+            await UserRepo.update(new_user.id, corporate_id=new_corporate.id)
 
-        # Trigger asynchronous tasks for sending emails
+        # Send confirmation email to the user for verification
         await send_confirmation_email(new_user)
-        # asyncio.create_task(send_notification_emails_to_admins(new_user, admins))    
 
-        # Use the BaseUserDataSchema to serialize user details
-        
+        # Prepare response data for the user
         user_data = BaseUserDataSchema(
             id=new_user.id,
             fname=new_user.fname,
@@ -123,25 +122,23 @@ async def register_regular_user(request: RegisterUser) -> BaseUserDataSchema:
             created_at=new_user.created_at,
             updated_at=new_user.updated_at,
             verified=new_user.verified,
-            role=UserRole.REGULAR_USER.value,
-            corporate_id=new_user.corporate_id
+            role=UserRole.CORPORATE_ADMIN.value if is_corporate_admin else UserRole.REGULAR_USER.value,
+            corporate_id=new_user.corporate_id,
+            company_name=request.company_name if is_corporate_admin else None,
         )
-
         return user_data
     
     except SQLAlchemyError as e:
         logger.error(f"Database error: {e}")
-        raise HTTPException(status_code =e.status_code, detail=e.detail)
-    
+        raise HTTPException(status_code=500, detail="A database error occurred during registration.")
     except HTTPException as e:
         await commit_rollback()
         logger.error(f"HTTP error: {e}")
         raise HTTPException(status_code=e.status_code, detail=e.detail)
-
     except Exception as e:
         await commit_rollback()
+        logger.error(f"Error during registration: {e}")
         raise HTTPException(status_code=500, detail="Registration failed due to an internal error.")
-
 
 async def login_user(request: LoginSchema) -> LoginResponseSchema:
     """
@@ -162,7 +159,7 @@ async def login_user(request: LoginSchema) -> LoginResponseSchema:
         if not user.verified:
             raise HTTPException(status_code=401, detail="User account not verified.")
 
-        if not pwd_context.verify(request.password, user.password_hash):
+        if not verify_password(request.password, user.password_hash):
             raise HTTPException(status_code=401, detail="Invalid email or password.")
 
         token = JWTRepository(data={'email': user.email}).generate_token()
@@ -275,7 +272,7 @@ async def reset_password(request: ResetPasswordSchema) -> dict:
         if user_reset_code_expires < current_time:
             raise HTTPException(status_code=400, detail="Reset code has expired. Please request a new one.")
 
-        password = pwd_context.hash(request.new_password)
+        password = hash_password(request.new_password)
         await UserRepo.update_password(user, password)
         return {"message": "Password reset successful."}
     except SQLAlchemyError as e:
@@ -291,9 +288,8 @@ async def reset_password(request: ResetPasswordSchema) -> dict:
 
 async def verify_email(request: EmailVerificationSchema) -> Dict[str, str]:
     """
-    Verifies the user's email and assigns a free subscription.
-    by default user is assigned a free subscription to start with this is 
-    to allow user to use the application and see the value of the application as well spread the word to other users.
+    Verifies the user's email and assigns a free subscription if applicable.
+    Corporate admins are not assigned a free subscription.
 
     Args:
         request (EmailVerificationSchema): Validated schema containing user_id and reset_code.
@@ -307,28 +303,35 @@ async def verify_email(request: EmailVerificationSchema) -> Dict[str, str]:
     """
     try:
         # Fetch the user by email
-        print(f"request.email: {request.email}")
         user = await UserRepo.get_by_email(request.email)
         if not user:
             raise HTTPException(status_code=404, detail="User not found.")
 
-        
+        # Validate the reset code and check expiration
         _validate_reset_code(user.reset_code, request.reset_code)
         _check_code_expiration(user.reset_code_expires)
 
-        #if use is verified, return message
-        if user.verified==True:
+        # Check if the user is already verified
+        if user.verified:
             raise HTTPException(status_code=400, detail="User already verified.")
+
+        # Verify the user's email
         verify = await UserRepo.verify_user(user)
         if not verify:
+            logger.info(f"An Error occured while verifying the user")
             raise HTTPException(status_code=500, detail="Email verification failed. Please try again.")
         
-        # Assign a free subscription to the user
-        verify = await SubscriptionRepo.assign_free_subscription(user.id)
-        if not verify:
-            raise HTTPException(status_code=500, detail="Free subscription assignment failed.")
-
-        return {"message": "Email verified successfully."}
+        logger.info(f"Verified user successfully")
+        
+        # Check if the user is a regular user (not associated with a corporate)
+        if user.corporate_id is None:
+            logger.info(f"Regular user {user.email} verified. Assigning free subscription.")
+            # Assign a free subscription to the user
+            subscription = await SubscriptionRepo.assign_free_subscription(user.id)
+            if not subscription:
+                raise HTTPException(status_code=500, detail="Free subscription assignment failed.")
+        else:
+            logger.info(f"Corporate admin {user.email} verified. No subscription assigned.")
 
     except HTTPException as e:
         logger.error(f"HTTP error: {e.detail}")

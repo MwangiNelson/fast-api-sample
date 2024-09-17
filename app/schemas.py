@@ -2,7 +2,7 @@ from datetime import datetime
 from enum import Enum
 from typing import Optional, Dict, Any, List
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field
 from app.models.corporate import VerificationStatus
 
 class UserRole(Enum):
@@ -47,6 +47,9 @@ class CorporateUser(BaseUser):
 
 # Registration schema for regular user
 class RegisterUser(BaseUser):
+    company_name: Optional[str] = Field(None, description="Name of the company if registering as a corporate admin")
+    company_address: Optional[str] = Field(None, description="Address of the company if registering as a corporate admin")
+    industry: Optional[str] = Field(None, description="Industry of the company if registering as a corporate admin")
     model_config = {
         "extra": "forbid"
     }
@@ -95,6 +98,7 @@ class BaseUserDataSchema(BaseModel):
     verified: bool
     role: Optional[str] = None
     corporate_id: Optional[int] = None
+    company_name: Optional[str] = None
 
     model_config = ConfigDict(from_attributes=True)
 
@@ -184,3 +188,4 @@ class RegisterCorporateAdmin(BaseUser):
     company_name: str
     company_address: str
     industry: Optional[str] = None
+    role: str = Field(default="CorporateAdmin", description="Role of the user, set to 'CorporateAdmin'")

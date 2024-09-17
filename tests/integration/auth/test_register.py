@@ -1,4 +1,5 @@
 import pytest
+from unittest.mock import MagicMock
 from sqlalchemy import text
 
 from httpx import AsyncClient, ASGITransport
@@ -6,7 +7,7 @@ from httpx import AsyncClient, ASGITransport
 from app.main import app
 from tests.integration.test_utils import seed_roles_locally, create_admin_locally
 
-@pytest.mark.asyncio
+@pytest.mark.asyncio(loop_scope='session')
 async def test_register_route(new_user_data, session, mocker):
     # Access the session instance correctly from the async generator
     async for session_instance in session:
@@ -47,7 +48,7 @@ async def test_register_route(new_user_data, session, mocker):
         await session_instance.execute(delete_query, {"email": new_user_data['email']})
         await session_instance.commit()
 
-@pytest.mark.asyncio
+@pytest.mark.asyncio(loop_scope='session')
 async def test_register_invalid_email_format(session, mocker):
     # Test case: Register with an invalid email format
     invalid_email_data = {
@@ -56,15 +57,19 @@ async def test_register_invalid_email_format(session, mocker):
         "email": "invalid-email-format",  # Invalid email format
         "password": "securepassword123"
     }
-    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as ac:
-        # Make a POST request with invalid email data
-        response = await ac.post("/auth/register", json=invalid_email_data)
+    async for session_instance in session:
+        # Mock the session instance correctly to avoid conflicts in the user repository
+        mocker.patch('app.repositories.user_repository.db.session', session_instance)
 
-        # Check that the response correctly returns a 400 error for invalid email
-        assert response.status_code == 400
-        assert response.json()["message"] == "Invalid email format"
+        async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as ac:
+            # Make a POST request with invalid email data
+            response = await ac.post("/auth/register", json=invalid_email_data)
 
-@pytest.mark.asyncio
+            # Check that the response correctly returns a 400 error for invalid email
+            assert response.status_code == 400
+            assert response.json()["message"] == "Invalid email format"
+
+@pytest.mark.asyncio(loop_scope='session')
 async def test_register_disposable_email(session, mocker):
     # Test case: Register with a disposable email address
     disposable_email_data = {
@@ -73,15 +78,19 @@ async def test_register_disposable_email(session, mocker):
         "email": "example@temp-mail.org",  # Disposable email address
         "password": "securepassword123"
     }
-    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as ac:
-        # Make a POST request with a disposable email address
-        response = await ac.post("/auth/register", json=disposable_email_data)
+    async for session_instance in session:
+        # Mock the session instance correctly to avoid conflicts in the user repository
+        mocker.patch('app.repositories.user_repository.db.session', session_instance)
 
-        # Check that the response correctly returns a 400 error for disposable emails
-        assert response.status_code == 400
-        assert response.json()["message"] == "Disposable emails are not allowed"
+        async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as ac:
+            # Make a POST request with a disposable email address
+            response = await ac.post("/auth/register", json=disposable_email_data)
 
-@pytest.mark.asyncio
+            # Check that the response correctly returns a 400 error for disposable emails
+            assert response.status_code == 400
+            assert response.json()["message"] == "Disposable emails are not allowed"
+
+@pytest.mark.asyncio(loop_scope='session')
 async def test_register_missing_fields(session, mocker):
     # Test case: Register with missing required fields (last name and password)
     missing_fields_data = {
@@ -89,29 +98,41 @@ async def test_register_missing_fields(session, mocker):
         # Missing lname and password fields
         "email": "john.doe@example.com"
     }
-    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as ac:
-        # Make a POST request with missing fields
-        response = await ac.post("/auth/register", json=missing_fields_data)
+    async for session_instance in session:
+        # Mock the session instance correctly to avoid conflicts in the user repository
+        mocker.patch('app.repositories.user_repository.db.session', session_instance)
 
-        # Check that the response correctly returns a 422 error for missing fields
-        assert response.status_code == 422
-        assert response.json()["detail"][0]["msg"] == "Field required"
-        assert "lname" in [item["loc"][-1] for item in response.json()["detail"]]
-        assert "password" in [item["loc"][-1] for item in response.json()["detail"]]
+        async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as ac:
+            # Make a POST request with missing fields
+            response = await ac.post("/auth/register", json=missing_fields_data)
 
-@pytest.mark.asyncio
+            # Check that the response correctly returns a 422 error for missing fields
+            assert response.status_code == 422
+            assert response.json()["detail"][0]["msg"] == "Field required"
+            assert "lname" in [item["loc"][-1] for item in response.json()["detail"]]
+            assert "password" in [item["loc"][-1] for item in response.json()["detail"]]
+
+@pytest.mark.asyncio(loop_scope='session')
 async def test_register_database_error(new_user_data, session, mocker):
     # Test case: Simulate a database error during registration
-    mocker.patch('app.repositories.user_repository.db.session', side_effect=Exception("Database error"))
-    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as ac:
-        # Attempt to register a user when the database is throwing errors
-        response = await ac.post("/auth/register", json=new_user_data)
+    async for session_instance in session:
+        # Create a mock session object with a side effect to raise an exception
+        mock_session = MagicMock()
+        mock_session.execute.side_effect = Exception("Database error")
 
-        # Check that the response correctly returns a 500 error for database issues
-        assert response.status_code == 500
-        assert response.json()["message"] == "An unexpected error occurred during registration."
+        # Patch the session used in the repository with the mocked session that raises an error
+        mocker.patch('app.repositories.user_repository.db.session', mock_session)
 
-@pytest.mark.asyncio
+        # Use AsyncClient to simulate a request to the registration endpoint
+        async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as ac:
+            # Attempt to register a user when the database is throwing errors
+            response = await ac.post("/auth/register", json=new_user_data)
+
+            # Check that the response correctly returns a 500 error for database issues
+            assert response.status_code == 500
+            assert response.json()["message"] == "An unexpected error occurred during registration."
+
+@pytest.mark.asyncio(loop_scope='session')
 async def test_register_unexpected_field(session, mocker):
     # Test case: Register with unexpected fields in the payload
     unexpected_field_data = {

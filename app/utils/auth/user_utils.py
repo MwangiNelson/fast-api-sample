@@ -2,9 +2,9 @@ import re
 import random
 import string
 from datetime import datetime, timedelta, timezone
+from email_validator import validate_email as validate, EmailNotValidError
 from fastapi import HTTPException, status
 from sqlalchemy import select
-from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncSession
 from app.models.role import Role
 from app.models.user import User
@@ -17,11 +17,14 @@ from app.utils.error_handlers import db_error_handler
 # Initialize logger
 logger = get_logger(__name__)
 
-# Helper function to validate email format
-def is_valid_email(email: str) -> bool:
-    email_regex = r'^[a-zA-Z0-9_.+-]+@[a-zA-Z0-9-]+\.[a-zA-Z0-9-.]+$'
-    return re.match(email_regex, email) is not None
 
+def is_valid_email(email: str) -> bool:
+    try:
+        validate(email)
+        return True
+    except EmailNotValidError as e:
+        logger.error(f"Email validation error: {str(e)}") 
+        return False
 
 # Helper function to generate a reset code and expiration date
 def generate_reset_code_and_expiry(hours: int = 6):
@@ -63,26 +66,36 @@ async def fetch_role_by_name(role_name: str, session: AsyncSession) -> Role:
 
 # Common function to validate email and check if it exists
 @db_error_handler
-async def validate_email(email: str, session: AsyncSession):
+async def validate_email(email: str) -> bool:
     """
     Validates the email format and checks if it exists in the database.
 
     Args:
         email (str): The email to validate.
-        session (AsyncSession): The SQLAlchemy session object.
+
+    Returns:
+        bool: True if the email is valid, otherwise it raises an HTTPException.
 
     Raises:
         HTTPException: If the email is invalid, disposable, or already exists.
     """
+    # Check if the email format is valid
     if not is_valid_email(email):
+        logger.error(f"Invalid email format detected: {email}")
         raise HTTPException(status_code=400, detail="Invalid email format")
-    if is_disposable_email(email):
+
+    # Check if the email is disposable
+    if await is_disposable_email(email):
+        logger.error(f"Disposable email detected: {email}")
         raise HTTPException(status_code=400, detail="Disposable emails are not allowed")
 
-    # Check if user already exists
+    # Check if the email already exists in the database
     existing_user = await UserRepo.get_by_email(email)
     if existing_user:
         raise HTTPException(status_code=409, detail="Email already exists")
+
+    # Explicitly return True if all checks pass
+    return True
 
 
 # Common function to create a new user

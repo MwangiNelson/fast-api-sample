@@ -1,22 +1,21 @@
-from typing import Annotated
+from typing import Annotated, Optional
 
-from fastapi import APIRouter, Depends, HTTPException, status, Response, Body
+from fastapi import APIRouter, Depends, HTTPException, status, Response, Body, UploadFile, File, Form
 
 from sqlalchemy.exc import SQLAlchemyError, StatementError
 
 from app.config import db
 from ..controllers.auth import user_auth
-from ..controllers.auth.user_auth import register_regular_user, login_user
-from ..controllers.auth.corporate_auth import register_corporate_admin
+from ..controllers.auth.user_auth import register_user, login_user
 from ..helpers import ApiResponse
 from ..helpers.logging_config import get_logger
 from ..helpers.auth_responses import (
     registration_responses,login_responses,reset_password_responses,
-    forgot_password_responses, corporate_registration_responses
+    forgot_password_responses
 )
 from ..schemas import (
     RegisterUser,LoginSchema, ResponseSchema, ResetCodeSchema, ResetPasswordSchema,
-    EmailVerificationSchema, RegisterCorporateAdmin
+    EmailVerificationSchema
 )
 
 
@@ -26,89 +25,27 @@ logger = get_logger(__name__)
 router = APIRouter(prefix='/auth', tags=['auth'])
 
 @router.post(
-    '/register-corporate',
-    response_model=ResponseSchema,
-    responses=corporate_registration_responses,
-    status_code=status.HTTP_201_CREATED
-)
-async def register_corporate(
-    admin_data: Annotated[RegisterCorporateAdmin, Body(...)], 
-    # kyc_files: list[UploadFile] = File(...), 
-    response: Response
-):
-    """
-    Register a corporate admin and their company.
-
-    Args:
-        admin_data: RegisterCorporateAdmin - Data required to register the corporate admin.
-        kyc_files: list[UploadFile] - List of KYC documents uploaded during registration.
-
-    Returns:
-        ResponseSchema: The message, status, and data of the registered corporate admin or an error message.
-    """
-    try:
-        # data = await register_corporate_admin(admin_data, kyc_files)
-        data = await register_corporate_admin(admin_data)
-        data = data.model_dump()
-        return ApiResponse.create_response(
-            data=data, 
-            message="Corporate registration completed successfully", 
-            status="success"
-        )
-    except HTTPException as e:
-        response.status_code = e.status_code
-        logger.error(f"An HTTPException occurred: {e}")
-        return ApiResponse.create_response(
-            message=e.detail, 
-            status="error",
-            data=e.detail
-        )
-    except StatementError as e:
-        response.status_code = status.HTTP_400_BAD_REQUEST
-        logger.error(f"A database statement error occurred: {e}")
-        return ApiResponse.create_response(
-            message="A database error occurred. Please check your input and try again.", 
-            status="error",
-            data=None
-        )
-    except SQLAlchemyError as e:
-        response.status_code = status.HTTP_500_INTERNAL_SERVER_ERROR
-        logger.error(f"A SQLAlchemy error occurred: {e}")
-        return ApiResponse.create_response(
-            message="A database error occurred. Please try again.", 
-            status="error",
-            data=None
-        )
-    except Exception as e:
-        response.status_code = 500
-        logger.error(f"An unexpected error occurred: {e}")
-        return ApiResponse.create_response(
-            message="An unexpected error occurred during corporate registration.", 
-            status="error",
-            data=None
-        )
-
-@router.post(
     '/register',
     response_model=ResponseSchema,
     responses=registration_responses,
-    status_code=status.HTTP_201_CREATED
+    status_code=status.HTTP_201_CREATED,
+    summary="Register a new user or corporate admin",
+    description="Register a new regular user or a corporate admin. "
+                "Corporate admins will have the ability to register their companies post-login."
 )
-async def register(user: Annotated[RegisterUser, Body(...)], response: Response):
+async def register(
+    response: Response,
+    request: RegisterUser = Body(...),
+    is_corporate_admin: Optional[bool] = False
+):
     """
--    Register route to create a new regular user.
-
--    This route handles user registration.
-    
-    Args:
-        user: RegisterUser - A validated user schema from the request body.
-
-    Returns:
-        ResponseSchema: The message, status and data of the registered user or an error message.
+    Register a new user. The same endpoint is used for regular users and corporate admins.
+    Corporate admins will need to complete their corporate setup post-registration.
     """
     try:
-        data = await register_regular_user(user)
-        data = data.model_dump()
+        # Calls the unified registration service function
+        user_data = await register_user(request, is_corporate_admin=is_corporate_admin)
+        data = user_data.model_dump()
         return ApiResponse.create_response(
             data=data, 
             message="User registration successful", 
@@ -123,6 +60,7 @@ async def register(user: Annotated[RegisterUser, Body(...)], response: Response)
         )
     except Exception as e:
         response.status_code = 500
+        logger.error(f"An unexpected error occurred: {e}")
         return ApiResponse.create_response(
             message="An unexpected error occurred during registration.", 
             status="error",
