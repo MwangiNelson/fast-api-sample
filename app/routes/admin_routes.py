@@ -4,7 +4,7 @@ from fastapi import APIRouter, Depends, HTTPException, status, Response, Body
 from app.repositories.auth_repository import JWTBearer, admin_role_required
 
 from ..schemas import AllUsersResponseSchema, ResponseSchema
-from ..helpers import ApiResponse
+from ..helpers.admin_responses import get_all_users_response
 from ..controllers.admin_controller import all_users
 from ..helpers.logging_config import get_logger
 
@@ -15,18 +15,23 @@ router = APIRouter(prefix='/admin', tags=['admin'])
 @router.get('/users',
     response_model=ResponseSchema,
     status_code=status.HTTP_200_OK,
+    responses=get_all_users_response,
     dependencies=[Depends(admin_role_required)]
 )
 async def get_all_users(response: Response, token: str = Depends(JWTBearer())):
     """
-    Fetches all users in the database.
+    This route fetches all users in the database.
+    only users with admin privileges can access this route
 
     Args:
+
         response (Response): The response object to return the users.
+        token (str): The token to verify the user's role.
 
     Returns:
-        List[AllUsersResponseSchema]: A list of all users in the database.
+        dict: A dictionary of all users in the database.
     """
+    
     try:
         
         data = await all_users(response)

@@ -4,6 +4,7 @@ from ..repositories.user_repository import UserRepo
 from ..schemas import AllUsersResponseSchema
 
 
+
 async def all_users(response: Response) -> dict:
     """
     Fetches all users in the database.
