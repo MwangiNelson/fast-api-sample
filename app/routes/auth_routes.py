@@ -1,8 +1,6 @@
 from typing import Annotated, Optional
 
-from fastapi import APIRouter, Depends, HTTPException, status, Response, Body, UploadFile, File, Form
-
-from sqlalchemy.exc import SQLAlchemyError, StatementError
+from fastapi import APIRouter, Depends, HTTPException, status, Response, Body
 
 from app.config import db
 from ..controllers.auth import user_auth
@@ -29,9 +27,9 @@ router = APIRouter(prefix='/auth', tags=['auth'])
     response_model=ResponseSchema,
     responses=registration_responses,
     status_code=status.HTTP_201_CREATED,
-    summary="Register a new user or corporate admin",
-    description="Register a new regular user or a corporate admin. "
-                "Corporate admins will have the ability to register their companies post-login."
+    summary="Register a new user or Corporate admin",
+    description="Register a new regular user or a corporate admin. \n"
+                "\n Corporate admins will have the ability to complete their company registration by uploading KYC documents post-login."
 )
 async def register(
     response: Response,
@@ -39,8 +37,57 @@ async def register(
     is_corporate_admin: Optional[bool] = False
 ):
     """
-    Register a new user. The same endpoint is used for regular users and corporate admins.
-    Corporate admins will need to complete their corporate setup post-registration.
+    Register a new user or corporate admin.
+
+    This endpoint handles the registration of both regular users and corporate admins using the same process.
+    Depending on the `is_corporate_admin` flag, the registration flow adjusts to cater to the specific needs 
+    of each user type.
+
+    **User Onboarding Processes:**
+    
+    1. **Regular User Registration**:
+       - A regular user registers with their personal details including `fname`, `lname`, `email`, and `password`.
+       - No additional company information is required.
+       - The user is assigned a `RegularUser` role.
+       - After registration, the user will receive an email for verification.
+       - No corporate association is created, and the user can start using the platform after verifying their email, using the default subscription.
+
+    2. **Corporate Admin Registration**:
+       - When `is_corporate_admin` is set to `True`, the registration process adjusts to include additional 
+         corporate information.
+       - The admin provides their personal details (`fname`, `lname`, `email`, and `password`) along with 
+         mandatory company details (`company_name`, `company_address`, and optionally `industry`).
+       - The admin is assigned a `CorporateAdmin` role.
+       - A new corporate entity is created with the provided details, and the user is associated with this corporate.
+       - The corporate admin will need to complete KYC (Know Your Customer) requirements post-registration 
+         before the company is fully verified.
+       - The admin receives a verification email to activate their account.
+
+    **Parameters:**
+    
+    - `request` (RegisterUser): Contains user details for registration. This includes:
+        - `fname` (str): First name of the user.
+        - `lname` (str): Last name of the user.
+        - `email` (str): Email address of the user.
+        - `password` (str): Password for the user's account.
+        - `company_name` (Optional[str]): Name of the company if registering as a corporate admin.
+        - `company_address` (Optional[str]): Address of the company if registering as a corporate admin.
+        - `industry` (Optional[str]): Industry of the company if registering as a corporate admin.
+    
+    - `is_corporate_admin` (Optional[bool]): A flag to indicate if the registration is for a corporate admin. 
+      Default is `False`. If set to `True`, company-related fields must be provided.
+
+    **Returns:**
+    
+    - On success, returns a JSON response with the registered user data and a message indicating successful 
+      registration. The response structure includes user details, role, and associated corporate data 
+      (if applicable).
+
+    **Raises:**
+    
+    - `HTTPException`: Raised for invalid inputs, such as missing company details for corporate admin registration, 
+      invalid email format, or if the role cannot be found.
+    - `Exception`: Handles unexpected errors during the registration process, including database-related issues.
     """
     try:
         # Calls the unified registration service function

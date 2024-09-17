@@ -69,36 +69,14 @@ async def register_user(
         if not await validate_email(request.email):
             logger.error(f"Invalid email detected: {request.email}")
             raise HTTPException(status_code=400, detail="Invalid email format")
+        
         # If registering as a corporate admin, ensure company details are provided
         if is_corporate_admin:
             if not request.company_name or not request.company_address:
                 logger.error("Company name and address are required for corporate admin registration.")
                 raise HTTPException(status_code=400, detail="Company name and address are required for corporate admin registration.")
-        # Determine the role based on the is_corporate_admin flag
-        if is_corporate_admin:
-            # Fetches the CorporateAdmin role
-            role = await fetch_role_by_name(UserRole.CORPORATE_ADMIN.value, db)
-        else:
-            # Fetches the RegularUser role
-            role = await fetch_role_by_name(UserRole.REGULAR_USER.value, db)
-
-        if not role:
-            raise HTTPException(status_code=400, detail="User role not found. Please seed the roles.")
-
-        # Creates a new user with the fetched role_id
-        new_user = create_new_user(
-            fname=request.fname,
-            lname=request.lname,
-            email=request.email,
-            password=request.password,
-            role_id=role.id,
-            corporate_id=None,  # No corporate association at this stage
-        )
-
-        # Save the new user
-        await UserRepo.create(new_user)
-        # Create a corporate entry if registering as a corporate admin
-        if is_corporate_admin and request.company_name:
+            
+            # Create the corporate entry before creating the user
             new_corporate = Corporate(
                 corporate_name=request.company_name,
                 corporate_address=request.company_address,
@@ -106,9 +84,29 @@ async def register_user(
                 verification_status=VerificationStatus.PENDING
             )
             await CorporateRepo.create(new_corporate)
-            # Associate the new user with the corporate
-            new_user.corporate_id = new_corporate.id
-            await UserRepo.update(new_user.id, corporate_id=new_corporate.id)
+            corporate_id = new_corporate.id  # Store the new corporate ID for user association
+        
+        # Determine the role based on the is_corporate_admin flag
+        role = await fetch_role_by_name(
+            UserRole.CORPORATE_ADMIN.value if is_corporate_admin else UserRole.REGULAR_USER.value,
+            db
+        )
+
+        if not role:
+            raise HTTPException(status_code=400, detail="User role not found. Please seed the roles.")
+
+        # Create the new user with the associated corporate ID if applicable
+        new_user = create_new_user(
+            fname=request.fname,
+            lname=request.lname,
+            email=request.email,
+            password=request.password,
+            role_id=role.id,
+            corporate_id=corporate_id if is_corporate_admin else None,
+        )
+
+        # Save the new user
+        await UserRepo.create(new_user)
 
         # Send confirmation email to the user for verification
         await send_confirmation_email(new_user)
