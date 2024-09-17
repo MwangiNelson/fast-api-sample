@@ -189,3 +189,12 @@ class RegisterCorporateAdmin(BaseUser):
     company_address: str
     industry: Optional[str] = None
     role: str = Field(default="CorporateAdmin", description="Role of the user, set to 'CorporateAdmin'")
+
+
+class UpdatePasswordSchema(BaseModel):
+    """
+    Schema to validate updating password.
+    """
+    user_id: int
+    old_password: str
+    new_password: str
