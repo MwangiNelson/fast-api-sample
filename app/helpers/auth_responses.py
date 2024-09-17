@@ -102,6 +102,23 @@ registration_responses = {
     **common_responses,
 }
 
+# Corporate registration responses
+corporate_registration_responses = {
+    201: {
+        "description": "Created - Corporate registration completed successfully.",
+        "content": {
+            "application/json": {
+                "example": {
+                    "status": "success",
+                    "message": "Corporate registration completed successfully",
+                    "data": None
+                }
+            }
+        }
+    },
+    **registration_responses,
+}
+
 
 #login responses
 login_responses = {

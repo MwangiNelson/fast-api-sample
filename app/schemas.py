@@ -2,9 +2,8 @@ from datetime import datetime
 from enum import Enum
 from typing import Optional, Dict, Any, List
 
-from pydantic import BaseModel, ConfigDict
-from enum import Enum
-
+from pydantic import BaseModel, ConfigDict, Field
+from app.models.corporate import VerificationStatus
 
 class UserRole(Enum):
     """	
@@ -48,6 +47,9 @@ class CorporateUser(BaseUser):
 
 # Registration schema for regular user
 class RegisterUser(BaseUser):
+    company_name: Optional[str] = Field(None, description="Name of the company if registering as a corporate admin")
+    company_address: Optional[str] = Field(None, description="Address of the company if registering as a corporate admin")
+    industry: Optional[str] = Field(None, description="Industry of the company if registering as a corporate admin")
     model_config = {
         "extra": "forbid"
     }
@@ -96,6 +98,7 @@ class BaseUserDataSchema(BaseModel):
     verified: bool
     role: Optional[str] = None
     corporate_id: Optional[int] = None
+    company_name: Optional[str] = None
 
     model_config = ConfigDict(from_attributes=True)
 
@@ -107,6 +110,32 @@ class UserDataSchema(BaseUserDataSchema):
     """
     # Additional fields specific to UserDataSchema can be added here if needed
     pass
+
+class CorporateDataSchema(BaseModel):
+    """
+    Schema representing corporate data fields.
+    """
+    id: int
+    company_name: str
+    company_address: str
+    industry: Optional[str] = None
+    verification_status: VerificationStatus
+    created_at: datetime
+    updated_at: datetime
+
+    model_config = ConfigDict(from_attributes=True)
+
+class CorporateAdminDataSchema(BaseModel):
+    """
+    Schema representing the complete response for corporate admin registration,
+    including nested user and corporate data.
+    """
+    user: BaseUserDataSchema
+    corporate: CorporateDataSchema
+
+    model_config = ConfigDict(from_attributes=True)
+
+    
 
 class LoginResponseSchema(BaseModel):
     """
@@ -152,7 +181,14 @@ class EmailVerificationSchema(BaseModel):
 class UserRole(Enum):
     ADMIN = "Admin"
     REGULAR_USER = "RegularUser"
-    CORPORATE_ADMIN = "CorporateAdmin"
+    CORPORATE_ADMIN = "CorporateAdmin" 
+
+
+class RegisterCorporateAdmin(BaseUser):
+    company_name: str
+    company_address: str
+    industry: Optional[str] = None
+    role: str = Field(default="CorporateAdmin", description="Role of the user, set to 'CorporateAdmin'")
 
 
 class UpdatePasswordSchema(BaseModel):
