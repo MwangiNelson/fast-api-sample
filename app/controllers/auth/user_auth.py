@@ -167,8 +167,9 @@ async def login_user(request: LoginSchema) -> LoginResponseSchema:
         if not pwd_context.verify(request.password, user.password_hash):
             raise HTTPException(status_code=401, detail="Invalid email or password.")
 
-        token = JWTRepository(data={'email': user.email}).generate_token()
+        # token = JWTRepository(data={'email': user.email}).generate_token()
         user_role = await UserRepo.get_role_by_id(user.role_id)
+        token = JWTRepository(data={'email': user.email, 'user_id': user.id, 'user_role': user_role.role_name}).generate_token()
         
         # Fetch the user's subscriptions using the UserRepo method
         all_subscriptions = await UserRepo.get_subscriptions(user.id)

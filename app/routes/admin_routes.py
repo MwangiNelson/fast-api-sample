@@ -1,15 +1,23 @@
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, status, Response, Body
-from app.repositories.auth_repository import JWTBearer
+from app.repositories.auth_repository import JWTBearer, admin_role_required
 
-from ..schemas import AllUsersResponseSchema
+from ..schemas import AllUsersResponseSchema, ResponseSchema
+from ..helpers import ApiResponse
 from ..controllers.admin_controller import all_users
+from ..helpers.logging_config import get_logger
+
+logger = get_logger(__name__)
 
 router = APIRouter(prefix='/admin', tags=['admin'])
 
-@router.get('/users', response_model=list[AllUsersResponseSchema], status_code=status.HTTP_200_OK)
-async def get_all_users(response: Response = None):
+@router.get('/users',
+    response_model=ResponseSchema,
+    status_code=status.HTTP_200_OK,
+    dependencies=[Depends(admin_role_required)]
+)
+async def get_all_users(response: Response, token: str = Depends(JWTBearer())):
     """
     Fetches all users in the database.
 
@@ -19,4 +27,22 @@ async def get_all_users(response: Response = None):
     Returns:
         List[AllUsersResponseSchema]: A list of all users in the database.
     """
-    return await all_users(response)
+    try:
+        
+        data = await all_users(response)
+
+        #conert the users_data to a dictionary
+        print(f"Data is {data}")
+
+        print(f"The dat object is of type {type(data)}")
+       
+
+        return ApiResponse.create_response(data=data,  message="All users fetched successfully", status="success")
+    except HTTPException as e:
+        logger.error(f"An error occurred while fetching users: {e}")
+        response.status_code = e.status_code
+        return ApiResponse.create_response(message=e.detail, status="error",data=None)
+    except Exception as e:
+        logger.error(f"THe following error occurred: {e}")
+        response.status_code = status.HTTP_500_INTERNAL_SERVER_ERROR
+        return ApiResponse.create_response(message="An error occurred while fetching users", status="error",data=None)

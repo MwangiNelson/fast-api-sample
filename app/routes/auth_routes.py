@@ -213,3 +213,4 @@ async def update_password(user: UpdatePasswordSchema, response: Response):
         logger.error(f"An unexpected error occurred: {e}")
         response.status_code = 500
         return ApiResponse.create_response(message="An unexpected error occurred during password update.", status="error", data=None)
+
