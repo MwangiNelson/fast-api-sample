@@ -8,8 +8,9 @@ import ssl
 from decouple import config
 from fastapi import HTTPException
 from tenacity import retry, stop_after_attempt, wait_exponential
-from ..repositories.user_repository import UserRepo
 from urllib.parse import urlencode
+
+from app.schemas import UserRole
 
 # Load configuration settings securely
 SENDER_EMAIL = config('SENDER_EMAIL')
@@ -89,20 +90,41 @@ async def send_confirmation_email(user):
         HTTPException: If sending the email fails after all retry attempts.
     """
     try:
-       
-       
-       verification_url = f"{DOMAIN}/verify?{urlencode({'token': user.reset_code})}"
-       email_subject = "Amua Sasa - Email Verification"
-       email_body = (
-            f"Welcome to Amua Sasa!\n"
-            f"Please verify your email address by clicking the link below:\n"
-            f"{verification_url}\n\n"
-            f"Or copy and paste the following link in your browser:\n"
-            f"{user.reset_code}\n\n"
-            f"Thank you for choosing Amua Sasa!"
-        )
-       await send_email(user.email, user.fname, email_subject, email_body)
-       logger.info(f"Confirmation email sent to {user.email}")
+        verification_url = f"{DOMAIN}/verify?{urlencode({'token': user.reset_code})}"
+
+        # Determine if the user is a corporate admin based on their role
+        if user.role.role_name == UserRole.CORPORATE_ADMIN.value:
+            # Corporate admin-specific email content
+            email_subject = "Welcome to Amua Sasa - Corporate Admin Registration"
+            email_body = (
+                f"Hello {user.fname},\n\n"
+                f"Thank you for registering as a Corporate Admin with Amua Sasa.\n"
+                f"Please verify your email address by clicking the link below:\n"
+                f"{verification_url}\n\n"
+                f"Or copy and paste the following link in your browser:\n"
+                f"{verification_url}\n\n"
+                f"After verification, log in to your admin panel to complete your corporate setup.\n"
+                f"You'll be able to register your company details, submit required documents, "
+                f"and manage your corporate account.\n\n"
+                f"Thank you for choosing Amua Sasa!\n\n"
+                f"Best regards,\n"
+                f"Amua Sasa Team"
+            )
+        else:
+            # Regular user email content
+            email_subject = "Amua Sasa - Email Verification"
+            email_body = (
+                f"Welcome to Amua Sasa!\n"
+                f"Please verify your email address by clicking the link below:\n"
+                f"{verification_url}\n\n"
+                f"Or copy and paste the following link in your browser:\n"
+                f"{verification_url}\n\n"
+                f"Thank you for choosing Amua Sasa!"
+            )
+
+        # Send the email using the common send_email function
+        await send_email(user.email, user.fname, email_subject, email_body)
+        logger.info(f"Confirmation email sent to {user.email}")
     
     except aiosmtplib.SMTPException as e:
         logger.error(f"Failed to send confirmation email to {user.email}: {e}")

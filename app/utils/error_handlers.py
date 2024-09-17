@@ -16,8 +16,8 @@ def db_error_handler(func):
             return await func(*args, **kwargs)
         except SQLAlchemyError as e:
             logger.error(f"Database error in {func.__name__}: {e}")
-            raise Exception("A database error occurred. Please try again later.")
+            raise
         except Exception as e:
             logger.error(f"Unexpected error in {func.__name__}: {e}")
-            raise Exception("An unexpected error occurred. Please try again later.")
+            raise
     return wrapper

@@ -1,18 +1,17 @@
-from typing import Annotated
+from typing import Annotated, Optional
 
 from fastapi import APIRouter, Depends, HTTPException, status, Response, Body
-from app.repositories.auth_repository import JWTBearer
 
-
+from app.config import db
 from ..controllers.auth import user_auth
-from ..controllers.auth.user_auth import register_regular_user, login_user
+from ..controllers.auth.user_auth import register_user, login_user
 from ..helpers import ApiResponse
 from ..helpers.logging_config import get_logger
 from ..helpers.auth_responses import (
     registration_responses,login_responses,reset_password_responses,
     forgot_password_responses,update_password_responses
 )
-
+from ..repositories.auth_repository import JWTBearer
 from ..schemas import (
     RegisterUser,LoginSchema, ResponseSchema, ResetCodeSchema, ResetPasswordSchema,
     EmailVerificationSchema,  UpdatePasswordSchema
@@ -28,23 +27,73 @@ router = APIRouter(prefix='/auth', tags=['auth'])
     '/register',
     response_model=ResponseSchema,
     responses=registration_responses,
-    status_code=status.HTTP_201_CREATED
+    status_code=status.HTTP_201_CREATED,
+    summary="Register a new user or Corporate admin",
+    description="Register a new regular user or a corporate admin. \n"
+                "\n Corporate admins will have the ability to complete their company registration by uploading KYC documents post-login."
 )
-async def register(user: Annotated[RegisterUser, Body(...)], response: Response):
+async def register(
+    response: Response,
+    request: RegisterUser = Body(...),
+    is_corporate_admin: Optional[bool] = False
+):
     """
--    Register route to create a new regular user.
+    Register a new user or corporate admin.
 
--    This route handles user registration.
+    This endpoint handles the registration of both regular users and corporate admins using the same process.
+    Depending on the `is_corporate_admin` flag, the registration flow adjusts to cater to the specific needs 
+    of each user type.
+
+    **User Onboarding Processes:**
     
-    Args:
-        user: RegisterUser - A validated user schema from the request body.
+    1. **Regular User Registration**:
+       - A regular user registers with their personal details including `fname`, `lname`, `email`, and `password`.
+       - No additional company information is required.
+       - The user is assigned a `RegularUser` role.
+       - After registration, the user will receive an email for verification.
+       - No corporate association is created, and the user can start using the platform after verifying their email, using the default subscription.
 
-    Returns:
-        ResponseSchema: The message, status and data of the registered user or an error message.
+    2. **Corporate Admin Registration**:
+       - When `is_corporate_admin` is set to `True`, the registration process adjusts to include additional 
+         corporate information.
+       - The admin provides their personal details (`fname`, `lname`, `email`, and `password`) along with 
+         mandatory company details (`company_name`, `company_address`, and optionally `industry`).
+       - The admin is assigned a `CorporateAdmin` role.
+       - A new corporate entity is created with the provided details, and the user is associated with this corporate.
+       - The corporate admin will need to complete KYC (Know Your Customer) requirements post-registration 
+         before the company is fully verified.
+       - The admin receives a verification email to activate their account.
+
+    **Parameters:**
+    
+    - `request` (RegisterUser): Contains user details for registration. This includes:
+        - `fname` (str): First name of the user.
+        - `lname` (str): Last name of the user.
+        - `email` (str): Email address of the user.
+        - `password` (str): Password for the user's account.
+        - `company_name` (Optional[str]): Name of the company if registering as a corporate admin.
+        - `company_address` (Optional[str]): Address of the company if registering as a corporate admin.
+        - `industry` (Optional[str]): Industry of the company if registering as a corporate admin.
+    
+    - `is_corporate_admin` (Optional[bool]): A flag to indicate if the registration is for a corporate admin. 
+      Default is `False`. If set to `True`, company-related fields must be provided.
+
+    **Returns:**
+    
+    - On success, returns a JSON response with the registered user data and a message indicating successful 
+      registration. The response structure includes user details, role, and associated corporate data 
+      (if applicable).
+
+    **Raises:**
+    
+    - `HTTPException`: Raised for invalid inputs, such as missing company details for corporate admin registration, 
+      invalid email format, or if the role cannot be found.
+    - `Exception`: Handles unexpected errors during the registration process, including database-related issues.
     """
     try:
-        data = await register_regular_user(user)
-        data = data.model_dump()
+        # Calls the unified registration service function
+        user_data = await register_user(request, is_corporate_admin=is_corporate_admin)
+        data = user_data.model_dump()
         return ApiResponse.create_response(
             data=data, 
             message="User registration successful", 
@@ -59,6 +108,7 @@ async def register(user: Annotated[RegisterUser, Body(...)], response: Response)
         )
     except Exception as e:
         response.status_code = 500
+        logger.error(f"An unexpected error occurred: {e}")
         return ApiResponse.create_response(
             message="An unexpected error occurred during registration.", 
             status="error",
