@@ -188,3 +188,27 @@ class UserRepo(BaseRepo):
         subscriptions = subscriptions_query.scalars().all()
 
         return subscriptions
+
+
+    @classmethod
+    @db_error_handler
+    async def get_all(cls) -> list[User]:
+        """
+        Fetches all users from the database.
+
+        Returns:
+            list[User]: A list of all users in the database.
+        """
+        try:
+            query = select(User)
+            result = await db.execute(query)
+            users = result.scalars().all()
+            return users
+        except SQLAlchemyError as e:
+            print(f"The following error occurred: {e}")
+            raise HTTPException(status_code=500, detail="An unexpected error occurred.")
+        except Exception as e:
+            print(f"The following error occurred: {e}")
+            raise HTTPException(status_code=500, detail="An unexpected error occurred.")
+
+            

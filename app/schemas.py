@@ -162,3 +162,22 @@ class UpdatePasswordSchema(BaseModel):
     user_id: int
     old_password: str
     new_password: str
+
+class AllUsersResponseSchema(BaseModel):
+    """
+    Schema to return all users.
+    """
+    id: int
+    fname: str
+    lname: str
+    email: str
+    role: str
+    corporate_id: Optional[int] = None
+    created_at: datetime
+    updated_at: datetime
+    verified: bool
+    subscriptions: List[Dict[str, Any]]
+
+    class Config:
+        orm_mode = True
+        from_attributes = True
