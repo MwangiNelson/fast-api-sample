@@ -11,7 +11,7 @@ from ..helpers.auth_responses import (
     registration_responses,login_responses,reset_password_responses,
     forgot_password_responses,update_password_responses
 )
-
+from ..repositories.auth_repository import JWTBearer
 from ..schemas import (
     RegisterUser,LoginSchema, ResponseSchema, ResetCodeSchema, ResetPasswordSchema,
     EmailVerificationSchema,  UpdatePasswordSchema
