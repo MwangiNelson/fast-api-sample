@@ -9,11 +9,12 @@ from ..helpers import ApiResponse
 from ..helpers.logging_config import get_logger
 from ..helpers.auth_responses import (
     registration_responses,login_responses,reset_password_responses,
-    forgot_password_responses
+    forgot_password_responses,update_password_responses
 )
+
 from ..schemas import (
     RegisterUser,LoginSchema, ResponseSchema, ResetCodeSchema, ResetPasswordSchema,
-    EmailVerificationSchema
+    EmailVerificationSchema,  UpdatePasswordSchema
 )
 
 
@@ -232,3 +233,33 @@ async def verify_email(User: EmailVerificationSchema, response: Response):
         logger.error(f"An unexpected error occurred: {e}")
         response.status_code = 500
         return ApiResponse.create_response(message="An unexpected error occurred during email verification.", status="error", data=None)
+
+
+@router.put('/update-password', response_model=ResponseSchema, responses= update_password_responses, dependencies=[Depends(JWTBearer())])
+async def update_password(user: UpdatePasswordSchema, response: Response):
+    """
+    Update password route to update the user's password.
+    This route uses the update_password function from the auth controller to handle the password update process.
+
+    Args:
+
+        user: UpdatePasswordSchema - A validated user schema from the request body with old password and new password.
+
+        response: Response - The response object to set the status code dynamically.
+
+    Returns:
+    
+        ResponseSchema: The schema containing the status, message, and data of the password update process.
+    """
+    try:
+        data = await user_auth.update_password(user)
+        
+        return ApiResponse.create_response(data=None, message="Password updated successfully", status="success")
+    except HTTPException as e:
+        logger.error(f"An HTTPException occurred: {e}")
+        response.status_code = e.status_code
+        return ApiResponse.create_response(message=e.detail, status="error", data=None)
+    except Exception as e:
+        logger.error(f"An unexpected error occurred: {e}")
+        response.status_code = 500
+        return ApiResponse.create_response(message="An unexpected error occurred during password update.", status="error", data=None)

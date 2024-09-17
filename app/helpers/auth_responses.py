@@ -200,3 +200,43 @@ reset_password_responses = {
     401: {"description": "Unauthorized - Usernot verified."},
     **common_responses,
 }
+
+update_password_responses = {
+    400: {"description": "Bad Request - Invalid input data."},
+        401: {
+        "description": "Unauthorized - Invalid credentials or unverified account.",
+        "content": {
+            "application/json": {
+                "example": {
+                    "status": "error",
+                    "message": "User account not verified.",
+                    "data": None
+                }
+            }
+        }
+    },
+    404: {"description": "Not Found - User not found.",
+            "content": {
+                "application/json": {
+                    "example": {
+                        "status": "error",
+                        "message": "User not found.",
+                        "data": None
+                    }
+                }
+            }
+            },
+
+    200 : {"description": "Password updated successfully.",
+            "content": {
+                "application/json": {
+                    "example": {
+                        "status": "success",
+                        "message": "Password updated successfully.",
+                        "data": None
+                    }
+                }
+            }
+            },
+    **common_responses,
+}

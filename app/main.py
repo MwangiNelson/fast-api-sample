@@ -1,5 +1,8 @@
 from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
 from contextlib import asynccontextmanager
+from decouple import config
+
 from .config import db
 from .routes import auth_routes
 from .utils.seeders.create_default_admin import create_default_admin
@@ -27,6 +30,16 @@ def init_app():
         description="Amua Refined API: Effortlessly Upload and Analyze Financial Statements with Seamless Integration",
         version="1.0.0",
         lifespan=lifespan
+    )
+
+    origins = config('ALLOWED_ORIGINS', default='http://localhost:5173').split(',')
+
+    server.add_middleware(
+        CORSMiddleware,
+        allow_origins=origins,
+        allow_credentials=True,
+        allow_methods=['*'],
+        allow_headers=['*']
     )
 
     server.include_router(auth_routes.router)
