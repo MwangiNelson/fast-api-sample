@@ -8,13 +8,14 @@ from app.config import db, commit_rollback
 from app.models.user import User
 from app.models.role import Role
 from app.models.subscription import Subscription
+from app.models.corporate import Corporate
 from .base_repository import BaseRepo
 from app.utils.error_handlers import db_error_handler
 from fastapi import HTTPException
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
-
+from ..schemas import AllUsersResponseSchema
 
 class UserRepo(BaseRepo):
     

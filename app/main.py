@@ -4,7 +4,7 @@ from contextlib import asynccontextmanager
 from decouple import config
 
 from .config import db
-from .routes import auth_routes
+from .routes import auth_routes, admin_routes
 from .utils.seeders.create_default_admin import create_default_admin
 from .utils.seeders.role_seeder import seed_roles
 from .utils.seeders.subscription_type_seeder import seed_subscription_types
@@ -43,6 +43,7 @@ def init_app():
     )
 
     server.include_router(auth_routes.router)
+    server.include_router(admin_routes.router)
 
     return server
 

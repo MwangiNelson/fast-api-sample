@@ -1,0 +1,108 @@
+# responses.py
+from fastapi.responses import JSONResponse
+
+# Common error responses defined individually
+unprocessable_entity_response = {
+    422: {
+        "description": "Unprocessable Entity - Validation error. This occurs when required fields are missing, "
+                       "data types are incorrect, or input data does not meet validation criteria.",
+        "content": {
+            "application/json": {
+                "example": {
+                    "detail": [
+                        {
+                            "type": "missing",
+                            "loc": ["body", "lname"],
+                            "msg": "Field required",
+                            "input": {
+                                "fname": "string",
+                                "email": "string",
+                                "password": "string"
+                            }
+                        }
+                    ]
+                }
+            }
+        }
+    }
+}
+
+internal_server_error_response = {
+    500: {
+        "description": "Internal Server Error - An unexpected error occurred on the server, often due to an unhandled exception or server misconfiguration.",
+        "content": {
+            "application/json": {
+                "example": {
+                    "status": "error",
+                    "message": "An unexpected error occurred.",
+                    "data": None
+                }
+            }
+        }
+    }
+}
+
+not_found_response = {
+    404: {
+        "description": "Not Found - The requested resource was not found.",
+        "content": {
+            "application/json": {
+                "example": {
+                    "status": "error",
+                    "message": "Resource not found.",
+                    "data": None
+                }
+            }
+        }
+    }
+}
+
+# Combining common responses without duplication
+common_responses = {**unprocessable_entity_response, **internal_server_error_response}
+
+get_all_users_response = {
+    403: {
+        "description": "Forbidden - Admin privileges required.",
+        "content": {
+            "application/json": {
+                "example": {
+                    "status": "forbidden",
+                    "message": "Admin privileges required.",
+                    "data": None
+                }
+            }
+        }
+    },
+    200: {
+        "description": "All users fetched successfully.",
+        "content": {
+            "application/json": {
+                "example": {
+                    "status": "success",
+                    "message": "All users fetched successfully.",
+                    "data": {
+                        "users": [
+                            {
+                                "id": 1,
+                                "fname": "John",
+                                "lname": "Doe",
+                                "email": "t=johndoe@gmail.com",
+                                "role": "RegularUser",
+                                "created_at": "2024-09-13T05:25:00",
+                                "updated_at": "2024-09-13T05:25:00",
+                                "verified": "false",
+                                "subscription_type": "free",
+                                "corporate": "Red Ventures"
+                            }
+                        ]
+                    }
+                }
+            }
+        }
+    },
+    **common_responses
+
+
+
+}
+

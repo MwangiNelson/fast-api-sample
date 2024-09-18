@@ -6,6 +6,7 @@ from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from jose import jwt
 
 from app.config import ALGORITHM, SECRET_KEY, ACCESS_TOKEN_VALIDITY
+from fastapi import Depends
 
 
 class JWTRepository:
@@ -162,3 +163,14 @@ class JWTBearer(HTTPBearer):
             return jwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM]) is not None
         except:
             return None
+
+async def admin_role_required(token: str = Depends(JWTBearer())):
+    try:
+        payload = jwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM])
+        user_role = payload.get("user_role")
+        print(f"User role: {user_role}")
+        if user_role == "Admin":
+            return True
+        raise HTTPException(status_code=403, detail="Admin privileges required")
+    except jwt.JWTError:
+        raise HTTPException(status_code=403, detail="Invalid token or insufficient permissions")
