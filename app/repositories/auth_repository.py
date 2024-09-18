@@ -163,7 +163,6 @@ class JWTBearer(HTTPBearer):
         except:
             return None
         
-
 async def get_current_user(token: str = Depends(JWTBearer())) -> TokenDataSchema:
     """
     Extracts and decodes the token, fetches the current authenticated user, and 
@@ -227,3 +226,14 @@ def corporate_admin_permission_required(category: str, required_permission: str)
 
         return wrapper
     return decorator
+
+async def admin_role_required(token: str = Depends(JWTBearer())):
+    try:
+        payload = jwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM])
+        user_role = payload.get("user_role")
+        print(f"User role: {user_role}")
+        if user_role == "Admin":
+            return True
+        raise HTTPException(status_code=403, detail="Admin privileges required")
+    except jwt.JWTError:
+        raise HTTPException(status_code=403, detail="Invalid token or insufficient permissions")
