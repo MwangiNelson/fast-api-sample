@@ -2,6 +2,7 @@ from fastapi import Response, status
 
 from ..repositories.admin_repository import AdminRepo
 from ..schemas import AllUsersResponseSchema
+from fastapi import HTTPException
 
 async def all_users(response: Response) -> dict:
     """
@@ -14,6 +15,9 @@ async def all_users(response: Response) -> dict:
         List[AllUsersResponseSchema]: A list of all users in the database.
     """
     users = await AdminRepo.get_user_corporate()
+    if not users:
+        response.status_code = status.HTTP_404_NOT_FOUND
+        raise HTTPException(status_code=404, detail="No users found")
     
     users= [
         AllUsersResponseSchema(

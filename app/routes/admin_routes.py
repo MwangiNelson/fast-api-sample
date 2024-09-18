@@ -37,6 +37,8 @@ async def get_all_users(response: Response, token: str = Depends(JWTBearer())):
     try:
         
         data = await all_users(response)
+        if not data:
+            return ApiResponse.create_response(message="No users found", status="success",data=None)
 
         #conert the users_data to a dictionary
 

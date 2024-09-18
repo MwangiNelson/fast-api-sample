@@ -209,24 +209,3 @@ class AllUsersResponseSchema(BaseUserDataSchema):
     class Config:
         orm_mode = True
         from_attributes = True
-
-# class AllUsersResponseSchema(BaseModel):
-#     """
-#     Schema to return all users.
-#     """
-#     id: int
-#     fname: str
-#     lname: str
-#     email: str
-#     role: str
-#     created_at: datetime
-#     updated_at: datetime
-#     verified: bool
-#     subscription_type: Optional[str] = None
-#     corporate: Optional[str] = None
-    
-
-#     class Config:
-#         orm_mode = True
-#         from_attributes = True
-
