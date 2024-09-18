@@ -1,5 +1,3 @@
-# app/routers/kyc_router.py
-
 from app.models.kyc_document import DocumentType
 from fastapi import APIRouter, Depends, HTTPException, UploadFile, File, status, Response, Form
 from app.controllers.corporate.kyc_controller import upload_kyc_document
@@ -12,12 +10,12 @@ from app.schemas import BaseUserDataSchema, ResponseSchema, TokenDataSchema
 logger = get_logger(__name__)
 
 router = APIRouter(
-    prefix="/kyc",
+    prefix="/corporate-admin",
     tags=["KYC"]
 )
 
 @router.post(
-    "/upload",
+    "/kyc/upload",
     response_model=ResponseSchema,
     responses=kyc_upload_responses,
     status_code=201,
