@@ -188,3 +188,29 @@ class UserRepo(BaseRepo):
         subscriptions = subscriptions_query.scalars().all()
 
         return subscriptions
+    
+    @classmethod
+    @db_error_handler
+    async def get_user_permissions_by_role(cls, role_name: str) -> dict:
+        """
+        Fetches permissions associated with a role.
+
+        Args:
+            role_name (str): The name of the role.
+
+        Returns:
+            dict: The permissions associated with the role.
+        """
+        try:
+            query = select(Role).where(Role.role_name == role_name)
+            result = await db.execute(query)
+            role = result.scalar_one_or_none()
+
+            if role:
+                return role.permissions
+            else:
+                raise HTTPException(status_code=404, detail="Role not found.")
+        except SQLAlchemyError as e:
+            raise HTTPException(status_code=500, detail="An unexpected error occurred while fetching permissions.")
+
+

@@ -7,7 +7,7 @@ from ..controllers.auth import user_auth
 from ..controllers.auth.user_auth import register_user, login_user
 from ..helpers import ApiResponse
 from ..helpers.logging_config import get_logger
-from ..helpers.auth_responses import (
+from ..helpers.responses.auth_responses import (
     registration_responses,login_responses,reset_password_responses,
     forgot_password_responses,update_password_responses
 )

@@ -1,12 +1,17 @@
 from datetime import timedelta, datetime
 from typing import Optional
+from functools import wraps
 
-from fastapi import HTTPException, Request
+from fastapi import HTTPException, Request, Depends, HTTPException, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from jose import jwt
 
 from app.config import ALGORITHM, SECRET_KEY, ACCESS_TOKEN_VALIDITY
+from app.helpers.logging_config import get_logger
+from app.repositories.user_repository import UserRepo
+from app.schemas import TokenDataSchema, UserRole
 
+logger = get_logger(__name__)
 
 class JWTRepository:
     """
@@ -76,7 +81,10 @@ class JWTRepository:
         try:
             payload = jwt.decode(self.token, SECRET_KEY, algorithms=[ALGORITHM])
 
-            return payload if payload['exp'] >= datetime.time() else None
+            if payload.get('exp', 0) < datetime.utcnow().timestamp():
+                return {}
+            
+            return payload
         except:
             return {}
 
@@ -132,7 +140,6 @@ class JWTBearer(HTTPBearer):
                     status_code=403,
                     detail={'status': 'Forbidden', 'msg': 'Invalid or expired token.'}
                 )
-
             return credentials.credentials
 
         raise HTTPException(
@@ -156,9 +163,67 @@ class JWTBearer(HTTPBearer):
         except:
             return None
         
-    @staticmethod
-    def verify_jwt(token: str):
-        try:
-            return jwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM]) is not None
-        except:
-            return None
+
+async def get_current_user(token: str = Depends(JWTBearer())) -> TokenDataSchema:
+    """
+    Extracts and decodes the token, fetches the current authenticated user, and 
+    retrieves the user's role permissions.
+
+    Args:
+        token: JWT token extracted by JWTBearer.
+
+    Returns:
+        TokenDataSchema: The authenticated user object with their permissions details.
+    """
+    try:
+        # Decode the token using JWTRepository
+        jwt_repo = JWTRepository(token=token)
+        token_data = jwt_repo.decode_token()
+
+        # Ensure the decoded data is valid
+        if not isinstance(token_data, dict):
+            logger.error("Decoded token data is not a valid dictionary.")
+            raise HTTPException(status_code=400, detail="Invalid token data structure.")
+
+        # Fetches the user's permissions from their role using the role_name in the token
+        role_permissions = await UserRepo.get_user_permissions_by_role(token_data['user_role'])
+
+        # Return the user data along with the role permissions
+        return TokenDataSchema(
+            email=token_data['email'],
+            user_id=token_data['user_id'],
+            role_name=token_data['user_role'],
+            permissions=role_permissions
+        )
+    except HTTPException as e:
+        raise e
+    except Exception as e:
+        logger.error(f"Error fetching current user: {e}")
+        raise HTTPException(status_code=401, detail="Could not validate credentials.")
+
+def corporate_admin_permission_required(category: str, required_permission: str):
+    def decorator(func):
+        @wraps(func)
+        async def wrapper(*args, current_user: TokenDataSchema = Depends(get_current_user), **kwargs):
+            # Ensure the user is a Corporate Admin
+            if current_user.role_name != UserRole.CORPORATE_ADMIN.value:
+                raise HTTPException(status_code=403, detail="Only Corporate Admins can access this resource.")
+            logger.debug(f"User '{current_user.email}' is a Corporate Admin.")
+
+            # Check if the permission category exists in the user's permissions
+            if category not in current_user.permissions:
+                print("Permission category not found by decorator")
+                logger.error(f"Permission category '{category}' not found in user permissions.")
+                raise HTTPException(status_code=403, detail=f"Permission category '{category}' not found.")
+
+            # Check if the user has the necessary permission in that category
+            if required_permission not in current_user.permissions[category]:
+                print("Permission denied by decorator")
+                logger.error(f"Permission denied for '{required_permission}' in category '{category}'.")
+                raise HTTPException(status_code=403, detail="Permission denied.")
+
+            # Call the decorated function if all checks pass
+            return await func(*args, current_user=current_user, **kwargs)
+
+        return wrapper
+    return decorator

@@ -198,3 +198,9 @@ class UpdatePasswordSchema(BaseModel):
     user_id: int
     old_password: str
     new_password: str
+
+class TokenDataSchema(BaseModel):
+    email: str
+    user_id: int
+    role_name: str
+    permissions: Dict[str, Any]
