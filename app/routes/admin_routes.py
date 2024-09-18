@@ -7,6 +7,8 @@ from ..schemas import AllUsersResponseSchema, ResponseSchema
 from ..helpers.admin_responses import get_all_users_response
 from ..controllers.admin_controller import all_users
 from ..helpers.logging_config import get_logger
+from ..helpers import ApiResponse
+
 
 logger = get_logger(__name__)
 
@@ -37,10 +39,6 @@ async def get_all_users(response: Response, token: str = Depends(JWTBearer())):
         data = await all_users(response)
 
         #conert the users_data to a dictionary
-        print(f"Data is {data}")
-
-        print(f"The dat object is of type {type(data)}")
-       
 
         return ApiResponse.create_response(data=data,  message="All users fetched successfully", status="success")
     except HTTPException as e:

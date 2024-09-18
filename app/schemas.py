@@ -199,24 +199,34 @@ class UpdatePasswordSchema(BaseModel):
     old_password: str
     new_password: str
 
-
-class AllUsersResponseSchema(BaseModel):
+class AllUsersResponseSchema(BaseUserDataSchema):
     """
-    Schema to return all users.
+    Schema to return all users, inheriting from BaseUserDataSchema.
     """
-    id: int
-    fname: str
-    lname: str
-    email: str
-    role: str
-    created_at: datetime
-    updated_at: datetime
-    verified: bool
     subscription_type: Optional[str] = None
     corporate: Optional[str] = None
-    
 
     class Config:
         orm_mode = True
         from_attributes = True
+
+# class AllUsersResponseSchema(BaseModel):
+#     """
+#     Schema to return all users.
+#     """
+#     id: int
+#     fname: str
+#     lname: str
+#     email: str
+#     role: str
+#     created_at: datetime
+#     updated_at: datetime
+#     verified: bool
+#     subscription_type: Optional[str] = None
+#     corporate: Optional[str] = None
+    
+
+#     class Config:
+#         orm_mode = True
+#         from_attributes = True
 

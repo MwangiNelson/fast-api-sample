@@ -1,9 +1,7 @@
 from fastapi import Response, status
 
-from ..repositories.user_repository import UserRepo
+from ..repositories.admin_repository import AdminRepo
 from ..schemas import AllUsersResponseSchema
-
-
 
 async def all_users(response: Response) -> dict:
     """
@@ -15,8 +13,7 @@ async def all_users(response: Response) -> dict:
     Returns:
         List[AllUsersResponseSchema]: A list of all users in the database.
     """
-    users = await UserRepo.get_user_corporate()
-    print(f"All The users are {users}")
+    users = await AdminRepo.get_user_corporate()
     
     users= [
         AllUsersResponseSchema(
