@@ -18,6 +18,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 from ..helpers.logging_config import get_logger
 from ..schemas import AllUsersResponseSchema, CorporateSubscriptionSchema
+from app.models.corporate import VerificationStatus
 
 log = get_logger(__name__)
 
@@ -70,7 +71,7 @@ class AdminRepo(BaseRepo):
     
     @classmethod
     @db_error_handler
-    async def get_corporates(clas, verification_status: bool):
+    async def get_corporates(clas, verification_status):
         """
         Fetches all corporate users from the database.
 
@@ -79,20 +80,24 @@ class AdminRepo(BaseRepo):
 
         Returns:
             list[coporate]: A list of all corporates in the database and kyc status.
-            kyc status is True if kyc is uploaded else False
+            kyc document will be None if corporate has no kyc document else it will be the kyc documents name.
         """
         try:
-            query = select(Corporate).options(selectinload(Corporate.kyc_document))
+            query = select(User).options(
+                selectinload(User.corporate).selectinload(Corporate.kyc_documents)
+                ).where(User.corporate_id.is_not(None))
+            if verification_status:
+                query = query.where(Corporate.verification_status == verification_status)
             result = await db.execute(query)
-            corporates = result.scalars().all()
-            print(f"Corporates are {corporates}")
-            return corporates
+            users = result.scalars().all()
+            log.info(f"Users are {users}")
+            
+            return users
+
         except SQLAlchemyError as e:
             log.error(f"The following error occurred: {e}")
             raise HTTPException(status_code=500, detail="An unexpected error occurred.")
         except Exception as e:
             log.error(f"The following error occurred: {e}")
             raise HTTPException(status_code=500, detail="An unexpected error occurred.")
-        
-
          

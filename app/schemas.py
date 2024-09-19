@@ -213,9 +213,9 @@ class CorporateSubscriptionSchema(CorporateDataSchema):
     """
     Schema to return corporate data with subscription details.
     """
-    subscription_type: str
-    subscription_status: str
-    uploaded_kyc: bool
+    verification_status: str
+    kyc_documents: List[str] = []
+
 
     class Config:
         orm_mode = True

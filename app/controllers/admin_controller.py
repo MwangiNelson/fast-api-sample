@@ -3,6 +3,9 @@ from fastapi import Response, status
 from ..repositories.admin_repository import AdminRepo
 from ..schemas import AllUsersResponseSchema, CorporateSubscriptionSchema
 from fastapi import HTTPException
+from ..helpers.logging_config import get_logger
+
+logger = get_logger(__name__)
 
 async def all_users(response: Response) -> dict:
     """
@@ -37,7 +40,7 @@ async def all_users(response: Response) -> dict:
     return {"users": users}
 
 
-async def all_corperate_users(response: Response, verification_status: bool) -> dict:
+async def all_corperate_users(response: Response, verification_status) -> dict:
     """
     Fetches all corporate users in the database.
 
@@ -47,9 +50,25 @@ async def all_corperate_users(response: Response, verification_status: bool) -> 
     Returns:
         List[AllUsersResponseSchema]: A list of all corporate users in the database.
     """
-    users = await AdminRepo.get_corporates(True)
+    users = await AdminRepo.get_corporates(verification_status)
     if not users:
         response.status_code = status.HTTP_404_NOT_FOUND
         raise HTTPException(status_code=404, detail="No corporate users found")
     
-    return {"corporate_users": users}
+    users = [
+        CorporateSubscriptionSchema(
+            id=corporate.id if (corporate := user.corporate) else None,
+            created_at=user.created_at,
+            updated_at=user.updated_at,
+            company_name=corporate.corporate_name if (corporate := user.corporate) else None,
+            company_address=corporate.corporate_address if (corporate := user.corporate) else None,
+            industry=corporate.industry if (corporate := user.corporate) else None,
+            verification_status=corporate.verification_status if (corporate := user.corporate) else None,
+            kyc_documents=[doc.file_path for doc in user.corporate.kyc_documents] if user.corporate and user.corporate.kyc_documents else []
+
+        )
+        for user in users
+
+    ]
+    return {"corporates": users}
+

@@ -8,6 +8,7 @@ from ..helpers.admin_responses import get_all_users_response
 from ..controllers.admin_controller import all_users, all_corperate_users
 from ..helpers.logging_config import get_logger
 from ..helpers import ApiResponse
+from app.models.corporate import VerificationStatus
 
 
 logger = get_logger(__name__)
@@ -60,14 +61,14 @@ async def get_all_users(response: Response, token: str = Depends(JWTBearer())):
     # dependencies=[Depends(admin_role_required)]
 )
 #takes in optional query parameters verified boolean  to filter out verified corporates
-async def get_all_corporates(response: Response,verified: bool = None):
+async def get_all_corporates(response: Response,verified: VerificationStatus = None):
     """
     This route fetches all corporates in the database.
     only users with admin privileges can access this route
 
     Args:
 
-        response (Response): The response object to return the corporates.
+        response (Response): The response object to return the corporates:  
         token (str): The token to verify the user's role.
         verified (bool): The query parameter to filter out verified corporates.
         when set to True, only verified corporates are returned.
