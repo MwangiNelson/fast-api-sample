@@ -1,6 +1,5 @@
 from fastapi import HTTPException
-from sqlalchemy.ext.asyncio import AsyncSession
-from app.models.corporate import Corporate
+
 from app.schemas import CorporateDataSchema, TokenDataSchema
 from app.repositories.user_repository import UserRepo
 from app.repositories.corporate_repository import CorporateRepo
@@ -20,14 +19,12 @@ async def get_corporate_profile(current_user: TokenDataSchema) -> CorporateDataS
     """
     try:
         # Fetch the user details based on the user_id from the current_user token
-        logger.debug(f"Fetching user profile for user {current_user.user_id}")
         user = await UserRepo.get_by_id(current_user.user_id)
         if not user:
             logger.error(f"User not found for user ID {current_user.user_id}")
             raise HTTPException(status_code=404, detail="User not found.")
         
         # Fetch the corporate details using the corporate_id from the user record
-        logger.debug(f"Fetching corporate profile for user {user.id}, the corporate ID is {user.corporate_id}")
         corporate = await CorporateRepo.get_by_id(user.corporate_id)
         if not corporate:
             raise HTTPException(status_code=404, detail="Corporate not found.")
