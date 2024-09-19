@@ -207,17 +207,14 @@ def corporate_admin_permission_required(category: str, required_permission: str)
             # Ensure the user is a Corporate Admin
             if current_user.role_name != UserRole.CORPORATE_ADMIN.value:
                 raise HTTPException(status_code=403, detail="Only Corporate Admins can access this resource.")
-            logger.debug(f"User '{current_user.email}' is a Corporate Admin.")
 
             # Check if the permission category exists in the user's permissions
             if category not in current_user.permissions:
-                print("Permission category not found by decorator")
                 logger.error(f"Permission category '{category}' not found in user permissions.")
                 raise HTTPException(status_code=403, detail=f"Permission category '{category}' not found.")
 
             # Check if the user has the necessary permission in that category
             if required_permission not in current_user.permissions[category]:
-                print("Permission denied by decorator")
                 logger.error(f"Permission denied for '{required_permission}' in category '{category}'.")
                 raise HTTPException(status_code=403, detail="Permission denied.")
 

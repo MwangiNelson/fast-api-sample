@@ -1,5 +1,7 @@
 # tests/conftest.py
 
+from app.main import app
+from app.repositories.auth_repository import get_current_user
 from app.schemas import TokenDataSchema, UserRole
 import pytest
 from fastapi.testclient import TestClient
@@ -72,15 +74,22 @@ def new_user_data():
         "password": "securepassword123"
     }
 
+
+# Mock valid permissions for the corporate admin
+valid_user_permissions = {"corporate_documents": ["upload_own"]}
+
 @pytest.fixture
-def corporate_admin_user():
+def override_get_current_user():
     """
-    Returns a dummy corporate admin user fixture.
+    Mocks the current user to be a corporate admin with valid permissions for testing.
     """
-    return TokenDataSchema(
-        email="admin@corporate.com",
-        user_id=12345,  # Dummy user ID
-        role_name=UserRole.CORPORATE_ADMIN.value,
-        permissions={"corporate_documents": ["upload_own"]},  # Permissions related to the KYC process
-        corporate_id=6789  # Dummy corporate ID
-    )
+    def mock_get_current_user():
+        return TokenDataSchema(
+            email="admin@corporate.com",
+            user_id=12345,
+            role_name=UserRole.CORPORATE_ADMIN.value,
+            permissions=valid_user_permissions
+        )
+    app.dependency_overrides[get_current_user] = mock_get_current_user
+    yield
+    app.dependency_overrides.clear()
