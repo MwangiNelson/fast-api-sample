@@ -209,3 +209,14 @@ class AllUsersResponseSchema(BaseUserDataSchema):
     class Config:
         orm_mode = True
         from_attributes = True
+class CorporateSubscriptionSchema(CorporateDataSchema):
+    """
+    Schema to return corporate data with subscription details.
+    """
+    subscription_type: str
+    subscription_status: str
+    uploaded_kyc: bool
+
+    class Config:
+        orm_mode = True
+        from_attributes = True

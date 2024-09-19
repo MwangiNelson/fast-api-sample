@@ -9,13 +9,17 @@ from app.models.user import User
 from app.models.role import Role
 from app.models.subscription import Subscription
 from app.models.corporate import Corporate
+from app.models.kyc_document import KycDocument
 from .base_repository import BaseRepo
 from app.utils.error_handlers import db_error_handler
 from fastapi import HTTPException
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
-from ..schemas import AllUsersResponseSchema
+from ..helpers.logging_config import get_logger
+from ..schemas import AllUsersResponseSchema, CorporateSubscriptionSchema
+
+log = get_logger(__name__)
 
 class AdminRepo(BaseRepo):
     
@@ -37,7 +41,7 @@ class AdminRepo(BaseRepo):
             print(f"Users are {users}")
             return users
         except SQLAlchemyError as e:
-            print(f"The following error occurred: {e}")
+            log.error(f"The following error occurred: {e}")
             raise HTTPException(status_code=500, detail="An unexpected error occurred.")
         except Exception as e:
             print(f"The following error occurred: {e}")
@@ -63,3 +67,32 @@ class AdminRepo(BaseRepo):
         except Exception as e:
             print(f"The following error occurred: {e}")
             raise HTTPException(status_code=500, detail="An unexpected error occurred.")
+    
+    @classmethod
+    @db_error_handler
+    async def get_corporates(clas, verification_status: bool):
+        """
+        Fetches all corporate users from the database.
+
+        Args:
+            verification_status (bool): The verification status of the corporate user.
+
+        Returns:
+            list[coporate]: A list of all corporates in the database and kyc status.
+            kyc status is True if kyc is uploaded else False
+        """
+        try:
+            query = select(Corporate).options(selectinload(Corporate.kyc_document))
+            result = await db.execute(query)
+            corporates = result.scalars().all()
+            print(f"Corporates are {corporates}")
+            return corporates
+        except SQLAlchemyError as e:
+            log.error(f"The following error occurred: {e}")
+            raise HTTPException(status_code=500, detail="An unexpected error occurred.")
+        except Exception as e:
+            log.error(f"The following error occurred: {e}")
+            raise HTTPException(status_code=500, detail="An unexpected error occurred.")
+        
+
+         
