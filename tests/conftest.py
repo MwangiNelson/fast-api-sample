@@ -1,5 +1,8 @@
 # tests/conftest.py
 
+from app.main import app
+from app.repositories.auth_repository import get_current_user
+from app.schemas import TokenDataSchema, UserRole
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy.ext.asyncio import create_async_engine, AsyncSession, async_sessionmaker
@@ -70,3 +73,29 @@ def new_user_data():
         "email": "mtsumijr@gmail.com",
         "password": "securepassword123"
     }
+
+
+# Mock valid permissions for the corporate admin
+valid_user_permissions = {
+        "corporate": ["read_own", "update_own"],
+        "corporate_documents": ["upload_own", "view_own", "approve_own", "reject_own"],
+        "wallet": ["view_balance_own", "deposit_funds_own"],
+        "billing": ["view_own", "update_billing_info_own"],
+        "analytics": ["view_reports_own"],
+        "user_management": ["create_own", "read_own", "update_own", "delete_own"]
+    }
+@pytest.fixture
+def override_get_current_user():
+    """
+    Mocks the current user to be a corporate admin with valid permissions for testing.
+    """
+    def mock_get_current_user():
+        return TokenDataSchema(
+            email="admin@corporate.com",
+            user_id=12345,
+            role_name=UserRole.CORPORATE_ADMIN.value,
+            permissions=valid_user_permissions
+        )
+    app.dependency_overrides[get_current_user] = mock_get_current_user
+    yield
+    app.dependency_overrides.clear()

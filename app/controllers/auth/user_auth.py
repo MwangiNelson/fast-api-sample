@@ -37,20 +37,6 @@ from ...utils.auth.user_utils import validate_email, fetch_role_by_name, create_
 
 logger = get_logger(__name__)
 
-# Config constants
-SECRET_KEY = config('SECRET_KEY')
-ALGORITHM = config('ALGORITHM', default="HS256")
-ACCESS_TOKEN_VALIDITY = int(config('ACCESS_TOKEN_VALIDITY', default=30))
-
-# Token and Token Data Schemas
-class Token(BaseModel):
-    access_token: str
-    token_type: str
-
-class TokenData(BaseModel):
-    id: int | None = None
-    email: str | None = None
-
 
 async def register_user(
     request: RegisterUser,
@@ -162,7 +148,6 @@ async def login_user(request: LoginSchema) -> LoginResponseSchema:
         if not verify_password(request.password, user.password_hash):
             raise HTTPException(status_code=401, detail="Invalid email or password.")
 
-        # token = JWTRepository(data={'email': user.email}).generate_token()
         user_role = await UserRepo.get_role_by_id(user.role_id)
         token = JWTRepository(data={'email': user.email, 'user_id': user.id, 'user_role': user_role.role_name}).generate_token()
         

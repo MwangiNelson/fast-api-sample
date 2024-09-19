@@ -190,7 +190,6 @@ class RegisterCorporateAdmin(BaseUser):
     industry: Optional[str] = None
     role: str = Field(default="CorporateAdmin", description="Role of the user, set to 'CorporateAdmin'")
 
-
 class UpdatePasswordSchema(BaseModel):
     """
     Schema to validate updating password.
@@ -199,6 +198,12 @@ class UpdatePasswordSchema(BaseModel):
     old_password: str
     new_password: str
 
+class TokenDataSchema(BaseModel):
+    email: str
+    user_id: int
+    role_name: str
+    permissions: Dict[str, Any]
+
 class AllUsersResponseSchema(BaseUserDataSchema):
     """
     Schema to return all users, inheriting from BaseUserDataSchema.
@@ -206,10 +211,7 @@ class AllUsersResponseSchema(BaseUserDataSchema):
     subscription_type: Optional[str] = None
     corporate: Optional[str] = None
 
-    class Config:
-        orm_mode = True
-        from_attributes = True
-class CorporateSubscriptionSchema(CorporateDataSchema):
+    model_config = ConfigDict(from_attributes=True)class CorporateSubscriptionSchema(CorporateDataSchema):
     """
     Schema to return corporate data with subscription details.
     """

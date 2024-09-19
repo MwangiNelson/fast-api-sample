@@ -1,11 +1,14 @@
 # tests/test_utils.py
 
+from app.models.corporate import VerificationStatus
+from app.utils.auth.hashing import hash_password
+from app.utils.seeders.role_seeder import seed_roles
 from sqlalchemy import select, text
 from app.models.role import Role
 from app.models.user import User
 from app.models.subscription_type import SubscriptionType
 from datetime import datetime, timedelta
-from app.schemas import SubscriptionTypeEnum
+from app.schemas import SubscriptionTypeEnum, UserRole
 from app.utils.config.subscription_type_config import get_default_amount, get_default_duration, get_restrictions
 
 import logging
@@ -192,3 +195,48 @@ async def seed_subscription_types(session):
         """)
         await session.execute(insert_query, sub_type)
     await session.commit()
+
+
+async def insert_mock_corporate_and_user(session_instance):
+    """
+    Inserts a mock corporate and a corporate admin user into the database for testing.
+    """
+    # Seed roles
+    await seed_roles(session_instance)
+
+    # Insert mock corporate entity
+    corporate_data = {
+        "id": 1,
+        "corporate_name": "Corporate Example Ltd",
+        "corporate_address": "123 Corporate Lane, Corporate City",
+        "industry": "Technology",
+        "verification_status": VerificationStatus.PENDING.value
+    }
+    insert_corporate_query = text("""
+        INSERT INTO corporates (id, corporate_name, corporate_address, industry, verification_status)
+        VALUES (:id, :corporate_name, :corporate_address, :industry, :verification_status)
+    """)
+    await session_instance.execute(insert_corporate_query, corporate_data)
+
+    # Fetch the corporate admin role
+    role_query = text("SELECT id FROM roles WHERE role_name = :role_name")
+    role_id = (await session_instance.execute(role_query, {"role_name": UserRole.CORPORATE_ADMIN.value})).scalar()
+
+    # Insert mock corporate admin
+    new_user = {
+        "id": 12345,
+        "fname": "Admin",
+        "lname": "Corporate",
+        "email": "admin@corporate.com",
+        "password_hash": hash_password("securepassword123"),
+        "role_id": role_id,
+        "verified": True,
+        "corporate_id": 1
+    }
+
+    insert_user_query = text("""
+        INSERT INTO users (id, fname, lname, email, password_hash, role_id, verified, corporate_id)
+        VALUES (:id, :fname, :lname, :email, :password_hash, :role_id, :verified, :corporate_id)
+    """)
+    await session_instance.execute(insert_user_query, new_user)
+    await session_instance.commit()
