@@ -211,6 +211,4 @@ class AllUsersResponseSchema(BaseUserDataSchema):
     subscription_type: Optional[str] = None
     corporate: Optional[str] = None
 
-    class Config:
-        orm_mode = True
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
