@@ -1,5 +1,6 @@
 # tests/conftest.py
 
+from app.schemas import TokenDataSchema, UserRole
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy.ext.asyncio import create_async_engine, AsyncSession, async_sessionmaker
@@ -70,3 +71,16 @@ def new_user_data():
         "email": "mtsumijr@gmail.com",
         "password": "securepassword123"
     }
+
+@pytest.fixture
+def corporate_admin_user():
+    """
+    Returns a dummy corporate admin user fixture.
+    """
+    return TokenDataSchema(
+        email="admin@corporate.com",
+        user_id=12345,  # Dummy user ID
+        role_name=UserRole.CORPORATE_ADMIN.value,
+        permissions={"corporate_documents": ["upload_own"]},  # Permissions related to the KYC process
+        corporate_id=6789  # Dummy corporate ID
+    )

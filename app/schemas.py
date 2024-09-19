@@ -190,7 +190,6 @@ class RegisterCorporateAdmin(BaseUser):
     industry: Optional[str] = None
     role: str = Field(default="CorporateAdmin", description="Role of the user, set to 'CorporateAdmin'")
 
-
 class UpdatePasswordSchema(BaseModel):
     """
     Schema to validate updating password.
@@ -198,6 +197,12 @@ class UpdatePasswordSchema(BaseModel):
     user_id: int
     old_password: str
     new_password: str
+
+class TokenDataSchema(BaseModel):
+    email: str
+    user_id: int
+    role_name: str
+    permissions: Dict[str, Any]
 
 class AllUsersResponseSchema(BaseUserDataSchema):
     """
