@@ -116,7 +116,6 @@ async def test_kyc_upload_corporate_not_found(override_get_current_user, mocker,
         finally:
             await session_instance.close()
 
-
 @pytest.mark.asyncio(loop_scope='session')
 async def test_kyc_upload_blob_storage_failure(override_get_current_user, mocker, session):
     """
