@@ -117,15 +117,6 @@ async def test_kyc_upload_corporate_not_found(override_get_current_user, mocker,
             await session_instance.close()
 
 
-import pytest
-from httpx import AsyncClient
-from fastapi import UploadFile
-import io
-from unittest.mock import AsyncMock
-from app.main import app
-from tests.integration.test_utils import insert_mock_corporate_and_user
-
-
 @pytest.mark.asyncio(loop_scope='session')
 async def test_kyc_upload_blob_storage_failure(override_get_current_user, mocker, session):
     """
