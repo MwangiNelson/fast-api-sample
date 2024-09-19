@@ -1,37 +1,37 @@
-from app.utils.auth.user_utils import fetch_role_by_name
-from httpx import AsyncClient, ASGITransport
 import pytest
-import io
+from httpx import AsyncClient
 from fastapi import UploadFile
+import io
 from app.main import app
-from app.utils.seeders.role_seeder import seed_roles
-from sqlalchemy import text
-from app.utils.auth.hashing import hash_password
-from app.schemas import UserRole
-from unittest.mock import patch
+from tests.integration.test_utils import insert_mock_corporate_and_user
 
-@pytest.mark.asyncio
-@patch('app.repositories.auth_repository.get_current_user')
-async def test_kyc_upload_no_real_token(mock_get_current_user, corporate_admin_user):
+
+@pytest.mark.asyncio(loop_scope='session')
+async def test_kyc_upload_no_real_token(override_get_current_user, mocker, session):
     """
-    Test KYC document upload without needing a valid token.
+    Test KYC document upload with mocked user and no real token.
     """
-    # Mock the current user to bypass the token requirement
-    mock_get_current_user.return_value = corporate_admin_user
 
-    # Prepare the file upload data
-    test_file = UploadFile(filename="test_kyc_document.pdf", file=io.BytesIO(b"Dummy content"))
+    async for session_instance in session:
+        # Mock the database session and insert a corporate and a corporate admin user
+        mocker.patch('app.repositories.user_repository.db.session', session_instance)
+        await insert_mock_corporate_and_user(session_instance)
+        try:
+            # Prepare the file upload data
+            test_file = UploadFile(filename="test_kyc_document.pdf", file=io.BytesIO(b"Dummy content"))
 
-    # Perform the request with AsyncClient, no real token required
-    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as ac:
-        response = await ac.post(
-            "/kyc/upload",
-            files={"file": ("test_kyc_document.pdf", test_file.file, "application/pdf")},
-            data={"document_type": "Identity Document"}
-        )
+            # Perform the request
+            async with AsyncClient(app=app, base_url="http://test") as ac:
+                response = await ac.post(
+                    "/corporate-admin/kyc/upload",
+                    files={"file": ("test_kyc_document.pdf", test_file.file, "application/pdf")},
+                    data={"document_type": "Identity Document"}
+                )
 
-    # Assertions
-    assert response.status_code == 201, f"Expected 201, got {response.status_code}"
-    response_json = response.json()
-    assert response_json["status"] == "success"
-    assert "file_url" in response_json["data"]
+            # Assertions
+            assert response.status_code == 201, f"Expected 201, got {response.status_code}"
+            response_json = response.json()
+            assert response_json["status"] == "success"
+            assert "file_name" in response_json["data"]
+        finally:
+            await session_instance.close()
