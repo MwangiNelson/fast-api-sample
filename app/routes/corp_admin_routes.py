@@ -76,7 +76,7 @@ async def upload_kyc(
 @router.get(
     "/profile",
     response_model=ResponseSchema,
-    responses={**common_responses, **payment_methods_response},
+    responses={**common_responses, **profile_response},
     summary="Get Corporate Profile",
     status_code=200,
 )
@@ -124,7 +124,7 @@ async def corporate_profile(
 @router.post(
     "/payment-methods",
     response_model=ResponseSchema,
-    responses={**common_responses, **payment_methods_response},
+    responses={**common_responses, **payment_method_creation_response},
     status_code=201,
     summary="Add Payment Method"
 )
