@@ -58,10 +58,10 @@ async def get_all_users(response: Response, token: str = Depends(JWTBearer())):
     response_model=ResponseSchema,
     status_code=status.HTTP_200_OK,
     responses=get_all_users_response,
-    # dependencies=[Depends(admin_role_required)]
+    dependencies=[Depends(admin_role_required)]
 )
 #takes in optional query parameters verified boolean  to filter out verified corporates
-async def get_all_corporates(response: Response,verified: VerificationStatus = None):
+async def get_all_corporates(response: Response, token: str = Depends(JWTBearer()), verified: VerificationStatus = None):
     """
     This route fetches all corporates in the database.
     only users with admin privileges can access this route
@@ -79,6 +79,8 @@ async def get_all_corporates(response: Response,verified: VerificationStatus = N
         dict: A dictionary of all corporates in the database.
     """
     try:
+        logger.debug("************************************************************************************************")
+        logger.debug(f"Fetching corporates with verification status: {verified}")
         data = await all_corperate_users(response, verification_status=verified)
         if not data:
             return ApiResponse.create_response(message="No corporates found", status="success",data=None)

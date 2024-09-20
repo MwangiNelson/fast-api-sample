@@ -127,21 +127,29 @@ class JWTBearer(HTTPBearer):
         returns:
         - the token if valid and not expired
         """
+        logger.debug("****************************************************************")
+        logger.debug("Extracting token from request.")
+        logger.debug(f"Request headers: {request.headers}")
+        logger.debug(f"Request is: {request.body}")
         credentials: HTTPAuthorizationCredentials = await super(JWTBearer, self).__call__(request)
+        logger.debug(f"Credentials: {credentials}")
 
         if credentials:
             if not credentials.scheme == 'Bearer':
+                logger.error(f"Invalid authentication schema: {credentials.scheme} and the whole credentials: {credentials}")
                 raise HTTPException(
                     status_code=403,
                     detail={'status': 'Forbidden', 'msg': 'Invalid authentication schema.'}
                 )
             if not self.verify_jwt(credentials.credentials):
+                logger.error(f"Invalid or expired token: {credentials.credentials} and the whole credentials: {credentials}")
                 raise HTTPException(
                     status_code=403,
                     detail={'status': 'Forbidden', 'msg': 'Invalid or expired token.'}
                 )
             return credentials.credentials
-
+        
+        logger.error(f"Invalid authorization code: {credentials} and the whole credentials: {credentials}")
         raise HTTPException(
             status_code=403,
             detail={'status': 'Forbidden', 'msg': 'Invalid authorization code.'}
@@ -224,8 +232,10 @@ def corporate_admin_permission_required(category: str, required_permission: str)
         return wrapper
     return decorator
 
-async def admin_role_required(token: str = Depends(JWTBearer())):
+async def admin_role_required(token: str = Depends(JWTBearer())) -> bool:
     try:
+        logger.debug("****************************************************************")
+        logger.debug("Checking if user has admin privileges.")
         payload = jwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM])
         user_role = payload.get("user_role")
         print(f"User role: {user_role}")

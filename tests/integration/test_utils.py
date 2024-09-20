@@ -5,11 +5,13 @@ from app.utils.auth.hashing import hash_password
 from app.utils.seeders.role_seeder import seed_roles
 from sqlalchemy import select, text
 from app.models.role import Role
+from app.main import app
 from app.models.user import User
 from app.models.subscription_type import SubscriptionType
 from datetime import datetime, timedelta
 from app.schemas import SubscriptionTypeEnum, UserRole
 from app.utils.config.subscription_type_config import get_default_amount, get_default_duration, get_restrictions
+from httpx import AsyncClient, ASGITransport
 
 import logging
 
@@ -37,6 +39,7 @@ async def create_admin_locally(session):
     if existing_admin is None:
         # Create a new admin user if not exists
         admin_user = User(
+            id=1,
             fname="Admin",
             lname="User",
             email="alymtsumi@gmail.com",
@@ -240,3 +243,4 @@ async def insert_mock_corporate_and_user(session_instance):
     """)
     await session_instance.execute(insert_user_query, new_user)
     await session_instance.commit()
+

@@ -1,7 +1,7 @@
 # tests/conftest.py
 
 from app.main import app
-from app.repositories.auth_repository import get_current_user
+from app.repositories.auth_repository import get_current_user, admin_role_required
 from app.schemas import TokenDataSchema, UserRole
 import pytest
 from fastapi.testclient import TestClient
@@ -97,5 +97,17 @@ def override_get_current_user():
             permissions=valid_user_permissions
         )
     app.dependency_overrides[get_current_user] = mock_get_current_user
+    yield
+    app.dependency_overrides.clear()
+
+
+@pytest.fixture
+def override_admin_role_required():
+    """
+    Mocks the current user to be an admin with valid permissions for testing.
+    """
+    def mock_admin_role_required():
+        return True
+    app.dependency_overrides[admin_role_required] = mock_admin_role_required
     yield
     app.dependency_overrides.clear()

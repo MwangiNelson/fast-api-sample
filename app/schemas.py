@@ -211,7 +211,9 @@ class AllUsersResponseSchema(BaseUserDataSchema):
     subscription_type: Optional[str] = None
     corporate: Optional[str] = None
 
-    model_config = ConfigDict(from_attributes=True)class CorporateSubscriptionSchema(CorporateDataSchema):
+    model_config = ConfigDict(from_attributes=True)
+    
+class CorporateSubscriptionSchema(CorporateDataSchema):
     """
     Schema to return corporate data with subscription details.
     """
