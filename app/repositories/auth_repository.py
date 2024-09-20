@@ -127,13 +127,9 @@ class JWTBearer(HTTPBearer):
         returns:
         - the token if valid and not expired
         """
-        logger.debug("****************************************************************")
         logger.debug("Extracting token from request.")
-        logger.debug(f"Request headers: {request.headers}")
-        logger.debug(f"Request is: {request.body}")
         credentials: HTTPAuthorizationCredentials = await super(JWTBearer, self).__call__(request)
         logger.debug(f"Credentials: {credentials}")
-
         if credentials:
             if not credentials.scheme == 'Bearer':
                 logger.error(f"Invalid authentication schema: {credentials.scheme} and the whole credentials: {credentials}")
@@ -147,9 +143,9 @@ class JWTBearer(HTTPBearer):
                     status_code=403,
                     detail={'status': 'Forbidden', 'msg': 'Invalid or expired token.'}
                 )
+            logger.debug(f"Valid token: {credentials.credentials}")
             return credentials.credentials
         
-        logger.error(f"Invalid authorization code: {credentials} and the whole credentials: {credentials}")
         raise HTTPException(
             status_code=403,
             detail={'status': 'Forbidden', 'msg': 'Invalid authorization code.'}
@@ -236,11 +232,26 @@ async def admin_role_required(token: str = Depends(JWTBearer())) -> bool:
     try:
         logger.debug("****************************************************************")
         logger.debug("Checking if user has admin privileges.")
+        
+        # Decode the token to get the user payload
         payload = jwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM])
+        
+        # Log the entire payload to see what's being decoded
+        logger.debug(f"Decoded JWT Payload: {payload}")
+        
+        # Extract the user role from the token
         user_role = payload.get("user_role")
-        print(f"User role: {user_role}")
+        logger.debug(f"Extracted user role from token: {user_role}")
+        
+        # Check if the user has admin privileges
         if user_role == "Admin":
+            logger.debug("User has admin privileges.")
             return True
+        
+        # Log the rejection if the user is not an admin
+        logger.warning(f"User with role '{user_role}' does not have admin privileges. Access denied.")
         raise HTTPException(status_code=403, detail="Admin privileges required")
-    except jwt.JWTError:
+    
+    except jwt.JWTError as e:
+        logger.error(f"JWT Error while decoding token: {str(e)}")
         raise HTTPException(status_code=403, detail="Invalid token or insufficient permissions")

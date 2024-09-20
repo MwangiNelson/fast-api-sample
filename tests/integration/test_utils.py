@@ -244,3 +244,31 @@ async def insert_mock_corporate_and_user(session_instance):
     await session_instance.execute(insert_user_query, new_user)
     await session_instance.commit()
 
+async def insert_mock_admin_user(session_instance):
+    """
+    Inserts a mock admin user into the database for testing.
+    """
+    # Seed roles
+    await seed_roles_locally(session_instance)
+
+    # Fetch the admin role
+    role_query = text("SELECT id FROM roles WHERE role_name = :role_name")
+    role_id = (await session_instance.execute(role_query, {"role_name": UserRole.ADMIN.value})).scalar()
+
+    # Insert mock admin user
+    new_user = {
+        "id": 12345,
+        "fname": "Super",
+        "lname": "Admin",
+        "email": "admin@example.com",
+        "password_hash": hash_password("securepassword123"),
+        "role_id": role_id,
+        "verified": True
+    }
+
+    insert_user_query = text("""
+        INSERT INTO users (id, fname, lname, email, password_hash, role_id, verified)
+        VALUES (:id, :fname, :lname, :email, :password_hash, :role_id, :verified)
+    """)
+    await session_instance.execute(insert_user_query, new_user)
+    await session_instance.commit()
