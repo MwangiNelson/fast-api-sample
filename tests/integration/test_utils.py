@@ -74,6 +74,10 @@ async def seed_roles_locally(session):
     if "Admin" not in existing_role_names:
         admin_role = Role(role_name="Admin", permissions={})
         roles_to_add.append(admin_role)
+    
+    if "CorporateAdmin" not in existing_role_names:
+        corporate_admin_role = Role(role_name="CorporateAdmin", permissions={})
+        roles_to_add.append(corporate_admin_role)
 
     # Add roles to session and commit if there are new roles to add
     if roles_to_add:
@@ -85,7 +89,7 @@ async def seed_roles_locally(session):
     final_role_names = {role[0] for role in final_roles.fetchall()}
 
     # Check if the required roles are seeded correctly
-    missing_roles = {"RegularUser", "Admin"} - final_role_names
+    missing_roles = {"RegularUser", "Admin", "CorporateAdmin"} - final_role_names
     if missing_roles:
         raise Exception(f"Failed to seed roles: {', '.join(missing_roles)}")
     else:
@@ -199,6 +203,54 @@ async def seed_subscription_types(session):
         await session.execute(insert_query, sub_type)
     await session.commit()
 
+
+#seed corporate 
+async def seed_corporate_and_user(session):
+    """
+    Seed a corporate and a corporate admin user into the database for testing.
+    """
+    # Seed roles
+    # Insert mock corporate entity
+    corporate_data = {
+        "id": 1,
+        "corporate_name": "Corporate Example Ltd",
+        "corporate_address": "123 Corporate Lane, Corporate City",
+        "industry": "Technology",
+        "verification_status": VerificationStatus.PENDING.value
+    }
+    insert_corporate_query = text("""
+        INSERT INTO corporates (id, corporate_name, corporate_address, industry, verification_status)
+        VALUES (:id, :corporate_name, :corporate_address, :industry, :verification_status)
+    """)
+    await session.execute(insert_corporate_query, corporate_data)
+    await session.commit()
+
+    # Fetch the corporate admin role
+    role_result = await session.execute(select(Role).where(Role.role_name == "CorporateAdmin"))
+    corporate_admin_role = role_result.scalars().first()
+    role_id = corporate_admin_role.id
+
+    
+    # Insert mock corporate admin
+    new_user = {
+        "id": 12345,
+        "fname": "Admin",
+        "lname": "Corporate",
+        "email": "admin@gmail.com",
+        "password_hash": hash_password("securepassword123"),
+        "role_id": role_id,
+        "verified": True,
+        "corporate_id": 1
+    }
+
+    insert_user_query = text("""
+        INSERT INTO users (id, fname, lname, email, password_hash, role_id, verified, corporate_id)
+        VALUES (:id, :fname, :lname, :email, :password_hash, :role_id, :verified, :corporate_id)
+    """)
+    await session.execute(insert_user_query, new_user)
+    await session.commit()
+
+    
 
 async def insert_mock_corporate_and_user(session_instance):
     """
