@@ -2,6 +2,7 @@ from datetime import datetime
 from enum import Enum
 from typing import Optional, Dict, Any, List
 
+from app.models.payment_methods import PaymentMethodType
 from pydantic import BaseModel, ConfigDict, Field
 from app.models.corporate import VerificationStatus
 
@@ -210,5 +211,22 @@ class AllUsersResponseSchema(BaseUserDataSchema):
     """
     subscription_type: Optional[str] = None
     corporate: Optional[str] = None
+
+    model_config = ConfigDict(from_attributes=True)
+
+class PaymentMethodCreateSchema(BaseModel):
+    method_name: PaymentMethodType
+    address: str
+    payment_details: str
+    status: Optional[str] = "active"
+
+class PaymentMethodSchema(BaseModel):
+    id: int
+    method_name: PaymentMethodType
+    address: str
+    payment_details: str
+    status: str
+    created_at: datetime
+    updated_at: datetime
 
     model_config = ConfigDict(from_attributes=True)
