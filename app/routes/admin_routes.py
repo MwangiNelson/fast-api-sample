@@ -5,7 +5,7 @@ from app.repositories.auth_repository import JWTBearer, admin_role_required
 
 from ..schemas import AllUsersResponseSchema, ResponseSchema
 from ..helpers.admin_responses import get_all_users_response
-from ..controllers.admin_controller import all_users, all_corperate_users
+from ..controllers.admin_controller import all_users, all_corperates
 from ..helpers.logging_config import get_logger
 from ..helpers import ApiResponse
 from app.models.corporate import VerificationStatus
@@ -81,8 +81,8 @@ async def get_all_corporates(response: Response, token: str = Depends(JWTBearer(
     try:
         logger.debug("************************************************************************************************")
         logger.debug(f"Fetching corporates with verification status: {verified}")
-        data = await all_corperate_users(response, verification_status=verified)
-        if not data:
+        data = await all_corperates(response, verification_status=verified)
+        if not data['corporates']:
             return ApiResponse.create_response(message="No corporates found", status="success",data=None)
         return ApiResponse.create_response(data=data,  message="All corporates fetched successfully", status="success")
     except HTTPException as e:

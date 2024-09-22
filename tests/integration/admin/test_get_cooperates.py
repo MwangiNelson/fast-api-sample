@@ -52,15 +52,17 @@ async def test_get_corporates_no_corporates(override_admin_role_required, mock_j
             assert response.status_code == 200, f"Expected 200, got {response.status_code}"
             response_json = response.json()
             assert response_json["status"] == "success"
-            assert response_json["data"]["corporates"] == []
+            #assert dat is null
+            assert response_json["data"] is None
         finally:
             await session_instance.close()
 
 
 @pytest.mark.asyncio(loop_scope='session')
-async def test_get_corporates_no_admin_user(override_admin_role_required, mock_jwt_bearer,  mocker, session):
+async def test_get_corporates_no_admin_user(override_admin_role_required, mock_jwt_bearer_with_corporate_admin,  mocker, session):
     """
     Test getting all corporates with no admin user in the database.
+    this should return a 403 error
     """
     async for session_instance in session:
         # Mock the database session
@@ -73,10 +75,9 @@ async def test_get_corporates_no_admin_user(override_admin_role_required, mock_j
                 response = await ac.get("/admin/corporates")
 
             # Assertions
-            assert response.status_code == 200, f"Expected 200, got {response.status_code}"
+            assert response.status_code == 403, f"Expected 403, got {response.status_code}"
             response_json = response.json()
-            assert response_json["status"] == "success"
-            assert response_json["data"]["corporates"] == []
+            assert response_json["detail"] == "Admin privileges required"
         finally:
             await session_instance.close()
 

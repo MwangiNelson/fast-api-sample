@@ -40,9 +40,9 @@ async def all_users(response: Response) -> dict:
     return {"users": users}
 
 
-async def all_corperate_users(response: Response, verification_status) -> dict:
+async def all_corperates(response: Response, verification_status) -> dict:
     """
-    Fetches all corporate users in the database.
+    Fetches all corporates in the database.
 
     Args:
         response (Response): The response object to return the users.
