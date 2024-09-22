@@ -8,7 +8,7 @@ from sqlalchemy import Enum
 from enum import Enum as PyEnum
 
 #enum for payment method status 
-class PaymentMethodStatus:
+class PaymentMethodStatus(PyEnum):
     ACTIVE = "active"
     INACTIVE = "inactive"
     DELETED = "revoked"
