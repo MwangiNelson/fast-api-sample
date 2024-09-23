@@ -23,7 +23,7 @@ logger = logging.getLogger(__name__)
 
 
 @retry(stop=stop_after_attempt(3), wait=wait_exponential(multiplier=1, min=4, max=10))
-async def send_email(recipient_email, recipient_name, subject, body):
+async def send_email(recipient_email, recipient_name, subject, body) -> bool:
     """
     Sends an email to the specified recipient asynchronously.
     Args:
@@ -67,6 +67,8 @@ async def send_email(recipient_email, recipient_name, subject, body):
             await smtp.login(SENDER_EMAIL, SENDER_PASSWORD)
             await smtp.send_message(message)
         logger.info(f"Email sent successfully to {recipient_email}")
+        return True
+
     except aiosmtplib.SMTPException as e:
         logger.error(f"Failed to send email to {recipient_email}: {e}")
         raise HTTPException(status_code=500, detail=f"Failed to send email to {recipient_email}: {e}")
@@ -81,7 +83,7 @@ async def send_email(recipient_email, recipient_name, subject, body):
         raise HTTPException(status_code=500, detail=f"An unexpected error occurred while sending email to {recipient_email}: {e}")
 
 
-async def send_confirmation_email(user):
+async def send_confirmation_email(user) -> bool:
     """
     Sends a confirmation email to the user upon registration.
     Args:
@@ -126,6 +128,8 @@ async def send_confirmation_email(user):
         await send_email(user.email, user.fname, email_subject, email_body)
         logger.info(f"Confirmation email sent to {user.email}")
     
+        return True
+    
     except aiosmtplib.SMTPException as e:
         logger.error(f"Failed to send confirmation email to {user.email}: {e}")
         raise HTTPException(status_code=500, detail=f"Failed to send confirmation email to {user.email}: {e}")
@@ -138,7 +142,7 @@ async def send_confirmation_email(user):
         raise HTTPException(status_code=500, detail=f"An unexpected error occurred while sending confirmation email to {user.email}: {e}")
     
 
-async def send_notification_emails_to_admins(user, admins):
+async def send_notification_emails_to_admins(user, admins) -> bool:
     """
     Sends notification emails to all admin users when a new user registers.
     Args:
@@ -164,6 +168,7 @@ async def send_notification_emails_to_admins(user, admins):
 
         await asyncio.gather(*admin_tasks)
         logger.info(f"Notification emails sent to {len(admins)} admins for new user registration: {user.email}")
+        return True
     except HTTPException as e:
         logger.error(f"Failed to send notification emails to admins after retries: {e.detail}")
         raise HTTPException(status_code=500, detail="Failed to send notification emails to admins after retries.")
@@ -172,7 +177,7 @@ async def send_notification_emails_to_admins(user, admins):
         raise HTTPException(status_code=500, detail=f"An unexpected error occurred while sending notification emails to admins: {e}")
 
 
-async def send_reset_code_email(user):
+async def send_reset_code_email(user) -> bool:
     """
     Sends a reset code email to the user for password recovery.
     Args:
@@ -193,6 +198,8 @@ async def send_reset_code_email(user):
         await send_email(user.email, user.fname, email_subject, email_body)
         
         logger.info(f"Reset code email sent to {user.email}")
+        return True
+        
 
     except HTTPException as e:
         # If all retries fail, log and raise the HTTPException

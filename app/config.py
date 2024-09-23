@@ -1,6 +1,10 @@
 from decouple import config
+from contextlib import asynccontextmanager
 from sqlalchemy.ext.asyncio import create_async_engine, AsyncSession, async_sessionmaker
 from sqlalchemy.orm import DeclarativeBase
+import logging
+
+logger = logging.getLogger(__name__)
 
 
 DATABASE_URL = config("DATABASE_URL")
@@ -40,13 +44,32 @@ class DatabaseSession:
             self.engine, expire_on_commit=False, class_=AsyncSession
         )()
         return session
+    
+    @asynccontextmanager
+    async def transaction(self):
+        """
+        Transaction context manager.
+        
+        Usage:
+        async with db.transaction():
+            # Your code here
+        """
+        try:
+            yield self.session
+            await self.session.commit()
+        except Exception as e:
+            await self.session.rollback()
+            logger.error(f"Transaction rolled back due to error: {str(e)}")
+            raise
 
 
 db = DatabaseSession()
 
 
 async def commit_rollback():
+    logger.info("Committing roleback")
     try:
+        logger.info(f"committing back the following session: {db}")
         await db.commit()
     except Exception:
         await db.rollback()

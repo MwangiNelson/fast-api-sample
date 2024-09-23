@@ -100,6 +100,8 @@ class BaseUserDataSchema(BaseModel):
     role: Optional[str] = None
     corporate_id: Optional[int] = None
     company_name: Optional[str] = None
+    email_sent: Optional[bool] = None
+
 
     model_config = ConfigDict(from_attributes=True)
 

@@ -37,7 +37,6 @@ from ...utils.auth.user_utils import validate_email, fetch_role_by_name, create_
 
 logger = get_logger(__name__)
 
-
 async def register_user(
     request: RegisterUser,
     is_corporate_admin: bool = False,
@@ -96,9 +95,6 @@ async def register_user(
         # Save the new user
         await UserRepo.create(new_user)
 
-        # Send confirmation email to the user for verification
-        await send_confirmation_email(new_user)
-
         # Prepare response data for the user
         user_data = BaseUserDataSchema(
             id=new_user.id,
@@ -112,10 +108,19 @@ async def register_user(
             corporate_id=new_user.corporate_id,
             company_name=request.company_name if is_corporate_admin else None,
         )
+
+        # Attempt to send confirmation email
+        try:
+            await send_confirmation_email(new_user)
+            user_data.email_sent = True
+        except Exception as email_error:
+            logger.error(f"Failed to send confirmation email: {email_error}")
+            # Add a warning to the response instead of raising an exception
+            user_data.email_sent = False
+
         return user_data
     
     except SQLAlchemyError as e:
-        await commit_rollback()
         logger.error(f"Database error: {e}")
         raise HTTPException(status_code=500, detail="A database error occurred during registration.")
     except HTTPException as e:
@@ -126,6 +131,7 @@ async def register_user(
         await commit_rollback()
         logger.error(f"Error during registration: {e}")
         raise HTTPException(status_code=500, detail="Registration failed due to an internal error.")
+
 
 async def login_user(request: LoginSchema) -> LoginResponseSchema:
     """
