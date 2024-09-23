@@ -197,9 +197,9 @@ async def send_reset_code_email(user):
     except HTTPException as e:
         # If all retries fail, log and raise the HTTPException
         logger.error(f"Failed to send reset code email after retries: {e.detail}")
-        raise HTTPException(status_code=500, detail=f"Failed to send reset code email to {user.email}: {e}")
+        raise HTTPException(status_code=500, detail=f"Failed to send reset code email to {user.email}")
 
     except Exception as e:
         # Capture unexpected errors
         logger.error(f"Unexpected error while sending reset code email: {e}")
-        raise HTTPException(status_code=500, detail=f"An unexpected error occurred while sending reset code email to {user.email}: {e}")
+        raise HTTPException(status_code=500, detail=f"An unexpected error occurred while sending reset code email to {user.email}")

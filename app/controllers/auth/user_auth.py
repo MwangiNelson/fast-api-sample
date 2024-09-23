@@ -115,6 +115,7 @@ async def register_user(
         return user_data
     
     except SQLAlchemyError as e:
+        await commit_rollback()
         logger.error(f"Database error: {e}")
         raise HTTPException(status_code=500, detail="A database error occurred during registration.")
     except HTTPException as e:
