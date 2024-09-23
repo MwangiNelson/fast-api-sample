@@ -94,3 +94,22 @@ class PaymentMethodRepo:
         else:
             logger.warning(f"Failed to delete payment method with ID: {payment_method_id}. Not found.")
             return False
+        
+    @classmethod
+    @db_error_handler
+    async def update(cls, session: AsyncSession, payment_method: PaymentMethod) -> PaymentMethod:
+        """
+        Update an existing payment method in the database.
+
+        Args:
+            session (AsyncSession): The database session.
+            payment_method (PaymentMethod): The payment method instance with updated attributes.
+
+        Returns:
+            PaymentMethod: The updated payment method.
+        """
+        # The session will track the changes to the payment_method object
+        await session.commit()
+        await session.refresh(payment_method)
+        logger.info(f"Payment method with ID: {payment_method.id} updated successfully.")
+        return payment_method

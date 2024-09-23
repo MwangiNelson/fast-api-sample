@@ -1,5 +1,5 @@
-from app.controllers.corporate.payment_method_controller import add_payment_method, get_payment_methods
-from fastapi import APIRouter, Depends, HTTPException, UploadFile, File, Response, Form
+from app.controllers.corporate.payment_method_controller import add_payment_method, delete_existing_payment_method, get_payment_methods, update_existing_payment_method
+from fastapi import APIRouter, Depends, HTTPException, UploadFile, File, Response, Form, status
 
 from app.controllers.corporate.profile_controller import get_corporate_profile
 from app.controllers.corporate.kyc_controller import upload_kyc_document
@@ -7,7 +7,7 @@ from app.helpers import ApiResponse
 from app.helpers.responses.common_responses import common_responses
 from app.helpers.logging_config import get_logger
 from app.helpers.responses.corporate_admin.corporate_profile import profile_response
-from app.helpers.responses.corporate_admin.payment_methods import payment_methods_response, payment_method_creation_response
+from app.helpers.responses.corporate_admin.payment_methods import payment_methods_response, payment_method_creation_response, payment_method_update_response, payment_method_not_found_response, payment_method_deletion_response
 from app.helpers.responses.corporate_admin.kyc_responses import kyc_upload_responses
 from app.models.kyc_document import DocumentType
 from app.repositories.auth_repository import corporate_admin_permission_required, get_current_user
@@ -128,7 +128,7 @@ async def corporate_profile(
     status_code=201,
     summary="Add Payment Method"
 )
-@corporate_admin_permission_required("billing", "update_billing_info_own")
+@corporate_admin_permission_required("billing", "create_billing_info_own")
 async def create_payment_method(
     response: Response,
     payment_data: PaymentMethodCreateSchema,
@@ -198,3 +198,88 @@ async def list_payment_methods(
             status="error",
             data=None
         )
+
+
+@router.put(
+    "/payment-methods/{method_id}",
+    responses= {**common_responses, **payment_method_update_response, **payment_method_not_found_response},
+    response_model=ResponseSchema,
+    status_code=status.HTTP_200_OK,
+    summary="Update Payment Method"
+)
+@corporate_admin_permission_required("billing", "update_billing_info_own")
+async def update_payment_method(
+    response: Response,
+    method_id: int,
+    payment_data: PaymentMethodCreateSchema,
+    current_user: TokenDataSchema = Depends(get_current_user)
+):
+    """
+    API route to update an existing payment method for the corporate.
+    
+    Args:
+        method_id (int): The ID of the payment method to be updated.
+        payment_data (PaymentMethodCreateSchema): The new payment method data.
+        current_user (TokenDataSchema): The authenticated corporate admin user.
+        
+    Returns:
+        ResponseSchema: A success message with the updated payment method.
+    """
+    try:
+        updated_payment_method = await update_existing_payment_method(method_id, payment_data, current_user)
+        return ApiResponse.create_response(
+            message="Payment method updated successfully.",
+            status="success",
+            data=updated_payment_method
+        )
+    except HTTPException as e:
+        response.status_code = e.status_code
+        return ApiResponse.create_response(message=str(e.detail), status="error", data=None)
+    except Exception as e:
+        return ApiResponse.create_response(
+            message="An unexpected error occurred while updating the payment method.",
+            status="error",
+            data=None
+        )
+    
+@router.delete(
+    "/payment-methods/{method_id}",
+    responses={**common_responses, **payment_method_deletion_response, **payment_method_not_found_response},
+    response_model=ResponseSchema,
+    status_code=status.HTTP_200_OK,
+    summary="Delete Payment Method"
+)
+@corporate_admin_permission_required("billing", "delete_billing_info_own")
+async def delete_payment_method(
+    response: Response,
+    method_id: int,
+    current_user: TokenDataSchema = Depends(get_current_user)
+):
+    """
+    API route to delete an existing payment method for the corporate.
+    
+    Args:
+        method_id (int): The ID of the payment method to be deleted.
+        current_user (TokenDataSchema): The authenticated corporate admin user.
+        
+    Returns:
+        ResponseSchema: A success message confirming the deletion.
+    """
+    try:
+        await delete_existing_payment_method(method_id, current_user)
+        return ApiResponse.create_response(
+        message="Payment method deleted successfully.",
+        status="success",
+        data=None
+    )
+        
+    except HTTPException as e:
+        response.status_code = e.status_code
+        return ApiResponse.create_response(message=str(e.detail), status="error", data=None)
+    except Exception as e:
+        return ApiResponse.create_response(
+            message="An unexpected error occurred while deleting the payment method.",
+            status="error",
+            data=None
+        )
+
