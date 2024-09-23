@@ -5,7 +5,7 @@ from app.repositories.auth_repository import JWTBearer, admin_role_required
 
 from ..schemas import AllUsersResponseSchema, ResponseSchema
 from ..helpers.admin_responses import get_all_users_response
-from ..controllers.admin_controller import all_users, all_corperates
+from ..controllers.admin.admin_controller import all_users, all_corperates
 from ..helpers.logging_config import get_logger
 from ..helpers import ApiResponse
 from app.models.corporate import VerificationStatus
@@ -63,17 +63,15 @@ async def get_all_users(response: Response, token: str = Depends(JWTBearer())):
 #takes in optional query parameters verified boolean  to filter out verified corporates
 async def get_all_corporates(response: Response, token: str = Depends(JWTBearer()), verified: VerificationStatus = None):
     """
-    This route fetches all corporates in the database.
+    This route fetches all corporates objects and their uploaded kyc documents in the database.
     only users with admin privileges can access this route
 
-    Args:
-
-        response (Response): The response object to return the corporates:  
+    Args: 
         token (str): The token to verify the user's role.
         verified (bool): The query parameter to filter out verified corporates.
-        when set to True, only verified corporates are returned.
-        when set to False, only unverified corporates are returned.
-        when not set, all corporates are returned.
+            when set to True, only verified corporates are returned.
+            when set to False, only unverified corporates are returned.
+            when not set, all corporates are returned.
 
     Returns:
         dict: A dictionary of all corporates in the database.

@@ -1,9 +1,9 @@
 from fastapi import Response, status
-
-from ..repositories.admin_repository import AdminRepo
-from ..schemas import AllUsersResponseSchema, CorporateSubscriptionSchema
 from fastapi import HTTPException
-from ..helpers.logging_config import get_logger
+
+from ...repositories.admin_repository import AdminRepo
+from ...schemas import AllUsersResponseSchema,all_corporate_response
+from ...helpers.logging_config import get_logger
 
 logger = get_logger(__name__)
 
@@ -42,30 +42,27 @@ async def all_users(response: Response) -> dict:
 
 async def all_corperates(response: Response, verification_status) -> dict:
     """
-    Fetches all corporates in the database.
+    Fetches all corporates objects and their kyc documents in the database.
 
     Args:
         response (Response): The response object to return the users.
 
     Returns:
-        List[AllUsersResponseSchema]: A list of all corporate users in the database.
+        a dict of all corporates objects and their kyc documents in the database.
     """
-    users = await AdminRepo.get_corporates(verification_status)
+    corporates = await AdminRepo.get_corporates(verification_status)
     
-    users = [
-        CorporateSubscriptionSchema(
-            id=corporate.id if (corporate := user.corporate) else None,
-            created_at=user.created_at,
-            updated_at=user.updated_at,
-            company_name=corporate.corporate_name if (corporate := user.corporate) else None,
-            company_address=corporate.corporate_address if (corporate := user.corporate) else None,
-            industry=corporate.industry if (corporate := user.corporate) else None,
-            verification_status=corporate.verification_status if (corporate := user.corporate) else None,
-            kyc_documents=[doc.file_path for doc in user.corporate.kyc_documents] if user.corporate and user.corporate.kyc_documents else []
-
+    corporates = [
+        all_corporate_response(
+            id=corporate.id,
+            company_name=corporate.corporate_name,
+            company_address=corporate.corporate_address,
+            verification_status=corporate.verification_status,
+            industry=corporate.industry,
+            created_at=corporate.created_at,
+            updated_at=corporate.updated_at,
+            kyc_documents=[doc.file_path for doc in corporate.kyc_documents]
         )
-        for user in users
-
+        for corporate in corporates
     ]
-    return {"corporates": users}
-
+    return {"corporates": corporates}

@@ -17,7 +17,7 @@ from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 from ..helpers.logging_config import get_logger
-from ..schemas import AllUsersResponseSchema, CorporateSubscriptionSchema
+from ..schemas import AllUsersResponseSchema
 from app.models.corporate import VerificationStatus
 
 log = get_logger(__name__)
@@ -71,7 +71,7 @@ class AdminRepo(BaseRepo):
     
     @classmethod
     @db_error_handler
-    async def get_corporates(clas, verification_status):
+    async def get_corporates(clas, verification_status)-> list[Corporate]:
         """
         Fetches all corporate users from the database.
 
@@ -83,21 +83,18 @@ class AdminRepo(BaseRepo):
             kyc document will be None if corporate has no kyc document else it will be the kyc documents name.
         """
         try:
-            query = select(User).options(
-                selectinload(User.corporate).selectinload(Corporate.kyc_documents)
-                ).where(User.corporate_id.is_not(None))
+            query = select(Corporate).options(selectinload(Corporate.kyc_documents))
             if verification_status:
                 query = query.where(Corporate.verification_status == verification_status)
             result = await db.execute(query)
-            users = result.scalars().all()
-            log.info(f"Users are {users}")
-            
-            return users
+            corporates = result.scalars().all()
+            print(f"Corporates are {corporates}")
+            return corporates
 
         except SQLAlchemyError as e:
-            log.error(f"The following error occurred: {e}")
+            log.error(f"The following sqlalchmey error occurred: {e}")
             raise HTTPException(status_code=500, detail="An unexpected error occurred.")
         except Exception as e:
-            log.error(f"The following error occurred: {e}")
+            log.error(f"The following exception error occured on database interaction: {e}")
             raise HTTPException(status_code=500, detail="An unexpected error occurred.")
          

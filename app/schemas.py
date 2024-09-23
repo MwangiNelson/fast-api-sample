@@ -248,14 +248,9 @@ class PaymentMethodSchema(BaseModel):
 
     model_config = ConfigDict(from_attributes=True)
     
-class CorporateSubscriptionSchema(CorporateDataSchema):
+class all_corporate_response(CorporateDataSchema):
     """
-    Schema to return corporate data with subscription details.
+    Schema to return all corporateobjects and their kyc documents, inheriting from CorporateDataSchema.
     """
-    verification_status: str
-    kyc_documents: List[str] = []
-
-
-    class Config:
-        orm_mode = True
-        from_attributes = True
+    kyc_document: Optional[str] = None
+    
