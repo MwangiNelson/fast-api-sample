@@ -156,38 +156,35 @@ async def update_existing_payment_method(
 async def delete_existing_payment_method(
     method_id: int,
     current_user: TokenDataSchema
-) -> bool:
+) -> None:
     """
     Deletes an existing payment method for the corporate admin.
-    
+
     Args:
         method_id (int): The ID of the payment method to be deleted.
         current_user (TokenDataSchema): The authenticated corporate admin user.
-        
-    Returns:
-        bool: True if the deletion was successful, False otherwise.
+
+    Raises:
+        HTTPException: If any issues occur during deletion (e.g., user not found, corporate not found, payment method not found).
     """
     try:
-        # Fetch the user details based on the user_id from the current_user token
+        # Fetches the user details based on the user_id from the current_user token
         user = await UserRepo.get_by_id(current_user.user_id)
         if not user:
             raise HTTPException(status_code=404, detail="User not found.")
 
-        # Fetch the corporate details using the corporate_id from the user record
+        # Fetches the corporate details using the corporate_id from the user record
         corporate = await CorporateRepo.get_by_id(user.corporate_id)
         if not corporate:
             raise HTTPException(status_code=404, detail="Corporate not found.")
-        
-        # Fetch the payment method by its ID
-        payment_method = await PaymentMethodRepo.get_by_id(db, method_id)
-        if not payment_method or payment_method.corporate_id != user.corporate_id:
-            raise HTTPException(status_code=404, detail="Payment method not found.")
 
-        # Delete the payment method
-        return await PaymentMethodRepo.delete_by_id(db, method_id)
+        # Delete the payment method (get_by_id and delete logic is now handled in the repository)
+        await PaymentMethodRepo.delete_by_id(db, method_id)
+
+        
     except HTTPException as e:
         logger.error(f"Error deleting payment method: {e.detail}")
         raise
     except Exception as e:
-        logger.error(f"Error deleting payment method: {e}")
+        logger.error(f"Unexpected error occurred while deleting payment method: {e}")
         raise HTTPException(status_code=500, detail="An error occurred while deleting the payment method.")

@@ -1,3 +1,5 @@
+from app.config import commit_rollback
+from fastapi import HTTPException
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from app.models.payment_methods import PaymentMethod
@@ -26,7 +28,7 @@ class PaymentMethodRepo:
             PaymentMethod: The added payment method.
         """
         session.add(payment_method)
-        await session.commit()
+        await commit_rollback()
         await session.refresh(payment_method)
         logger.info(f"Payment method added successfully with ID: {payment_method.id}")
         return payment_method
@@ -52,48 +54,55 @@ class PaymentMethodRepo:
 
     @classmethod
     @db_error_handler
-    async def get_by_id(cls, session: AsyncSession, payment_method_id: int) -> PaymentMethod | None:
+    async def get_by_id(cls, session: AsyncSession, payment_method_id: int) -> PaymentMethod:
         """
-        Fetch a specific payment method by its ID.
+        Fetch a specific payment method by its ID. Raises an exception if not found.
 
         Args:
             session (AsyncSession): The database session.
             payment_method_id (int): The ID of the payment method to retrieve.
 
+        Raises:
+            HTTPException: If the payment method is not found.
+
         Returns:
-            PaymentMethod | None: The payment method, or None if not found.
+            PaymentMethod: The payment method object.
         """
         query = select(PaymentMethod).where(PaymentMethod.id == payment_method_id)
         result = await session.execute(query)
         payment_method = result.scalar_one_or_none()
-        if payment_method:
-            logger.info(f"Payment method found with ID: {payment_method_id}")
-        else:
+
+        if not payment_method:
             logger.warning(f"Payment method with ID: {payment_method_id} not found")
+            raise HTTPException(status_code=404, detail="Payment method not found.")
+        
+        logger.info(f"Payment method found with ID: {payment_method_id}")
         return payment_method
+
 
     @classmethod
     @db_error_handler
-    async def delete_by_id(cls, session: AsyncSession, payment_method_id: int) -> bool:
+    async def delete_by_id(cls, session: AsyncSession, payment_method_id: int) -> None:
         """
-        Delete a payment method by its ID.
+        Deletes a payment method by its ID. Raises an exception if not found.
 
         Args:
             session (AsyncSession): The database session.
             payment_method_id (int): The ID of the payment method to delete.
 
-        Returns:
-            bool: True if deleted successfully, False otherwise.
+        Raises:
+            HTTPException: If the payment method is not found.
         """
+        # Fetches the payment method. `get_by_id` will raise an exception if not found.
         payment_method = await cls.get_by_id(session, payment_method_id)
-        if payment_method:
-            await session.delete(payment_method)
-            await session.commit()
-            logger.info(f"Deleted payment method with ID: {payment_method_id}")
-            return True
-        else:
-            logger.warning(f"Failed to delete payment method with ID: {payment_method_id}. Not found.")
-            return False
+
+        # Deletes the payment method and commits the change
+        await session.delete(payment_method)
+        await commit_rollback()
+        
+        logger.info(f"Payment method with ID: {payment_method_id} deleted successfully.")
+
+
         
     @classmethod
     @db_error_handler
@@ -109,7 +118,7 @@ class PaymentMethodRepo:
             PaymentMethod: The updated payment method.
         """
         # The session will track the changes to the payment_method object
-        await session.commit()
+        await commit_rollback()
         await session.refresh(payment_method)
         logger.info(f"Payment method with ID: {payment_method.id} updated successfully.")
         return payment_method

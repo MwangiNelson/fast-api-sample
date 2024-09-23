@@ -277,6 +277,9 @@ async def delete_payment_method(
         response.status_code = e.status_code
         return ApiResponse.create_response(message=str(e.detail), status="error", data=None)
     except Exception as e:
+        # Handle unexpected errors and return a 500 response
+        logger.error(f"Unexpected error occurred while deleting payment method: {e}")
+        response.status_code = status.HTTP_500_INTERNAL_SERVER_ERROR
         return ApiResponse.create_response(
             message="An unexpected error occurred while deleting the payment method.",
             status="error",
