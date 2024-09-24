@@ -1,9 +1,12 @@
 # tests/conftest.py
 
+from unittest.mock import patch
 from app.main import app
-from app.repositories.auth_repository import get_current_user
+from app.repositories.auth_repository import JWTBearer, get_current_user, admin_role_required
 from app.schemas import TokenDataSchema, UserRole
 import pytest
+from fastapi.security import HTTPAuthorizationCredentials
+from fastapi import Depends
 from fastapi.testclient import TestClient
 from sqlalchemy.ext.asyncio import create_async_engine, AsyncSession, async_sessionmaker
 from app.config import db as real_db, Base
@@ -99,3 +102,57 @@ def override_get_current_user():
     app.dependency_overrides[get_current_user] = mock_get_current_user
     yield
     app.dependency_overrides.clear()
+
+
+@pytest.fixture
+def override_admin_role_required():
+    """
+    Mocks the admin role check for testing by bypassing JWTBearer.
+    """
+    def mock_admin_role_required(token: str):
+        # This mock assumes the user is an admin for testing purposes
+        return True
+    
+    # Override the real `admin_role_required` with the mock function
+    # app.dependency_overrides[admin_role_required] = mock_admin_role_required
+    yield
+    # app.dependency_overrides.clear()
+
+
+
+# Mock JWT token payload to simulate a decoded token
+mock_token_data = {
+    'user_id': 1,
+    'email': 'admin@corporate.com',
+    'user_role': 'Admin',
+}
+
+@pytest.fixture
+def mock_jwt_bearer():
+    """
+    Mocks the JWTBearer class for token extraction and validation, and skips JWT signature verification.
+    """
+    with patch("app.repositories.auth_repository.JWTBearer.__call__", return_value="mocked_token") as mock_call, \
+         patch("app.repositories.auth_repository.JWTRepository.decode_token", return_value=mock_token_data), \
+         patch("jose.jwt.decode", return_value=mock_token_data):  # Skip JWT signature verification
+        yield mock_call
+
+
+#mock_jwt but with a different user role
+mock_token_data_corporate_admin = {
+    'user_id': 12345,
+    'email': 'admin@corporate.com',
+    'user_role': 'CorporateAdmin',
+}
+
+@pytest.fixture
+def mock_jwt_bearer_with_corporate_admin():
+    """
+    Mocks the JWTBearer class for token extraction and validation, and skips JWT signature verification.
+    """
+    with patch("app.repositories.auth_repository.JWTBearer.__call__", return_value="mocked_token") as mock_call, \
+         patch("app.repositories.auth_repository.JWTRepository.decode_token", return_value=mock_token_data_corporate_admin), \
+         patch("jose.jwt.decode", return_value=mock_token_data_corporate_admin):
+        yield mock_call
+
+    
