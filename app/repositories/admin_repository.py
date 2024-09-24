@@ -82,19 +82,10 @@ class AdminRepo(BaseRepo):
             list[corporate]: A list of all corporates in the database and kyc status.
             kyc document will be None if corporate has no kyc document else it will be the kyc documents name.
         """
-        try:
-            query = select(Corporate).options(selectinload(Corporate.kyc_documents))
-            if verification_status:
-                query = query.where(Corporate.verification_status == verification_status)
-            result = await db.execute(query)
-            corporates = result.scalars().all()
-            
-            return corporates
-
-        except SQLAlchemyError as e:
-            log.error(f"The following sqlalchmey error occurred: {e}")
-            raise HTTPException(status_code=500, detail="An unexpected error occurred.")
-        except Exception as e:
-            log.error(f"The following exception error occured on database interaction: {e}")
-            raise HTTPException(status_code=500, detail="An unexpected error occurred.")
-         
+        query = select(Corporate).options(selectinload(Corporate.kyc_documents))
+        if verification_status:
+            query = query.where(Corporate.verification_status == verification_status)
+        result = await db.execute(query)
+        corporates = result.scalars().all()
+        
+        return corporates

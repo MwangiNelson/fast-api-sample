@@ -77,14 +77,11 @@ async def get_all_corporates(response: Response, token: str = Depends(JWTBearer(
         dict: A dictionary of all corporates in the database.
     """
     try:
-        logger.debug("************************************************************************************************")
-        logger.debug(f"Fetching corporates with verification status: {verified}")
         data = await all_corporates(verification_status=verified)
         if not data['corporates']:
             return ApiResponse.create_response(message="No corporates found", status="success",data=None)
         return ApiResponse.create_response(data=data,  message="All corporates fetched successfully", status="success")
     except HTTPException as e:
-        logger.error(f"An error occurred while fetching corporates: {e}")
         response.status_code = e.status_code
         return ApiResponse.create_response(message=e.detail, status="error",data=None)
     except Exception as e:

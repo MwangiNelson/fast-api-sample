@@ -134,3 +134,4 @@ async def test_get_corporates_error(override_admin_role_required, mock_jwt_beare
             assert response_json["status"] == "error"
         finally:
             await session_instance.close()
+
