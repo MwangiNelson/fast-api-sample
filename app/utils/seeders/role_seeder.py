@@ -36,7 +36,8 @@ async def seed_roles(session: AsyncSession):
     roles_definition = {
         UserRole.ADMIN.value: permissions["Admin"],
         UserRole.REGULAR_USER.value: permissions["RegularUser"],
-        UserRole.CORPORATE_ADMIN.value: permissions["CorporateAdmin"]
+        UserRole.CORPORATE_ADMIN.value: permissions["CorporateAdmin"],
+        UserRole.CORPORATE_USER.value: permissions["CorporateUser"]
     }
 
     roles_to_add = []

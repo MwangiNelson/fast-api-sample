@@ -48,6 +48,13 @@ async def test_seed_roles_create_new_roles(mock_load_permissions, mocker, sessio
         assert corporate_admin_role is not None, "CorporateAdmin role should have been created."
         assert corporate_admin_role.permissions == permissions["CorporateAdmin"]
 
+        # Verify that the CorporateUser role is created with correct permissions
+        result_corporate_user = await session_instance.execute(select(Role).where(Role.role_name == UserRole.CORPORATE_USER.value))
+        corporate_user_role = result_corporate_user.scalar_one_or_none()
+        assert corporate_user_role is not None, "CorporateUser role should have been created."
+        assert corporate_user_role.permissions == permissions["CorporateUser"]
+
+
 @pytest.mark.asyncio(loop_scope='session')
 async def test_seed_roles_update_existing_roles(session: AsyncSession):
     """
@@ -89,6 +96,14 @@ async def test_seed_roles_update_existing_roles(session: AsyncSession):
         assert corporate_admin_role is not None, "CorporateAdmin role should have been created."
         assert corporate_admin_role.permissions == permissions["CorporateAdmin"], (
             f"Expected {permissions['CorporateAdmin']}, but got {corporate_admin_role.permissions}"
+        )
+
+        # Verify CorporateUser role to ensure it reflects the permissions from the configuration file
+        result_corporate_user = await session_instance.execute(select(Role).where(Role.role_name == UserRole.CORPORATE_USER.value))
+        corporate_user_role = result_corporate_user.scalar_one_or_none()
+        assert corporate_user_role is not None, "CorporateUser role should have been created."
+        assert corporate_user_role.permissions == permissions["CorporateUser"], (
+            f"Expected {permissions['CorporateUser']}, but got {corporate_user_role.permissions}"
         )
 
 
@@ -138,6 +153,14 @@ async def test_seed_roles_no_changes_needed(session: AsyncSession, caplog):
         assert corporate_admin_role is not None, "CorporateAdmin role should still exist."
         assert corporate_admin_role.permissions == permissions["CorporateAdmin"], (
             f"Expected {permissions['CorporateAdmin']}, but got {corporate_admin_role.permissions}"
+        )
+
+        # Verify CorporateUser role to ensure it reflects the permissions from the configuration file
+        result_corporate_user = await session_instance.execute(select(Role).where(Role.role_name == UserRole.CORPORATE_USER.value))
+        corporate_user_role = result_corporate_user.scalar_one_or_none()
+        assert corporate_user_role is not None, "CorporateUser role should have been created."
+        assert corporate_user_role.permissions == permissions["CorporateUser"], (
+            f"Expected {permissions['CorporateUser']}, but got {corporate_user_role.permissions}"
         )
 
 @pytest.mark.asyncio(loop_scope='session')

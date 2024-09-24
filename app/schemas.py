@@ -182,7 +182,8 @@ class EmailVerificationSchema(BaseModel):
 class UserRole(Enum):
     ADMIN = "Admin"
     REGULAR_USER = "RegularUser"
-    CORPORATE_ADMIN = "CorporateAdmin" 
+    CORPORATE_ADMIN = "CorporateAdmin"
+    CORPORATE_USER = "CorporateUser"
 
 
 class RegisterCorporateAdmin(BaseUser):
