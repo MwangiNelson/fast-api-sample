@@ -71,7 +71,7 @@ class AdminRepo(BaseRepo):
     
     @classmethod
     @db_error_handler
-    async def get_corporates(clas, verification_status)-> list[Corporate]:
+    async def get_corporates(cls, verification_status)-> list[Corporate]:
         """
         Fetches all corporate users from the database.
 
@@ -79,7 +79,7 @@ class AdminRepo(BaseRepo):
             verification_status (bool): The verification status of the corporate user.
 
         Returns:
-            list[coporate]: A list of all corporates in the database and kyc status.
+            list[corporate]: A list of all corporates in the database and kyc status.
             kyc document will be None if corporate has no kyc document else it will be the kyc documents name.
         """
         try:
@@ -88,7 +88,7 @@ class AdminRepo(BaseRepo):
                 query = query.where(Corporate.verification_status == verification_status)
             result = await db.execute(query)
             corporates = result.scalars().all()
-            print(f"Corporates are {corporates}")
+            
             return corporates
 
         except SQLAlchemyError as e:

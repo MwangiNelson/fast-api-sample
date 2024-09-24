@@ -40,15 +40,14 @@ async def all_users(response: Response) -> dict:
     return {"users": users}
 
 
-async def all_corperates(response: Response, verification_status) -> dict:
+async def all_corporates(verification_status) -> dict:
     """
     Fetches all corporates objects and their kyc documents in the database.
 
     Args:
-        response (Response): The response object to return the users.
-
+        verification_status (VerificationStatus): The verification status of the corporates to fetch e.g. PENDING
     Returns:
-        a dict of all corporates objects and their kyc documents in the database.
+        a dict of all corporates objects and their kyc documents in the database : {"corporates": List[Corporate]}
     """
     corporates = await AdminRepo.get_corporates(verification_status)
     
