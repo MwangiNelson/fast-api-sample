@@ -49,12 +49,16 @@ class SubscriptionType(Base):
         existing_type = result.scalar_one_or_none()
 
         if not existing_type:
+            if type_enum.value.startswith("corporate"):
+                is_corporate = True
+            else:
+                is_corporate = False
             new_type = cls(
                 name=type_enum.value,
                 amount=get_default_amount(type_enum),
                 duration_in_days=get_default_duration(type_enum),
                 restriction_statement=get_restrictions(type_enum),  # Fetch structured restrictions
-                is_corporate=False,
+                is_corporate=is_corporate,
             )
             db.add(new_type)
             await commit_rollback()
