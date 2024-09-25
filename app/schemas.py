@@ -232,27 +232,3 @@ class PaymentMethodSchema(BaseModel):
     updated_at: datetime
 
     model_config = ConfigDict(from_attributes=True)
-
-class PaymentMethodCreateSchema(BaseModel):
-    method_name: PaymentMethodType
-    address: str
-    payment_details: str
-    status: Optional[str] = "active"
-
-class PaymentMethodSchema(BaseModel):
-    id: int
-    method_name: PaymentMethodType
-    address: str
-    payment_details: str
-    status: str
-    created_at: datetime
-    updated_at: datetime
-
-    model_config = ConfigDict(from_attributes=True)
-    
-class all_corporate_response(CorporateDataSchema):
-    """
-    Schema to return all corporateobjects and their kyc documents, inheriting from CorporateDataSchema.
-    """
-    kyc_document: Optional[str] = None
-    
