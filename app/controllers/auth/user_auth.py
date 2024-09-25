@@ -387,7 +387,6 @@ async def update_password(request: UpdatePasswordSchema) -> dict:
         logger.error(f"An unexpected error occurred: {e}")
         raise HTTPException(status_code=500, detail=f"An unexpected error occurred: {e}")
 
-
 async def resend_email_verification(Email: str) -> dict:
     """
     controller to Resend the email verification link to the user.
@@ -404,6 +403,7 @@ async def resend_email_verification(Email: str) -> dict:
     """
     try:
         user = await UserRepo.get_by_email(Email)
+
         if not user:
             raise HTTPException(status_code=404, detail="User not found.")
         
