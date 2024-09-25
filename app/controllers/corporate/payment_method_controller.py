@@ -1,7 +1,7 @@
 from fastapi import HTTPException
 from app.config import db
 from app.schemas import PaymentMethodCreateSchema, TokenDataSchema
-from app.models.payment_methods import PaymentMethod, PaymentMethodType
+from app.models.payment_methods import PaymentMethod, PaymentMethodStatus, PaymentMethodType
 from app.repositories.payment_method_repository import PaymentMethodRepo
 from app.repositories.user_repository import UserRepo
 from app.repositories.corporate_repository import CorporateRepo
@@ -95,3 +95,96 @@ async def get_payment_methods(current_user: TokenDataSchema):
     except Exception as e:
         logger.error(f"Unexpected error while fetching payment methods: {e}")
         raise HTTPException(status_code=500, detail="An error occurred while fetching payment methods.")
+
+async def update_existing_payment_method(
+    method_id: int,
+    payment_data: PaymentMethodCreateSchema,
+    current_user: TokenDataSchema
+) -> dict:
+    """
+    Updates an existing payment method for the corporate admin.
+    
+    Args:
+        method_id (int): The ID of the payment method to be updated.
+        payment_data (PaymentMethodCreateSchema): The new payment method data.
+        current_user (TokenDataSchema): The authenticated corporate admin user.
+        
+    Returns:
+        dict: A dictionary with the updated payment method details.
+    """
+    try:
+        # Fetch the user details based on the user_id from the current_user token
+        user = await UserRepo.get_by_id(current_user.user_id)
+        if not user:
+            raise HTTPException(status_code=404, detail="User not found.")
+
+        # Fetch the corporate details using the corporate_id from the user record
+        corporate = await CorporateRepo.get_by_id(user.corporate_id)
+        if not corporate:
+            raise HTTPException(status_code=404, detail="Corporate not found.")
+        
+        # Fetch the payment method by its ID
+        payment_method = await PaymentMethodRepo.get_by_id(db, method_id)
+        if not payment_method or payment_method.corporate_id != user.corporate_id:
+            raise HTTPException(status_code=404, detail="Payment method not found.")
+
+        # Update the payment method with new data
+        payment_method.method_name = payment_data.method_name
+        payment_method.address = payment_data.address
+        payment_method.payment_details = payment_data.payment_details
+        payment_method.status = payment_data.status or PaymentMethodStatus.ACTIVE
+
+        # Save changes
+        await PaymentMethodRepo.update(db, payment_method)
+
+        # Return the updated payment method
+        return {
+            "id": payment_method.id,
+            "method_name": payment_method.method_name.value,
+            "status": payment_method.status,
+            "created_at": payment_method.created_at,
+            "updated_at": payment_method.updated_at
+        }
+    except HTTPException as e:
+        logger.error(f"Error updating payment method: {e.detail}")
+        raise
+    except Exception as e:
+        logger.error(f"Error updating payment method: {e}")
+        raise HTTPException(status_code=500, detail="An error occurred while updating the payment method.")
+
+
+async def delete_existing_payment_method(
+    method_id: int,
+    current_user: TokenDataSchema
+) -> None:
+    """
+    Deletes an existing payment method for the corporate admin.
+
+    Args:
+        method_id (int): The ID of the payment method to be deleted.
+        current_user (TokenDataSchema): The authenticated corporate admin user.
+
+    Raises:
+        HTTPException: If any issues occur during deletion (e.g., user not found, corporate not found, payment method not found).
+    """
+    try:
+        # Fetches the user details based on the user_id from the current_user token
+        user = await UserRepo.get_by_id(current_user.user_id)
+        if not user:
+            raise HTTPException(status_code=404, detail="User not found.")
+
+        # Fetches the corporate details using the corporate_id from the user record
+        corporate = await CorporateRepo.get_by_id(user.corporate_id)
+        if not corporate:
+            raise HTTPException(status_code=404, detail="Corporate not found.")
+
+        # Delete the payment method (get_by_id and delete logic is now handled in the repository)
+        await PaymentMethodRepo.delete_by_id(db, method_id)
+
+        
+    except HTTPException as e:
+        logger.error(f"Error deleting payment method: {e.detail}")
+        raise
+    except Exception as e:
+        logger.error(f"Unexpected error occurred while deleting payment method: {e}")
+        raise HTTPException(status_code=500, detail="An error occurred while deleting the payment method.")

@@ -52,3 +52,55 @@ payment_method_creation_response = {
         }
     }
 }
+
+payment_method_deletion_response = {
+    200: {
+        "description": "Successful Response",
+        "content": {
+            "application/json": {
+                "example": {
+                    "status": "success",
+                    "message": "Payment method deleted successfully.",
+                    "data": None
+                }
+            }
+        }
+    }
+}
+
+payment_method_not_found_response = {
+    404: {
+        "description": "Not Found",
+        "content": {
+            "application/json": {
+                "example": {
+                    "status": "error",
+                    "message": "Payment method not found.",
+                    "data": None
+                }
+            }
+        }
+    }
+}
+
+
+payment_method_update_response = {
+    200: {
+        "description": "Successful Response",
+        "content": {
+            "application/json": {
+                "example": {
+                    "status": "success",
+                    "message": "Payment method updated successfully.",
+                    "data": {
+                        "id": 2,
+                        "method_name": "visa",
+                        "status": "active",
+                        "created_at": "2024-09-19T20:55:43",
+                        "updated_at": "2024-09-19T20:55:43"
+                    }
+                }
+            }
+        }
+    }
+}
