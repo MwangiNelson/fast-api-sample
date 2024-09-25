@@ -9,13 +9,18 @@ from app.models.user import User
 from app.models.role import Role
 from app.models.subscription import Subscription
 from app.models.corporate import Corporate
+from app.models.kyc_document import KycDocument
 from .base_repository import BaseRepo
 from app.utils.error_handlers import db_error_handler
 from fastapi import HTTPException
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
+from ..helpers.logging_config import get_logger
 from ..schemas import AllUsersResponseSchema
+from app.models.corporate import VerificationStatus
+
+log = get_logger(__name__)
 
 class AdminRepo(BaseRepo):
     
@@ -37,7 +42,7 @@ class AdminRepo(BaseRepo):
             print(f"Users are {users}")
             return users
         except SQLAlchemyError as e:
-            print(f"The following error occurred: {e}")
+            log.error(f"The following error occurred: {e}")
             raise HTTPException(status_code=500, detail="An unexpected error occurred.")
         except Exception as e:
             print(f"The following error occurred: {e}")
@@ -63,3 +68,24 @@ class AdminRepo(BaseRepo):
         except Exception as e:
             print(f"The following error occurred: {e}")
             raise HTTPException(status_code=500, detail="An unexpected error occurred.")
+    
+    @classmethod
+    @db_error_handler
+    async def get_corporates(cls, verification_status)-> list[Corporate]:
+        """
+        Fetches all corporate users from the database.
+
+        Args:
+            verification_status (bool): The verification status of the corporate user.
+
+        Returns:
+            list[corporate]: A list of all corporates in the database and kyc status.
+            kyc document will be None if corporate has no kyc document else it will be the kyc documents name.
+        """
+        query = select(Corporate).options(selectinload(Corporate.kyc_documents))
+        if verification_status:
+            query = query.where(Corporate.verification_status == verification_status)
+        result = await db.execute(query)
+        corporates = result.scalars().all()
+        
+        return corporates
