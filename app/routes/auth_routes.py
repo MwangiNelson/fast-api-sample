@@ -182,7 +182,7 @@ async def reset_password(User: Annotated[ResetPasswordSchema, Depends()], respon
     Args:
 
         user: ResetPasswordSchema - A validated user schema from the request body with email, reset code, and new password.
-should we put the resend code 
+
         response: Response - The response object to set the status code dynamically.
 
     Returns:
@@ -264,34 +264,3 @@ async def update_password(user: UpdatePasswordSchema, response: Response):
         response.status_code = 500
         return ApiResponse.create_response(message="An unexpected error occurred during password update.", status="error", data=None)
 
-
-@router.post('/resend-email',
-                response_model=ResponseSchema,
-                responses=reset_password_responses)
-async def resend_email_verification(Email: str, response: Response):
-    """
-    Resend email verification route to resend the email verification code to registerd user.
-    This route uses the resend_email_verification function from the auth controller to handle the email verification resend process.
-
-    Args:
-
-        Email: str - The email address of the user to resend the email verification code.
-
-        response: Response - The response object to set the status code dynamically.
-
-    Returns:
-    
-        ResponseSchema: The schema containing the status, message, and data of the email verification resend process.
-    """
-    try:
-        data = await user_auth.resend_email_verification(Email)
-        
-        return ApiResponse.create_response(data=None, message="Email verification code resent successfully", status="success")
-    except HTTPException as e:
-        logger.error(f"An HTTPException occurred: {e}")
-        response.status_code = e.status_code
-        return ApiResponse.create_response(message=e.detail, status="error", data=None)
-    except Exception as e:
-        logger.error(f"An unexpected error occurred: {e}")
-        response.status_code = 500
-        return ApiResponse.create_response(message="An unexpected error occurred during email verification resend.", status="error", data=None)

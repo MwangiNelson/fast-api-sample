@@ -4,7 +4,6 @@ such as create, read, update, delete, etc.
 """
 
 from sqlalchemy import select
-from datetime import datetime, timedelta
 from app.config import db, commit_rollback
 from app.models.user import User
 from app.models.role import Role
@@ -208,23 +207,3 @@ class UserRepo(BaseRepo):
                 raise HTTPException(status_code=404, detail="Role not found.")
         except SQLAlchemyError as e:
             raise HTTPException(status_code=500, detail="An unexpected error occurred while fetching permissions.")
-
-    @classmethod
-    @db_error_handler
-    async def update_reset_code(cls, user: User, reset_code: str) -> User:
-        """
-        Updates the reset code of a user. also sets reset_code_expires to 1 hour from now.
-
-        Args:
-            user (User): The user whose reset code is to be updated.
-            reset_code (str): The new reset code to be set.
-
-        Returns:
-            User: The user with the updated reset code.
-        """
-        user.reset_code = reset_code
-        user.reset_code_expires = datetime.now() + timedelta(hours=1)
-        await commit_rollback()
-        return user
-
-
