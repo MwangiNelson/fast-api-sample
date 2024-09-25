@@ -410,10 +410,6 @@ async def resend_email_verification(Email: str) -> dict:
         if user.verified:
             raise HTTPException(status_code=400, detail="User already verified.")
         
-        role = await UserRepo.get_role_by_id(user.role_id)
-        #update userobject with role object
-        user.role = role
-       
         #update the reset_code and reset_code_expires
         reset_code = ''.join(random.choices(string.ascii_letters + string.digits, k=9))
         await UserRepo.update_reset_code(user, reset_code)

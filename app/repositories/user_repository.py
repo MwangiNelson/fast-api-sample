@@ -54,7 +54,7 @@ class UserRepo(BaseRepo):
         Returns:
             User | None: The user with the specified email, or None if not found.
         """
-        query = select(User).where(User.email == email)
+        query = select(User).options(selectinload(User.role)).where(User.email == email)
         result = await db.execute(query)
         user = result.scalar_one_or_none()
         return user
