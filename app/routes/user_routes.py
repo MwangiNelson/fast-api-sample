@@ -1,5 +1,5 @@
 from typing import Annotated
-
+from typing import Optional
 from fastapi import APIRouter, Depends, HTTPException, status, Response, Body
 from app.repositories.auth_repository import JWTBearer, admin_role_required
 
@@ -18,7 +18,7 @@ router = APIRouter(prefix='/user', tags=['user'])
     status_code=status.HTTP_200_OK,
     # dependencies= [Depends(JWTBearer())]
 )
-async def get_all_subscription_types(response: Response):
+async def get_all_subscription_types(response: Response, is_corporate: Optional[bool] = None):
     """
     This route fetches all subscription types in the database.
     returns only active subscription types that are for users to subscribe to
@@ -26,7 +26,7 @@ async def get_all_subscription_types(response: Response):
 
     try:
         
-        data = await subscription_controller.get_all_subscription_types()
+        data = await subscription_controller.get_all_subscription_types(is_corporate=is_corporate)
         if not data:
             return ApiResponse.create_response(message="No subscription types found", status="success",data=None)
 

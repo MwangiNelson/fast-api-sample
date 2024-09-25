@@ -2,13 +2,14 @@ from typing import List
 from fastapi import HTTPException
 from sqlalchemy.exc import SQLAlchemyError
 import logging
+from typing import Optional
 
 from ...schemas import SubscriptionTypeSchema
 from ...repositories.subscription_repository import SubscriptionRepo
 
 logger = logging.getLogger(__name__)
 
-async def get_all_subscription_types() -> dict[str, List[SubscriptionTypeSchema]]:
+async def get_all_subscription_types(is_corporate: Optional[bool] = None) -> dict[str, List[SubscriptionTypeSchema]]:
     """
     Fetches all subscription types from the database.
 
@@ -19,7 +20,7 @@ async def get_all_subscription_types() -> dict[str, List[SubscriptionTypeSchema]
         HTTPException: If there's an error fetching the subscription types.
     """
     try:
-        subscription_types = await SubscriptionRepo.get_subscription_types()
+        subscription_types = await SubscriptionRepo.get_subscription_types(is_corporate=False)
         
         # Convert SQLAlchemy objects to Pydantic schema format
         subscription_types_data = [
