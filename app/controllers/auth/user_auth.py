@@ -386,3 +386,42 @@ async def update_password(request: UpdatePasswordSchema) -> dict:
     except Exception as e:
         logger.error(f"An unexpected error occurred: {e}")
         raise HTTPException(status_code=500, detail=f"An unexpected error occurred: {e}")
+
+async def resend_email_verification(Email: str) -> dict:
+    """
+    controller to Resend the email verification link to the user.
+    -check if the user exists
+    -check if the user is already verified
+    -update the reset_code and reset_code_expires
+    -send the confirmation email
+
+    Args:
+        Email (str): The email address of the user.
+
+    Returns:
+        dict: A message indicating the status of the email resend process.
+    """
+    try:
+        user = await UserRepo.get_by_email(Email)
+
+        if not user:
+            raise HTTPException(status_code=404, detail="User not found.")
+        
+        if user.verified:
+            raise HTTPException(status_code=400, detail="User already verified.")
+        
+        #update the reset_code and reset_code_expires
+        reset_code = ''.join(random.choices(string.ascii_letters + string.digits, k=9))
+        await UserRepo.update_reset_code(user, reset_code)
+        
+        await send_confirmation_email(user)
+        return {"message": "Confirmation email sent successfully."}
+    except SQLAlchemyError as e:
+        logger.error(f"Database error: {e}")
+        raise HTTPException(status_code=500, detail=f"The following error occurred: {e}")
+    except HTTPException as e:
+        logger.error(f"HTTP error: {e}")
+        raise HTTPException(status_code=e.status_code, detail=e.detail)
+    except Exception as e:
+        logger.error(f"An unexpected error occurred: {e}")
+        raise HTTPException(status_code=500, detail=f"An unexpected error occurred: {e}")
