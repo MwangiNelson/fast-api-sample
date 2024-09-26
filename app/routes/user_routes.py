@@ -27,7 +27,7 @@ async def get_all_subscription_types(response: Response, is_corporate: Optional[
     try:
         
         data = await subscription_controller.get_all_subscription_types(is_corporate=is_corporate)
-        if not data:
+        if data["subscription_types"] == []:
             return ApiResponse.create_response(message="No subscription types found", status="success",data=None)
 
         #conert the subscription_types_data to a dictionary
