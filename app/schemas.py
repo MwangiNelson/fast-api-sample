@@ -232,3 +232,17 @@ class PaymentMethodSchema(BaseModel):
     updated_at: datetime
 
     model_config = ConfigDict(from_attributes=True)
+
+
+class SubscriptionTypeSchema(BaseModel):
+    id: int
+    name: str
+    amount: int
+    duration_in_days: int
+    restriction_statement: Dict[str, Any]
+    is_corporate: bool
+    is_active: bool
+    created_at: datetime
+    updated_at: datetime
+
+    model_config = ConfigDict(from_attributes=True)

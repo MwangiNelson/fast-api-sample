@@ -2,6 +2,7 @@
 This module handles all the database operations for the subscription model
 such as create, read, update, delete, etc.
 """
+from typing import Optional
 
 from sqlalchemy import select
 from app.config import db, commit_rollback
@@ -23,20 +24,19 @@ class SubscriptionRepo(BaseRepo):
 
     @classmethod
     @db_error_handler
-    async def get_subscription_types(cls) -> list[SubscriptionType]:
+    async def get_subscription_types(cls, is_corporate: Optional[bool] = None) -> list[SubscriptionType]:
         """
         Fetches all subscription types from the database.
 
         Returns:
             list[SubscriptionType]: A list of all subscription types.
         """
-        try:
-            query = select(SubscriptionType)
-            return (await db.execute(query)).scalars().all()
-        except SQLAlchemyError as e:
-            print(f"The following error occurred: {e}")
-            raise HTTPException(status_code=500, detail="An unexpected error occurred.")
-    
+        query = select(SubscriptionType)
+        if is_corporate is not None:
+            query = query.where(SubscriptionType.is_corporate == is_corporate)
+
+        result = await db.execute(query)
+        return result.scalars().all()
 
     @classmethod
     @db_error_handler
