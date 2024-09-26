@@ -3,6 +3,7 @@ from typing import Annotated, Optional
 from fastapi import APIRouter, Depends, HTTPException, status, Response, Body
 
 from app.config import db
+from app.repositories.user_repository import UserRepo
 from ..controllers.auth import user_auth
 from ..controllers.auth.user_auth import register_user, login_user
 from ..helpers import ApiResponse
@@ -13,7 +14,7 @@ from ..helpers.responses.auth_responses import (
 )
 from ..repositories.auth_repository import JWTBearer
 from ..schemas import (
-    RegisterUser,LoginSchema, ResponseSchema, ResetCodeSchema, ResetPasswordSchema,
+    CorporateResetPasswordSchema, RegisterUser,LoginSchema, ResponseSchema, ResetCodeSchema, ResetPasswordSchema,
     EmailVerificationSchema,  UpdatePasswordSchema
 )
 
@@ -264,3 +265,41 @@ async def update_password(user: UpdatePasswordSchema, response: Response):
         response.status_code = 500
         return ApiResponse.create_response(message="An unexpected error occurred during password update.", status="error", data=None)
 
+@router.put('/reset-corporate-password', response_model=ResponseSchema, responses=update_password_responses)
+async def reset_corporate_password(data: CorporateResetPasswordSchema, response: Response):
+    """
+    Endpoint to reset the password for corporate users using a reset code.
+
+    Args:
+        data (CorporateResetPasswordSchema): Contains the reset code and new password.
+        response: FastAPI response object.
+
+    Returns:
+        ResponseSchema: The response schema indicating success or failure.
+    """
+    try:
+        # Fetch the user by reset_code
+        user = await UserRepo.get_by_reset_code(data.reset_code)
+        if not user:
+            raise HTTPException(status_code=404, detail="Invalid or expired reset code")
+
+        # Update the password and clear the reset code
+        await UserRepo.update_password(user, data.new_password)
+
+        return ApiResponse.create_response(
+            message="Password updated successfully", 
+            status="success", 
+            data=None
+        )
+    except HTTPException as e:
+        logger.error(f"HTTPException occurred: {e}")
+        response.status_code = e.status_code
+        return ApiResponse.create_response(message=e.detail, status="error", data=None)
+    except Exception as e:
+        logger.error(f"Unexpected error: {e}")
+        response.status_code = 500
+        return ApiResponse.create_response(
+            message="An unexpected error occurred during password reset.", 
+            status="error", 
+            data=None
+        )
