@@ -246,3 +246,10 @@ class SubscriptionTypeSchema(BaseModel):
     updated_at: datetime
 
     model_config = ConfigDict(from_attributes=True)
+
+
+class all_corporate_response(CorporateDataSchema):
+    """
+    Schema to return all corporateobjects and their kyc documents, inheriting from CorporateDataSchema.
+    """
+    kyc_document: Optional[str] = None

@@ -35,10 +35,10 @@ class Corporate(Base):
     def __repr__(self):
         """Provides a detailed string representation of the Corporate object."""
         return (
-            f"<Corporate(id={self.id}, name={self.name}, verification_status={self.verification_status}, "
+            f"<Corporate(id={self.id}, name={self.corporate_name}, verification_status={self.verification_status}, "
             f"industry={self.industry}, created_at={self.created_at})>"
         )
 
     def __str__(self):
         """Provides a simple string representation of the Corporate object."""
-        return f"Corporate: {self.name} ({self.verification_status})"
+        return f"Corporate: {self.corporate_name} ({self.verification_status})"
