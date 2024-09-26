@@ -9,6 +9,8 @@ from sqlalchemy.ext.asyncio import create_async_engine, AsyncSession, async_sess
 from app.config import db as real_db, Base
 from app.main import init_app
 from decouple import config
+from unittest.mock import patch
+
 
 # TEST_DATABASE_URL from env
 TEST_DATABASE_URL = config("TEST_DATABASE_URL")
@@ -99,3 +101,38 @@ def override_get_current_user():
     app.dependency_overrides[get_current_user] = mock_get_current_user
     yield
     app.dependency_overrides.clear()
+
+# Mock JWT token payload to simulate a decoded token
+mock_token_data = {
+    'user_id': 1,
+    'email': 'admin@corporate.com',
+    'user_role': 'Admin',
+}
+
+@pytest.fixture
+def mock_jwt_bearer():
+    """
+    Mocks the JWTBearer class for token extraction and validation, and skips JWT signature verification.
+    """
+    with patch("app.repositories.auth_repository.JWTBearer.__call__", return_value="mocked_token") as mock_call, \
+         patch("app.repositories.auth_repository.JWTRepository.decode_token", return_value=mock_token_data), \
+         patch("jose.jwt.decode", return_value=mock_token_data):  # Skip JWT signature verification
+        yield mock_call
+
+
+#mock_jwt but with a different user role
+mock_token_data_corporate_admin = {
+    'user_id': 12345,
+    'email': 'admin@corporate.com',
+    'user_role': 'CorporateAdmin',
+}
+
+@pytest.fixture
+def mock_jwt_bearer_with_corporate_admin():
+    """
+    Mocks the JWTBearer class for token extraction and validation, and skips JWT signature verification.
+    """
+    with patch("app.repositories.auth_repository.JWTBearer.__call__", return_value="mocked_token") as mock_call, \
+         patch("app.repositories.auth_repository.JWTRepository.decode_token", return_value=mock_token_data_corporate_admin), \
+         patch("jose.jwt.decode", return_value=mock_token_data_corporate_admin):
+        yield mock_call
