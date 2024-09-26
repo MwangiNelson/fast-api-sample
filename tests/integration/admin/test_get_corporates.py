@@ -8,7 +8,7 @@ from app.main import app
 from tests.integration.test_utils import create_admin_locally, insert_mock_admin_user, seed_roles_locally, seed_corporate_and_user
 
 @pytest.mark.asyncio(loop_scope='session')
-async def test_get_corporates_success(override_admin_role_required, mock_jwt_bearer,  mocker, session):
+async def test_get_corporates_success(mock_jwt_bearer,  mocker, session):
     """
     Test getting all corporates with a successful response.
     """
@@ -33,7 +33,7 @@ async def test_get_corporates_success(override_admin_role_required, mock_jwt_bea
             await session_instance.close()
 
 @pytest.mark.asyncio(loop_scope='session')
-async def test_get_corporates_no_corporates(override_admin_role_required, mock_jwt_bearer,  mocker, session):
+async def test_get_corporates_no_corporates(mock_jwt_bearer,  mocker, session):
     """
     Test getting all corporates with no corporates in the database.
     """
@@ -59,7 +59,7 @@ async def test_get_corporates_no_corporates(override_admin_role_required, mock_j
 
 
 @pytest.mark.asyncio(loop_scope='session')
-async def test_get_corporates_no_admin_user(override_admin_role_required, mock_jwt_bearer_with_corporate_admin,  mocker, session):
+async def test_get_corporates_no_admin_user(mock_jwt_bearer_with_corporate_admin,  mocker, session):
     """
     Test getting all corporates with no admin user in the database.
     this should return a 403 error
@@ -108,7 +108,7 @@ async def test_get_corporates_admin_role_required(mocker, session):
 
 #test 500 error
 @pytest.mark.asyncio(loop_scope='session')
-async def test_get_corporates_error(override_admin_role_required, mock_jwt_bearer,  mocker, session):
+async def test_get_corporates_error(mock_jwt_bearer,  mocker, session):
     """
     Test getting all corporates with a server error.
     """

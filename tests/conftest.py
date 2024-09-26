@@ -9,6 +9,8 @@ from sqlalchemy.ext.asyncio import create_async_engine, AsyncSession, async_sess
 from app.config import db as real_db, Base
 from app.main import init_app
 from decouple import config
+from unittest.mock import patch
+
 
 # TEST_DATABASE_URL from env
 TEST_DATABASE_URL = config("TEST_DATABASE_URL")
