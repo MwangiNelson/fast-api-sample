@@ -370,10 +370,10 @@ async def update_password(request: UpdatePasswordSchema) -> dict:
         if not user:
             raise HTTPException(status_code=404, detail="User not found.")
         
-        if not pwd_context.verify(request.old_password, user.password_hash):
+        if not verify_password(request.old_password, user.password_hash):
             raise HTTPException(status_code=401, detail="Invalid old password.")
 
-        password = pwd_context.hash(request.new_password)
+        password = hash_password(request.new_password)
         await UserRepo.update_password(user, password)
         
         return {"message": "Password updated successfully."}
