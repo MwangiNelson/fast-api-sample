@@ -28,8 +28,6 @@ def generate_secure_password(length=12) -> str:
     password = ''.join(secrets.choice(alphabet) for _ in range(length))
     return password
 
-loggger = get_logger(__name__)
-
 async def create_corporate_user(
         background_tasks: BackgroundTasks,
         user_data: CorporateUserCreateSchema, 
