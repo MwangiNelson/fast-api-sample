@@ -80,8 +80,6 @@ async def create_corporate_user(
                 role_id=role.id,
                 corporate_id=corporate.id,
             )
-        # create the user
-        new_user.verified = True
         await UserRepo.create(new_user)
         # Re-fetch the user with the role eagerly loaded
         new_user_with_role = await UserRepo.get_by_id(new_user.id)
@@ -122,7 +120,10 @@ async def set_initial_password_with_reset_code(reset_code: str, new_password: st
     
     if not user:
         raise HTTPException(status_code=404, detail="Invalid or expired reset code")
-
+    if user.verified:
+        raise HTTPException(status_code=400, detail="User has already set their password")
+    
+    user.verified = True
     # Hash the new password
     hashed_password = hash_password(new_password)
 
