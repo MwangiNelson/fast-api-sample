@@ -3,6 +3,7 @@ This module handles all the database operations for the user model
 such as create, read, update, delete, etc.
 """
 
+from datetime import datetime
 from sqlalchemy import select
 from datetime import datetime, timedelta
 from app.config import db, commit_rollback
@@ -10,6 +11,7 @@ from app.models.user import User
 from app.models.role import Role
 from app.models.subscription import Subscription
 from app.models.corporate import Corporate
+from app.utils.auth.hashing import hash_password
 from .base_repository import BaseRepo
 from app.utils.error_handlers import db_error_handler
 from fastapi import HTTPException
@@ -71,16 +73,9 @@ class UserRepo(BaseRepo):
         Returns:
             User | None: The user with the specified ID, or None if not found.
         """
-        try:
-            query = select(User).where(User.id == user_id)
-            return (await db.execute(query)).scalar_one_or_none()
-        except SQLAlchemyError as e:
-            print(f"The following error occurred: {e}")
-            raise HTTPException(status_code=500, detail="An unexpected error occurred.")
-        except Exception as e:
-            print(f"The following error occurred: {e}")
-            raise HTTPException(status_code=500, detail="An unexpected error occurred.")
-
+        query = select(User).options(selectinload(User.role)).where(User.id == user_id)
+        return (await db.execute(query)).scalar_one_or_none()
+        
 
     @classmethod
     @db_error_handler
@@ -115,6 +110,7 @@ class UserRepo(BaseRepo):
         return result.scalar_one_or_none()
     
     @classmethod
+    @db_error_handler
     async def update_password(cls, user: User, password: str) -> User:
         """
         Updates the password of a user.
@@ -127,16 +123,11 @@ class UserRepo(BaseRepo):
         Returns:
             User: The user with the updated password.
         """
-        try:
-            user.password_hash = password
-            user.reset_code = None
-            user.reset_code_expires = None
-            await commit_rollback()
-            return f"Password updated successfully for {user.email}"
-        except SQLAlchemyError as e:
-            raise HTTPException(status_code=500, detail="An unexpected sqlalchemy error occurred.")
-        except Exception as e:
-            raise HTTPException(status_code=500, detail="An unexpected error occurred.")
+        user.password_hash = password
+        user.reset_code = None
+        user.reset_code_expires = None
+        await commit_rollback()
+        return user
 
     @classmethod
     async def verify_user(cls, user: User) -> User:
@@ -208,7 +199,22 @@ class UserRepo(BaseRepo):
                 raise HTTPException(status_code=404, detail="Role not found.")
         except SQLAlchemyError as e:
             raise HTTPException(status_code=500, detail="An unexpected error occurred while fetching permissions.")
+    
+    @classmethod
+    @db_error_handler
+    async def get_by_reset_code(cls, reset_code: str) -> User:
+        """
+        Fetch a user by their reset code.
 
+        Args:
+            reset_code (str): The reset code sent to the user.
+
+        Returns:
+            User: The user corresponding to the reset code, or None if not found.
+        """
+        query = select(User).where(User.reset_code == reset_code, User.reset_code_expires > datetime.utcnow())
+        result = await db.session.execute(query)
+        return result.scalar_one_or_none()
 
     @classmethod
     @db_error_handler
@@ -227,4 +233,3 @@ class UserRepo(BaseRepo):
         user.reset_code_expires = datetime.now() + timedelta(hours=1)
         await commit_rollback()
         return user
-

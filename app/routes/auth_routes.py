@@ -1,8 +1,10 @@
 from typing import Annotated, Optional
 
+from app.controllers.corporate.corporate_user_controller import set_initial_password_with_reset_code
 from fastapi import APIRouter, Depends, HTTPException, status, Response, Body
 
 from app.config import db
+from app.repositories.user_repository import UserRepo
 from ..controllers.auth import user_auth
 from ..controllers.auth.user_auth import register_user, login_user
 from ..helpers import ApiResponse
@@ -13,7 +15,7 @@ from ..helpers.responses.auth_responses import (
 )
 from ..repositories.auth_repository import JWTBearer
 from ..schemas import (
-    RegisterUser,LoginSchema, ResponseSchema, ResetCodeSchema, ResetPasswordSchema,
+    CorporateResetPasswordSchema, RegisterUser,LoginSchema, ResponseSchema, ResetCodeSchema, ResetPasswordSchema,
     EmailVerificationSchema,  UpdatePasswordSchema
 )
 
@@ -263,6 +265,46 @@ async def update_password(user: UpdatePasswordSchema, response: Response):
         logger.error(f"An unexpected error occurred: {e}")
         response.status_code = 500
         return ApiResponse.create_response(message="An unexpected error occurred during password update.", status="error", data=None)
+
+@router.put('/set-initial-password', response_model=ResponseSchema, responses=update_password_responses)
+async def reset_corporate_password(data: CorporateResetPasswordSchema, response: Response):
+    """
+    Set the initial password for corporate users using a reset code.
+
+    This endpoint allows new corporate users to set their initial password by providing a
+    reset code (sent via email) and the new password. Upon success, the reset code is
+    invalidated and the user's can update their account with a new password.
+
+    Args:
+        data (CorporateResetPasswordSchema): Includes the reset code and new password.
+        response (Response): FastAPI response object for managing status codes.
+
+    Returns:
+        ResponseSchema: A response with success or error status.
+
+    Raises:
+        HTTPException: Raised if the reset code is invalid, expired
+    """
+    try:
+        await set_initial_password_with_reset_code(data.reset_code, data.new_password)
+
+        return ApiResponse.create_response(
+            message="Password updated successfully", 
+            status="success", 
+            data=None
+        )
+    except HTTPException as e:
+        logger.error(f"HTTPException occurred: {e}")
+        response.status_code = e.status_code
+        return ApiResponse.create_response(message=e.detail, status="error", data=None)
+    except Exception as e:
+        logger.error(f"Unexpected error: {e}")
+        response.status_code = 500
+        return ApiResponse.create_response(
+            message="An unexpected error occurred during password reset.", 
+            status="error", 
+            data=None
+        )
 
 @router.post('/resend-email',
                 response_model=ResponseSchema,

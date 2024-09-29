@@ -1,5 +1,6 @@
+from app.controllers.corporate.corporate_user_controller import create_corporate_user
 from app.controllers.corporate.payment_method_controller import add_payment_method, delete_existing_payment_method, get_payment_methods, update_existing_payment_method
-from fastapi import APIRouter, Depends, HTTPException, UploadFile, File, Response, Form, status
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, UploadFile, File, Response, Form, status
 
 from app.controllers.corporate.profile_controller import get_corporate_profile
 from app.controllers.corporate.kyc_controller import upload_kyc_document
@@ -11,7 +12,7 @@ from app.helpers.responses.corporate_admin.payment_methods import payment_method
 from app.helpers.responses.corporate_admin.kyc_responses import kyc_upload_responses
 from app.models.kyc_document import DocumentType
 from app.repositories.auth_repository import corporate_admin_permission_required, get_current_user
-from app.schemas import PaymentMethodCreateSchema, ResponseSchema, TokenDataSchema
+from app.schemas import CorporateUserCreateSchema, PaymentMethodCreateSchema, ResponseSchema, TokenDataSchema
 
 logger = get_logger(__name__)
 
@@ -286,3 +287,46 @@ async def delete_payment_method(
             data=None
         )
 
+@router.post(
+    "/corporate-users",
+    response_model=ResponseSchema,
+    status_code=status.HTTP_201_CREATED,
+    summary="Create Corporate User"
+)
+@corporate_admin_permission_required("user_management", "create_own")
+async def add_corporate_user(
+    response: Response,
+    background_tasks: BackgroundTasks,
+    user_data: CorporateUserCreateSchema,
+    current_user: TokenDataSchema = Depends(get_current_user),
+    
+):
+    """
+    Route for creating a new corporate user.
+
+    Args:
+        user_data (CorporateUserCreateSchema): User data for creating the corporate user.
+        current_user (TokenDataSchema): The authenticated corporate admin user.
+
+    Returns:
+        ResponseSchema: A response schema with the status and data of the created user.
+    """
+    try:
+        user = await create_corporate_user(background_tasks, user_data, current_user)
+        return ApiResponse.create_response(
+            message="Corporate user created successfully.",
+            status="success",
+            data=user
+        )
+    except HTTPException as e:
+        logger.error(f"An error occurred while creating the corporate user: {e}")
+        response.status_code = e.status_code
+        return ApiResponse.create_response(message=e.detail, status="error", data=None)
+    except Exception as e:
+        logger.error(f"An unexpected error occurred while creating the corporate user: {e}")
+        response.status_code = status.HTTP_500_INTERNAL_SERVER_ERROR
+        return ApiResponse.create_response(
+            message="An unexpected error occurred while creating the corporate user.",
+            status="error",
+            data=None
+        )

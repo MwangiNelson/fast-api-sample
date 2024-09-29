@@ -79,6 +79,14 @@ async def seed_roles_locally(session):
         corporate_admin_role = Role(role_name="CorporateAdmin", permissions={})
         roles_to_add.append(corporate_admin_role)
 
+    if "CorporateUser" not in existing_role_names:
+        corporate_user_role = Role(role_name="CorporateUser", permissions={})
+        roles_to_add.append(corporate_user_role)
+    
+    if "CorporateAdmin" not in existing_role_names:
+        corporate_admin_role = Role(role_name="CorporateAdmin", permissions={})
+        roles_to_add.append(corporate_admin_role)
+
     # Add roles to session and commit if there are new roles to add
     if roles_to_add:
         session.add_all(roles_to_add)
@@ -89,7 +97,8 @@ async def seed_roles_locally(session):
     final_role_names = {role[0] for role in final_roles.fetchall()}
 
     # Check if the required roles are seeded correctly
-    missing_roles = {"RegularUser", "Admin", "CorporateAdmin"} - final_role_names
+    missing_roles = {"RegularUser", "Admin", "CorporateUser", "CorporateAdmin"} - final_role_names
+
     if missing_roles:
         raise Exception(f"Failed to seed roles: {', '.join(missing_roles)}")
     else:
@@ -257,7 +266,7 @@ async def insert_mock_corporate_and_user(session_instance):
     Inserts a mock corporate and a corporate admin user into the database for testing.
     """
     # Seed roles
-    await seed_roles(session_instance)
+    await seed_roles_locally(session_instance)
 
     # Insert mock corporate entity
     corporate_data = {

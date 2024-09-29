@@ -184,7 +184,8 @@ class EmailVerificationSchema(BaseModel):
 class UserRole(Enum):
     ADMIN = "Admin"
     REGULAR_USER = "RegularUser"
-    CORPORATE_ADMIN = "CorporateAdmin" 
+    CORPORATE_ADMIN = "CorporateAdmin"
+    CORPORATE_USER = "CorporateUser"
 
 
 class RegisterCorporateAdmin(BaseUser):
@@ -233,6 +234,20 @@ class PaymentMethodSchema(BaseModel):
 
     model_config = ConfigDict(from_attributes=True)
 
+class CorporateUserCreateSchema(BaseModel):
+    fname: str
+    lname: str
+    email: str
+
+    model_config = ConfigDict(from_attributes=True)
+
+class CorporateResetPasswordSchema(BaseModel):
+    """
+    Schema to validate resetting the password for corporate users with a reset code.
+    Used for corporate users who have just been added by the corporate admin.
+    """
+    reset_code: str = Field(..., description="The reset code sent via email")
+    new_password: str = Field(..., min_length=8, description="The new password to set")
 
 class SubscriptionTypeSchema(BaseModel):
     id: int
