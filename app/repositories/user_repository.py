@@ -5,6 +5,7 @@ such as create, read, update, delete, etc.
 
 from datetime import datetime
 from sqlalchemy import select
+from datetime import datetime, timedelta
 from app.config import db, commit_rollback
 from app.models.user import User
 from app.models.role import Role
@@ -55,16 +56,10 @@ class UserRepo(BaseRepo):
         Returns:
             User | None: The user with the specified email, or None if not found.
         """
-        try:
-            query = select(User).where(User.email == email)
-            return (await db.execute(query)).scalar_one_or_none()
-        except SQLAlchemyError as e:
-            print(f"The following error occurred: {e}")
-            raise HTTPException(status_code=500, detail="An unexpected error occurred.")
-        except Exception as e:
-            print(f"The following error occurred: {e}")
-            raise HTTPException(status_code=500, detail="An unexpected error occurred.")
-    
+        query = select(User).options(selectinload(User.role)).where(User.email == email)
+        result = await db.execute(query)
+        user = result.scalar_one_or_none()
+        return user
     
     @classmethod
     @db_error_handler
@@ -204,42 +199,6 @@ class UserRepo(BaseRepo):
                 raise HTTPException(status_code=404, detail="Role not found.")
         except SQLAlchemyError as e:
             raise HTTPException(status_code=500, detail="An unexpected error occurred while fetching permissions.")
-        
-    
-    @classmethod
-    @db_error_handler
-    async def create_corporate_user(cls, user: User, corporate_id: int, role_name: str) -> User:
-        """
-        Creates a corporate user and assigns the corporate_id and a specific role.
-
-        Args:
-            user (User): The user object to be created.
-            corporate_id (int): The ID of the corporate to associate the user with.
-            role_name (str): The role to be assigned to the corporate user.
-
-        Returns:
-            User: The created user with the associated corporate and role.
-        """
-        # Fetch role by role_name
-        query = select(Role).where(Role.role_name == role_name)
-        result = await db.execute(query)
-        role = result.scalar_one_or_none()
-
-        if not role:
-            raise HTTPException(status_code=400, detail="Invalid role specified.")
-        
-        # Set corporate_id and role_id
-        user.corporate_id = corporate_id
-        user.role_id = role.id
-
-        # Add the user to the session
-        db.add(user)
-        
-        # Commit and refresh the user object to get the updated fields
-        await commit_rollback()
-        await db.refresh(user, ['id', 'fname', 'lname', 'email', 'role_id', 'corporate_id'])
-
-        return user
     
     @classmethod
     @db_error_handler
@@ -256,3 +215,21 @@ class UserRepo(BaseRepo):
         query = select(User).where(User.reset_code == reset_code, User.reset_code_expires > datetime.utcnow())
         result = await db.session.execute(query)
         return result.scalar_one_or_none()
+
+    @classmethod
+    @db_error_handler
+    async def update_reset_code(cls, user: User, reset_code: str) -> User:
+        """
+        Updates the reset code of a user. also sets reset_code_expires to 1 hour from now.
+
+        Args:
+            user (User): The user whose reset code is to be updated.
+            reset_code (str): The new reset code to be set.
+
+        Returns:
+            User: The user with the updated reset code.
+        """
+        user.reset_code = reset_code
+        user.reset_code_expires = datetime.now() + timedelta(hours=1)
+        await commit_rollback()
+        return user

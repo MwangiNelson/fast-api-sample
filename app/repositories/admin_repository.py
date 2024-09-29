@@ -34,7 +34,6 @@ class AdminRepo(BaseRepo):
             query = select(User)
             result = await db.execute(query)
             users = result.scalars().all()
-            print(f"Users are {users}")
             return users
         except SQLAlchemyError as e:
             print(f"The following error occurred: {e}")
@@ -55,11 +54,30 @@ class AdminRepo(BaseRepo):
             query = select(User).options(selectinload(User.corporate), selectinload(User.subscriptions).selectinload(Subscription.subscription_type), selectinload(User.role))
             result = await db.execute(query)
             users = result.scalars().all()
-            print(f"Users are {users}")
             return users
         except SQLAlchemyError as e:
-            print(f"The following error occurred: {e}")
             raise HTTPException(status_code=500, detail="An unexpected error occurred.")
         except Exception as e:
-            print(f"The following error occurred: {e}")
             raise HTTPException(status_code=500, detail="An unexpected error occurred.")
+    
+
+    @classmethod
+    @db_error_handler
+    async def get_corporates(cls, verification_status)-> list[Corporate]:
+        """
+        Fetches all corporate users from the database.
+
+        Args:
+            verification_status (bool): The verification status of the corporate user.
+
+        Returns:
+            list[corporate]: A list of all corporates in the database and kyc status.
+            kyc document will be None if corporate has no kyc document else it will be the kyc documents name.
+        """
+        query = select(Corporate).options(selectinload(Corporate.kyc_documents))
+        if verification_status:
+            query = query.where(Corporate.verification_status == verification_status)
+        result = await db.execute(query)
+        corporates = result.scalars().all()
+        
+        return corporates

@@ -1,6 +1,10 @@
 from decouple import config
+from contextlib import asynccontextmanager
 from sqlalchemy.ext.asyncio import create_async_engine, AsyncSession, async_sessionmaker
 from sqlalchemy.orm import DeclarativeBase
+import logging
+
+logger = logging.getLogger(__name__)
 
 
 DATABASE_URL = config("DATABASE_URL")
@@ -40,7 +44,7 @@ class DatabaseSession:
             self.engine, expire_on_commit=False, class_=AsyncSession
         )()
         return session
-
+    
 
 db = DatabaseSession()
 

@@ -100,6 +100,8 @@ class BaseUserDataSchema(BaseModel):
     role: Optional[str] = None
     corporate_id: Optional[int] = None
     company_name: Optional[str] = None
+    email_sent: Optional[bool] = None
+
 
     model_config = ConfigDict(from_attributes=True)
 
@@ -246,3 +248,23 @@ class CorporateResetPasswordSchema(BaseModel):
     """
     reset_code: str = Field(..., description="The reset code sent via email")
     new_password: str = Field(..., min_length=8, description="The new password to set")
+
+class SubscriptionTypeSchema(BaseModel):
+    id: int
+    name: str
+    amount: int
+    duration_in_days: int
+    restriction_statement: Dict[str, Any]
+    is_corporate: bool
+    is_active: bool
+    created_at: datetime
+    updated_at: datetime
+
+    model_config = ConfigDict(from_attributes=True)
+
+
+class all_corporate_response(CorporateDataSchema):
+    """
+    Schema to return all corporateobjects and their kyc documents, inheriting from CorporateDataSchema.
+    """
+    kyc_document: Optional[str] = None
