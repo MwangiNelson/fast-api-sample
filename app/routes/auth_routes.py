@@ -1,5 +1,6 @@
 from typing import Annotated, Optional
 
+from app.controllers.corporate.corporate_user_controller import set_initial_password_with_reset_code
 from fastapi import APIRouter, Depends, HTTPException, status, Response, Body
 
 from app.config import db
@@ -265,26 +266,27 @@ async def update_password(user: UpdatePasswordSchema, response: Response):
         response.status_code = 500
         return ApiResponse.create_response(message="An unexpected error occurred during password update.", status="error", data=None)
 
-@router.put('/reset-corporate-password', response_model=ResponseSchema, responses=update_password_responses)
+@router.put('/set-initial-password', response_model=ResponseSchema, responses=update_password_responses)
 async def reset_corporate_password(data: CorporateResetPasswordSchema, response: Response):
     """
-    Endpoint to reset the password for corporate users using a reset code.
+    Set the initial password for corporate users using a reset code.
+
+    This endpoint allows new corporate users to set their initial password by providing a
+    reset code (sent via email) and the new password. Upon success, the reset code is
+    invalidated and the user's can update their account with a new password.
 
     Args:
-        data (CorporateResetPasswordSchema): Contains the reset code and new password.
-        response: FastAPI response object.
+        data (CorporateResetPasswordSchema): Includes the reset code and new password.
+        response (Response): FastAPI response object for managing status codes.
 
     Returns:
-        ResponseSchema: The response schema indicating success or failure.
+        ResponseSchema: A response with success or error status.
+
+    Raises:
+        HTTPException: Raised if the reset code is invalid, expired
     """
     try:
-        # Fetch the user by reset_code
-        user = await UserRepo.get_by_reset_code(data.reset_code)
-        if not user:
-            raise HTTPException(status_code=404, detail="Invalid or expired reset code")
-
-        # Update the password and clear the reset code
-        await UserRepo.update_password(user, data.new_password)
+        await set_initial_password_with_reset_code(data.reset_code, data.new_password)
 
         return ApiResponse.create_response(
             message="Password updated successfully", 

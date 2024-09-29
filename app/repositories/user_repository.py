@@ -128,7 +128,7 @@ class UserRepo(BaseRepo):
         Returns:
             User: The user with the updated password.
         """
-        user.password_hash = hash_password(password)
+        user.password_hash = password
         user.reset_code = None
         user.reset_code_expires = None
         await commit_rollback()

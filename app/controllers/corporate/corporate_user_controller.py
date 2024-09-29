@@ -1,6 +1,7 @@
 import secrets
 import string
 
+from app.utils.auth.hashing import hash_password
 from fastapi import HTTPException, BackgroundTasks
 from sqlalchemy.exc import SQLAlchemyError
 
@@ -104,3 +105,29 @@ async def create_corporate_user(
     except Exception as e:
         logger.error(f"An error occurred while creating the corporate user: {e}")
         raise HTTPException(status_code=500, detail="An error occurred while creating the corporate user.") from e
+
+
+async def set_initial_password_with_reset_code(reset_code: str, new_password: str) -> None:
+    """
+    Allows a new user to set their initial password using a reset code.
+    
+    Args:
+        reset_code (str): The reset code that was sent to the user's email.
+        new_password (str): The new password to be set (will be hashed).
+    
+    Raises:
+        HTTPException: If the reset code is invalid or expired.
+    """
+    user = await UserRepo.get_by_reset_code(reset_code)
+    
+    if not user:
+        raise HTTPException(status_code=404, detail="Invalid or expired reset code")
+
+    # Hash the new password
+    hashed_password = hash_password(new_password)
+
+    # Update the new corp user's password and clear the reset code fields
+    await UserRepo.update_password(user, hashed_password)
+    
+    return None
+
