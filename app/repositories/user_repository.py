@@ -4,6 +4,7 @@ such as create, read, update, delete, etc.
 """
 
 from datetime import datetime
+from typing import Optional
 from sqlalchemy import select
 from datetime import datetime, timedelta
 from app.config import db, commit_rollback
@@ -233,3 +234,24 @@ class UserRepo(BaseRepo):
         user.reset_code_expires = datetime.now() + timedelta(hours=1)
         await commit_rollback()
         return user
+    
+    @classmethod
+    @db_error_handler
+    async def get_corporate_users(cls, corporate_id: int, verified: Optional[bool] = None) -> list[User]:
+        """
+        Fetches users belonging to a corporate, optionally filtered by verification status.
+
+        Args:
+            corporate_id (int): The ID of the corporate to filter users.
+            verified (Optional[bool]): Whether to filter by verified status.
+
+        Returns:
+            list[User]: A list of users matching the criteria.
+        """
+        query = select(User).where(User.corporate_id == corporate_id)
+        
+        if verified is not None:
+            query = query.where(User.verified == verified)
+        
+        result = await db.execute(query)
+        return result.scalars().all()
