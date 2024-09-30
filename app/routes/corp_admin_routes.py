@@ -290,6 +290,7 @@ async def delete_payment_method(
 
 @router.post(
     "/corporate-users",
+    responses={**common_responses},
     response_model=ResponseSchema,
     status_code=status.HTTP_201_CREATED,
     summary="Create Corporate User"
@@ -334,6 +335,7 @@ async def add_corporate_user(
     
 @router.get(
     "/corporate-users",
+    responses={**common_responses},
     response_model=ResponseSchema,
     status_code=status.HTTP_200_OK,
     summary="List Corporate Users"
