@@ -145,7 +145,6 @@ async def list_corporate_users(current_user: TokenDataSchema, verified: Optional
     """
     user = await UserRepo.get_by_id(current_user.user_id)
     corporate_id = user.corporate_id
-    role_name = user.role.role_name
     if not corporate_id:
         raise HTTPException(status_code=400, detail="Corporate ID not found for the current user.")
 
@@ -162,7 +161,7 @@ async def list_corporate_users(current_user: TokenDataSchema, verified: Optional
             created_at=user.created_at,
             updated_at=user.updated_at,
             verified=user.verified,
-            role=role_name,
+            role=user.role.role_name if user.role else None,
             corporate_id=user.corporate_id
         ).dict(exclude_none=True)
         for user in users

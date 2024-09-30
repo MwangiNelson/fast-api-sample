@@ -248,7 +248,7 @@ class UserRepo(BaseRepo):
         Returns:
             list[User]: A list of users matching the criteria.
         """
-        query = select(User).where(User.corporate_id == corporate_id)
+        query = select(User).where(User.corporate_id == corporate_id).options(selectinload(User.role))
         
         if verified is not None:
             query = query.where(User.verified == verified)
