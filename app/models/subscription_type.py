@@ -9,7 +9,7 @@ from sqlalchemy.orm import relationship, Mapped, mapped_column
 
 from ..config import Base, db, commit_rollback
 from ..schemas import SubscriptionTypeEnum
-from ..utils.config.subscription_type_config import get_default_amount, get_default_duration, get_restrictions
+from ..utils.config.subscription_type_config import get_default_amount, get_default_duration, get_restrictions, get_page_limit, get_report_limit, get_upload_frequency, get_description
 
 logger = logging.getLogger(__name__)
 logging.basicConfig(level=logging.INFO)
@@ -24,6 +24,10 @@ class SubscriptionType(Base):
     name: Mapped[str] = mapped_column(String(255), unique=True, index=True)
     amount: Mapped[int] = mapped_column(Integer)
     duration_in_days: Mapped[int] = mapped_column(Integer)  # We can set to a large number for 'unlimited' (e.g., 3650 for 10 years)
+    page_limit: Mapped[Optional[int]] = mapped_column(Integer)  # No limit for Pay-As-You-Go
+    report_limit: Mapped[Optional[int]] = mapped_column(Integer)  # Charge per report
+    description: Mapped[str] = mapped_column(String(500))  # Plan description
+    upload_frequency: Mapped[Optional[str]] = mapped_column(String(50))  # Unlimited for Pay-As-You-Go
     restriction_statement: Mapped[Dict[str, Any]] = mapped_column(JSON)  # Stores restrictions as JSON
     is_corporate: Mapped[bool] = mapped_column(Boolean, default=False)
     is_active: Mapped[bool] = mapped_column(Boolean, default=True)
@@ -53,13 +57,26 @@ class SubscriptionType(Base):
                 is_corporate = True
             else:
                 is_corporate = False
+            
             new_type = cls(
                 name=type_enum.value,
                 amount=get_default_amount(type_enum),
                 duration_in_days=get_default_duration(type_enum),
+                page_limit=get_page_limit(type_enum),
+                report_limit=get_report_limit(type_enum),
+                upload_frequency=get_upload_frequency(type_enum),
+                description=get_description(type_enum),
                 restriction_statement=get_restrictions(type_enum),  # Fetch structured restrictions
                 is_corporate=is_corporate,
             )
+
+            # new_type = cls(
+            #     name=type_enum.value,
+            #     amount=get_default_amount(type_enum),
+            #     duration_in_days=get_default_duration(type_enum),
+            #     restriction_statement=get_restrictions(type_enum),  # Fetch structured restrictions
+            #     is_corporate=is_corporate,
+            # )
             db.add(new_type)
             await commit_rollback()
             return new_type

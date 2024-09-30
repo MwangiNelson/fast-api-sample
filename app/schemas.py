@@ -20,6 +20,7 @@ class SubscriptionTypeEnum(Enum):
     PREMIUM = "premium"
     CORPORATE_BASIC = "corporate_basic"
     CORPORATE_PREMIUM = "corporate_premium"
+    PAY_AS_YOU_GO = "pay_as_you_go"
 
 class ResponseSchema(BaseModel):
     """
@@ -255,6 +256,10 @@ class SubscriptionTypeSchema(BaseModel):
     amount: int
     duration_in_days: int
     restriction_statement: Dict[str, Any]
+    page_limit: Optional[int]
+    report_limit: Optional[int]
+    upload_frequency: Optional[str]
+    description: str
     is_corporate: bool
     is_active: bool
     created_at: datetime
