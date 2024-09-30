@@ -255,7 +255,7 @@ class SubscriptionTypeSchema(BaseModel):
     name: str
     amount: int
     duration_in_days: int
-    restriction_statement: Dict[str, Any]
+    features: list[str]
     page_limit: Optional[int]
     report_limit: Optional[int]
     upload_frequency: Optional[str]
