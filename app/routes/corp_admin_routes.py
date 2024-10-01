@@ -1,9 +1,10 @@
-from app.controllers.corporate.corporate_user_controller import create_corporate_user
-from app.controllers.corporate.payment_method_controller import add_payment_method, delete_existing_payment_method, get_payment_methods, update_existing_payment_method
-from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, UploadFile, File, Response, Form, status
+from typing import Optional
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query, UploadFile, File, Response, Form, status
 
+from app.controllers.corporate.corporate_user_controller import create_corporate_user, list_corporate_users
 from app.controllers.corporate.profile_controller import get_corporate_profile
 from app.controllers.corporate.kyc_controller import upload_kyc_document
+from app.controllers.corporate.payment_method_controller import add_payment_method, delete_existing_payment_method, get_payment_methods, update_existing_payment_method
 from app.helpers import ApiResponse
 from app.helpers.responses.common_responses import common_responses
 from app.helpers.logging_config import get_logger
@@ -289,6 +290,7 @@ async def delete_payment_method(
 
 @router.post(
     "/corporate-users",
+    responses={**common_responses},
     response_model=ResponseSchema,
     status_code=status.HTTP_201_CREATED,
     summary="Create Corporate User"
@@ -327,6 +329,49 @@ async def add_corporate_user(
         response.status_code = status.HTTP_500_INTERNAL_SERVER_ERROR
         return ApiResponse.create_response(
             message="An unexpected error occurred while creating the corporate user.",
+            status="error",
+            data=None
+        )
+    
+@router.get(
+    "/corporate-users",
+    responses={**common_responses},
+    response_model=ResponseSchema,
+    status_code=status.HTTP_200_OK,
+    summary="List Corporate Users"
+)
+@corporate_admin_permission_required("user_management", "read_own")
+async def get_corporate_users(
+    response: Response,
+    verified: Optional[bool] = Query(None, description="Filter by verification status"),
+    current_user: TokenDataSchema = Depends(get_current_user),
+):
+    """
+    Route to list corporate users, optionally filtered by verification status.
+
+    Args:
+        verified (Optional[bool]): Query parameter to filter users by verification status.
+        current_user (TokenDataSchema): The authenticated corporate admin.
+
+    Returns:
+        ResponseSchema: A list of corporate users, filtered by verification status if specified.
+    """
+    try:
+        # Get corporate users with optional verification filter
+        data = await list_corporate_users(current_user, verified)
+        return ApiResponse.create_response(
+            message=data["message"],
+            status="success",
+            data={"corporate_users": data["corporate_users"]}
+        )
+    except HTTPException as e:
+        response.status_code = e.status_code
+        return ApiResponse.create_response(message=e.detail, status="error", data=None)
+    except Exception as e:
+        response.status_code = 500
+        logger.error(f"An unexpected error occurred: {e}")
+        return ApiResponse.create_response(
+            message="An unexpected error occurred while fetching corporate users.",
             status="error",
             data=None
         )

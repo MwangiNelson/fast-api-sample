@@ -1,5 +1,6 @@
 import secrets
 import string
+from typing import Optional
 
 from app.utils.auth.hashing import hash_password
 from fastapi import HTTPException, BackgroundTasks
@@ -10,7 +11,7 @@ from app.helpers.logging_config import get_logger
 from app.models.user import User
 from app.repositories.user_repository import UserRepo
 from app.repositories.corporate_repository import CorporateRepo
-from app.schemas import CorporateUserCreateSchema, TokenDataSchema, UserRole
+from app.schemas import BaseUserDataSchema, CorporateUserCreateSchema, TokenDataSchema, UserRole
 from app.config import db
 from app.utils.auth.user_utils import create_new_user, fetch_role_by_name, validate_email
 
@@ -132,3 +133,42 @@ async def set_initial_password_with_reset_code(reset_code: str, new_password: st
     
     return None
 
+async def list_corporate_users(current_user: TokenDataSchema, verified: Optional[bool] = None) -> dict:
+    """
+    Fetch corporate users for the current corporate admin, optionally filtering by verification status.
+
+    Args:
+        current_user (TokenDataSchema): The authenticated corporate admin.
+        verified (Optional[bool]): Whether to filter users by their verification status.
+
+    Returns:
+        dict: A dictionary with the list of corporate users.
+    """
+    user = await UserRepo.get_by_id(current_user.user_id)
+    corporate_id = user.corporate_id
+    if not corporate_id:
+        raise HTTPException(status_code=400, detail="Corporate ID not found for the current user.")
+
+    # Fetch corporate users using the repository method
+    users = await UserRepo.get_corporate_users(corporate_id, verified)
+    
+    # Serialize users 
+    serialized_users = [
+        BaseUserDataSchema(
+            id=user.id,
+            fname=user.fname,
+            lname=user.lname,
+            email=user.email,
+            created_at=user.created_at,
+            updated_at=user.updated_at,
+            verified=user.verified,
+            role=user.role.role_name if user.role else None,
+            corporate_id=user.corporate_id
+        ).dict(exclude_none=True)
+        for user in users
+    ]
+
+    if not serialized_users:
+        return {"corporate_users": [], "message": "No corporate users found."}
+    
+    return {"corporate_users": serialized_users, "message": "Corporate users fetched successfully."}
