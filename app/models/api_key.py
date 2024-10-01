@@ -11,7 +11,7 @@ class ApiKey(Base):
     key: Mapped[str] = mapped_column(String(255), nullable=False,unique=True)
     user_id: Mapped[int] = mapped_column(ForeignKey('users.id'), unique=True)
     created_at: Mapped[datetime] = mapped_column(TIMESTAMP, server_default=text('CURRENT_TIMESTAMP'))
-    expires_at: Mapped[datetime] = mapped_column(TIMESTAMP)
+    expires_at: Mapped[datetime] = mapped_column(TIMESTAMP, nullable=True)
     updated_at: Mapped[datetime] = mapped_column(TIMESTAMP, server_default=text('CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP'))
 
     # Relationships

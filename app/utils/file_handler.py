@@ -1,7 +1,13 @@
 from fastapi import UploadFile, HTTPException
 from decouple import config
 from azure.storage.blob import BlobServiceClient
+from azure.storage.blob import BlobClient
+from fastapi import HTTPException
 import os
+import aiohttp
+import aiofiles
+
+
 
 from app.helpers.logging_config import get_logger
 
@@ -45,3 +51,44 @@ async def save_file_to_blob(file: UploadFile, company_name: str) -> str:
     except Exception as e:
         logger.error(f"Failed to save file to Azure Blob Storage: {e}")
         raise HTTPException(status_code=500, detail="Failed to save KYC document.")
+
+
+async def download_file_from_url(url: str, download_path: str) -> str:
+    """
+    Downloads a file from Azure Blob Storage using the URL.
+
+    Args:
+        url (str): The URL of the file to download.
+        download_path (str): The local path where the file should be saved.
+
+    Returns:
+        str: The path to the downloaded file.
+
+    Raises:
+        HTTPException: If the download fails.
+    """
+    try:
+        print("*********************************************************")
+        # Extract the filename from the URL
+        filename = url.split('/')[-1]
+        full_path = os.path.join(download_path, filename)
+        
+        # Ensure the download directory exists
+        os.makedirs(download_path, exist_ok=True)
+        print("Download path: ", full_path)
+
+        
+        try:
+            blob_client = BlobClient.from_blob_url(url)
+            with open(full_path, "wb") as file:
+                blob_data = blob_client.download_blob()
+                file.write(blob_data.readall())
+            logger.info(f"File downloaded successfully using BlobClient: {full_path}")
+            return full_path
+        
+        except Exception as azure_error:
+            logger.warning(f"Failed to download using BlobClient, trying HTTP method: {azure_error}")
+
+    except Exception as e:
+        logger.error(f"Failed to download file from URL: {e}")
+        raise HTTPException(status_code=500, detail=f"Failed to download file: {str(e)}")

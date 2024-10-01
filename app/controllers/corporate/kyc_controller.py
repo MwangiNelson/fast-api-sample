@@ -66,3 +66,11 @@ async def upload_kyc_document(file: UploadFile, document_type: DocumentType, cur
     except Exception as e:
         logger.error(f"Unexpected error during KYC upload: {e}")
         raise HTTPException(status_code=500, detail="An error occurred during KYC upload.")
+
+from fastapi.responses import FileResponse
+
+@router.get('/download_kyc_document', status_code=status.HTTP_200_OK)
+async def download_kyc_document(response: Response, file_url: str, token: str = Depends(JWTBearer())):
+    ...
+    file_path = await download_file_from_url(url=file_url, download_path="kyc_documents")
+    return FileResponse(file_path, media_type="application/octet-stream", filename=file_name)
