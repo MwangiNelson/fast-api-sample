@@ -32,6 +32,7 @@ async def seed_subscription_types(db: AsyncSession):
         SubscriptionTypeEnum.PREMIUM,           # Premium subscription with full access
         SubscriptionTypeEnum.CORPORATE_BASIC,   # Corporate Basic subscription
         SubscriptionTypeEnum.CORPORATE_PREMIUM, # Corporate Premium subscription
+        SubscriptionTypeEnum.PAY_AS_YOU_GO,    # Pay-As-You-Go subscription
     ]
 
     # Iterates over each type and ensure it exists in the database

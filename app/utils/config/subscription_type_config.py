@@ -6,7 +6,7 @@ based on the type of subscription. These configurations are used throughout
 the application to manage and enforce subscription-specific rules and behaviors.
 """
 
-from typing import Dict, Any
+from typing import Dict, Any, List
 from ...schemas import SubscriptionTypeEnum
 
 # Default amounts for each subscription type, used to set the pricing.
@@ -16,6 +16,7 @@ DEFAULT_AMOUNTS = {
     SubscriptionTypeEnum.PREMIUM: 20,
     SubscriptionTypeEnum.CORPORATE_BASIC: 50,
     SubscriptionTypeEnum.CORPORATE_PREMIUM: 100,
+    SubscriptionTypeEnum.PAY_AS_YOU_GO: 0,
 }
 
 # Default durations for each subscription type (in days), used to determine the subscription validity period.
@@ -25,33 +26,82 @@ DEFAULT_DURATIONS = {
     SubscriptionTypeEnum.PREMIUM: 365,  # 365 days for premium yearly subscriptions.
     SubscriptionTypeEnum.CORPORATE_BASIC: 30,  # Corporate basic monthly subscription.
     SubscriptionTypeEnum.CORPORATE_PREMIUM: 365,
+    SubscriptionTypeEnum.PAY_AS_YOU_GO: 3650,  # Represents 'unlimited' access for 10 years.
 }
 
-# Restrictions for each subscription type, dictating access levels and usage limits.
-RESTRICTIONS = {
-    SubscriptionTypeEnum.FREE: {
-        "page_limit": 2,                # Limited access to pages.
-        "feature_access": "basic",      # Basic feature set.
-    },
-    SubscriptionTypeEnum.BASIC: {
-        "page_limit": 20,               # Increased access compared to FREE.
-        "feature_access": "standard",   # Standard feature set.
-    },
-    SubscriptionTypeEnum.PREMIUM: {
-        "page_limit": "unlimited",      # No limits on access.
-        "feature_access": "all",        # Full access to all features.
-    },
-    SubscriptionTypeEnum.CORPORATE_BASIC: {
-        "page_limit": 100,
-        "feature_access": "corporate_standard",
-        "user_limit": 50,
-    },
-    SubscriptionTypeEnum.CORPORATE_PREMIUM: {
-        "page_limit": "unlimited",
-        "feature_access": "corporate_all",
-        "user_limit": 200,
-    },
+
+DEFAULT_PAGE_LIMITS = {
+    SubscriptionTypeEnum.FREE: 2,
+    SubscriptionTypeEnum.BASIC: 20,
+    SubscriptionTypeEnum.PREMIUM: None,  # Unlimited access
+    SubscriptionTypeEnum.CORPORATE_BASIC: 100,
+    SubscriptionTypeEnum.CORPORATE_PREMIUM: None,  # Unlimited access
+    SubscriptionTypeEnum.PAY_AS_YOU_GO: None,  # Unlimited access
 }
+
+DEFAULT_REPORT_LIMITS = {
+    SubscriptionTypeEnum.FREE: 5,
+    SubscriptionTypeEnum.BASIC: 10,
+    SubscriptionTypeEnum.PREMIUM: 50,
+    SubscriptionTypeEnum.CORPORATE_BASIC: 100,
+    SubscriptionTypeEnum.CORPORATE_PREMIUM: None,  # Unlimited
+    SubscriptionTypeEnum.PAY_AS_YOU_GO: None,  # Unlimited
+}
+
+DEFAULT_UPLOAD_FREQUENCIES = {
+    SubscriptionTypeEnum.FREE: "monthly",
+    SubscriptionTypeEnum.BASIC: "weekly",
+    SubscriptionTypeEnum.PREMIUM: "daily",
+    SubscriptionTypeEnum.CORPORATE_BASIC: "daily",
+    SubscriptionTypeEnum.CORPORATE_PREMIUM: "unlimited",  # Unlimited uploads
+    SubscriptionTypeEnum.PAY_AS_YOU_GO: "unlimited",  # Unlimited uploads
+}
+
+DEFAULT_DESCRIPTIONS = {
+    SubscriptionTypeEnum.FREE: "Free plan with basic access to limited features.",
+    SubscriptionTypeEnum.BASIC: "Basic plan with more features and higher limits.",
+    SubscriptionTypeEnum.PREMIUM: "Premium plan with full access to all features.",
+    SubscriptionTypeEnum.CORPORATE_BASIC: "Corporate Basic plan with team access and moderate usage.",
+    SubscriptionTypeEnum.CORPORATE_PREMIUM: "Corporate Premium plan with unlimited access for teams.",
+    SubscriptionTypeEnum.PAY_AS_YOU_GO: "Pay-As-You-Go plan with unlimited access and usage deposeit funds to your wallet.",
+}
+
+
+# features for each subscription type e,g Baic, Premium, Corporate
+FEATURES = {
+    SubscriptionTypeEnum.FREE: [
+        "Limited access to basic features",
+        "Monthly report summary",
+        "Limited page analysis",
+    ],
+    SubscriptionTypeEnum.BASIC: [
+        "Analysis of up to 200 pages per month",
+        "Simple spending breakdown by category",
+        "Email report of monthly analysis",
+    ],
+    SubscriptionTypeEnum.PREMIUM: [
+        "Unlimited page analysis",
+        "Advanced spending insights",
+        "Customizable reports and dashboards",
+    ],
+    SubscriptionTypeEnum.CORPORATE_BASIC: [
+        "Team access and collaboration",
+        "Monthly spending reports",
+        "Moderate page analysis",
+    ],
+    SubscriptionTypeEnum.CORPORATE_PREMIUM: [
+        "Unlimited team access and collaboration",
+        "Advanced analytics and insights",
+        "Customizable corporate reports",
+    ],
+    SubscriptionTypeEnum.PAY_AS_YOU_GO: [
+        "Unlimited access to all features",
+        "Pay only for what you use",
+        "No monthly commitment",
+    ],
+}
+
+
 
 def get_default_amount(type_enum: SubscriptionTypeEnum) -> int:
     """
@@ -77,14 +127,27 @@ def get_default_duration(type_enum: SubscriptionTypeEnum) -> int:
     """
     return DEFAULT_DURATIONS.get(type_enum, 3650)
 
-def get_restrictions(type_enum: SubscriptionTypeEnum) -> Dict[str, Any]:
+def get_features(type_enum: SubscriptionTypeEnum) -> List[str]:
     """
-    Get the restrictions based on the subscription type.
+    Get the features associated with a subscription type.
 
     Args:
         type_enum (SubscriptionTypeEnum): The subscription type.
 
     Returns:
-        Dict[str, Any]: A dictionary of restrictions and access rules for the subscription type.
+        Dict[str, Any]: A dictionary of features for the given subscription type.
     """
-    return RESTRICTIONS.get(type_enum, {})
+    return FEATURES.get(type_enum, [])
+
+def get_page_limit(type_enum: SubscriptionTypeEnum) -> int:
+    return DEFAULT_PAGE_LIMITS.get(type_enum)
+
+def get_report_limit(type_enum: SubscriptionTypeEnum) -> int:
+    return DEFAULT_REPORT_LIMITS.get(type_enum)
+
+def get_upload_frequency(type_enum: SubscriptionTypeEnum) -> str:
+    return DEFAULT_UPLOAD_FREQUENCIES.get(type_enum)
+
+def get_description(type_enum: SubscriptionTypeEnum) -> str:
+    return DEFAULT_DESCRIPTIONS.get(type_enum)
+

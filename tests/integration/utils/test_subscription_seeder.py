@@ -65,8 +65,8 @@ async def test_seed_subscription_types(session, mocker):
         result = await session.execute(select(SubscriptionType))
         seeded_types = result.scalars().all()
 
-        # Verify the correct subscription types were seeded
-        assert len(seeded_types) == 5
+        # Verify the correct number of subscription types were seeded
+        assert len(seeded_types) == 6
         seeded_names = [stype.name for stype in seeded_types]
         # Check that each expected subscription type name is present in the results
         assert SubscriptionTypeEnum.FREE.value in seeded_names
@@ -74,3 +74,4 @@ async def test_seed_subscription_types(session, mocker):
         assert SubscriptionTypeEnum.PREMIUM.value in seeded_names
         assert SubscriptionTypeEnum.CORPORATE_BASIC.value in seeded_names
         assert SubscriptionTypeEnum.CORPORATE_PREMIUM.value in seeded_names
+        assert SubscriptionTypeEnum.PAY_AS_YOU_GO.value in seeded_names
