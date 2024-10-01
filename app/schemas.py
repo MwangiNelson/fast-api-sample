@@ -208,6 +208,7 @@ class TokenDataSchema(BaseModel):
     user_id: int
     role_name: str
     permissions: Dict[str, Any]
+    corporate_id: Optional[int] = None
 
 class AllUsersResponseSchema(BaseUserDataSchema):
     """

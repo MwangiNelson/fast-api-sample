@@ -96,6 +96,7 @@ def override_get_current_user():
             email="admin@corporate.com",
             user_id=12345,
             role_name=UserRole.CORPORATE_ADMIN.value,
+            corporate_id=1,
             permissions=valid_user_permissions
         )
     app.dependency_overrides[get_current_user] = mock_get_current_user

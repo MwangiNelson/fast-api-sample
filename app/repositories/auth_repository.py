@@ -186,11 +186,11 @@ async def get_current_user(token: str = Depends(JWTBearer())) -> TokenDataSchema
 
         # Fetches the user's permissions from their role using the role_name in the token
         role_permissions = await UserRepo.get_user_permissions_by_role(token_data['user_role'])
-
         # Return the user data along with the role permissions
         return TokenDataSchema(
             email=token_data['email'],
             user_id=token_data['user_id'],
+            corporate_id=token_data.get('corporate_id'),
             role_name=token_data['user_role'],
             permissions=role_permissions
         )

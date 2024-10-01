@@ -144,8 +144,7 @@ async def list_corporate_users(current_user: TokenDataSchema, verified: Optional
     Returns:
         dict: A dictionary with the list of corporate users.
     """
-    user = await UserRepo.get_by_id(current_user.user_id)
-    corporate_id = user.corporate_id
+    corporate_id = current_user.corporate_id
     if not corporate_id:
         raise HTTPException(status_code=400, detail="Corporate ID not found for the current user.")
 
@@ -172,3 +171,36 @@ async def list_corporate_users(current_user: TokenDataSchema, verified: Optional
         return {"corporate_users": [], "message": "No corporate users found."}
     
     return {"corporate_users": serialized_users, "message": "Corporate users fetched successfully."}
+
+
+async def delete_corporate_user(user_id: int, corporate_id: int) -> None:
+    """
+    Controller to delete a corporate user.
+    
+    Args:
+        user_id (int): The ID of the user to be deleted.
+        corporate_id (int): The corporate ID of the current authenticated admin.
+
+    Raises:
+        HTTPException: If user not found or unauthorized access is attempted.
+
+    Returns:
+        None: User will be deleted.
+    """
+    # Fetch the user by their ID from the User repository
+    user = await UserRepo.get_by_id(user_id)
+    
+    # Check if the user exists
+    if not user:
+        logger.error(f"User {user_id} not found for corporate {corporate_id}.")
+        raise HTTPException(status_code=404, detail="User not found.")
+    # Check if the user belongs to the current corporate
+    if user.corporate_id != corporate_id:
+        logger.error(f"Unauthorized deletion attempt for user {user_id} by corporate {corporate_id}.")
+        raise HTTPException(status_code=403, detail="You do not have permission to delete this user.")
+    
+    # Proceed to delete the user
+    await UserRepo.delete(user_id)
+
+    # Log the successful deletion
+    logger.info(f"User {user_id} deleted successfully under corporate {corporate_id}.")
