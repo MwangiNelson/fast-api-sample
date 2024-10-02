@@ -161,6 +161,7 @@ async def download_kyc_document(response: Response, file_url: str, token: str = 
     except Exception as e:
         logger.error(f"An error occurred: {e}")
         raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"An error occurred while fetching the KYC document: {str(e)}"
+            status_code=e.status_code if hasattr(e, 'status_code') else 500,
+            detail= e.detail if hasattr(e, 'detail') else "Failed to download KYC document."
         )
+    
