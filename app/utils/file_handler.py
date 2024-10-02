@@ -1,8 +1,7 @@
 from fastapi import UploadFile, HTTPException
 from decouple import config
 from azure.storage.blob import BlobServiceClient
-from fastapi import HTTPException
-
+import os
 
 from app.helpers.logging_config import get_logger
 
@@ -11,7 +10,6 @@ logger = get_logger(__name__)
 # Example Azure Blob connection string
 AZURE_CONNECTION_STRING = config("AZURE_CONNECTION_STRING")
 CONTAINER_NAME = "amua-kyc-documents"
-
 
 async def save_file_to_blob(file: UploadFile, company_name: str) -> str:
     """
