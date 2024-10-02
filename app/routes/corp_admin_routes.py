@@ -1,7 +1,7 @@
 from typing import Optional
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query, UploadFile, File, Response, Form, status
 
-from app.controllers.corporate.corporate_user_controller import create_corporate_user, list_corporate_users
+from app.controllers.corporate.corporate_user_controller import create_corporate_user, delete_corporate_user, list_corporate_users
 from app.controllers.corporate.profile_controller import get_corporate_profile
 from app.controllers.corporate.kyc_controller import upload_kyc_document
 from app.controllers.corporate.payment_method_controller import add_payment_method, delete_existing_payment_method, get_payment_methods, update_existing_payment_method
@@ -11,6 +11,7 @@ from app.helpers.logging_config import get_logger
 from app.helpers.responses.corporate_admin.corporate_profile import profile_response
 from app.helpers.responses.corporate_admin.payment_methods import payment_methods_response, payment_method_creation_response, payment_method_update_response, payment_method_not_found_response, payment_method_deletion_response
 from app.helpers.responses.corporate_admin.kyc_responses import kyc_upload_responses
+from app.helpers.responses.corporate_admin.delete_user import not_found_response
 from app.models.kyc_document import DocumentType
 from app.repositories.auth_repository import corporate_admin_permission_required, get_current_user
 from app.schemas import CorporateUserCreateSchema, PaymentMethodCreateSchema, ResponseSchema, TokenDataSchema
@@ -372,6 +373,47 @@ async def get_corporate_users(
         logger.error(f"An unexpected error occurred: {e}")
         return ApiResponse.create_response(
             message="An unexpected error occurred while fetching corporate users.",
+            status="error",
+            data=None
+        )
+
+@router.delete(
+    "/corporate-users/{user_id}",
+    responses={**common_responses, **not_found_response},
+    response_model=ResponseSchema,
+    status_code=status.HTTP_200_OK,
+    summary="Delete Corporate User"
+)
+async def delete_user_route(
+    response: Response,
+    user_id: int,
+    current_user: TokenDataSchema = Depends(get_current_user)
+):
+    """
+    Route for deleting a corporate user.
+    
+    Args:
+        user_id (int): The ID of the user to be deleted.
+        current_user (TokenDataSchema): The authenticated corporate admin user.
+
+    Returns:
+        ResponseSchema: A response schema indicating success or failure.
+    """
+    try:
+        await delete_corporate_user(user_id=user_id, corporate_id=current_user.corporate_id)
+        return ApiResponse.create_response(
+            message="User has been deleted successfully.",
+            status="success",
+            data=None
+        )
+    except HTTPException as e:
+        response.status_code = e.status_code
+        return ApiResponse.create_response(message=e.detail, status="error", data=None)
+    except Exception as e:
+        logger.error(f"An unexpected error occurred while deleting the user: {e}")
+        response.status_code = status.HTTP_500_INTERNAL_SERVER_ERROR
+        return ApiResponse.create_response(
+            message="An unexpected error occurred while deleting the user.",
             status="error",
             data=None
         )
