@@ -1,5 +1,6 @@
 # tests/conftest.py
 
+from sqlalchemy import text
 from app.main import app
 from app.repositories.auth_repository import get_current_user
 from app.schemas import TokenDataSchema, UserRole
@@ -10,6 +11,8 @@ from app.config import db as real_db, Base
 from app.main import init_app
 from decouple import config
 from unittest.mock import patch
+
+from app.utils.auth.hashing import hash_password
 
 
 # TEST_DATABASE_URL from env
@@ -72,9 +75,94 @@ def new_user_data():
     return {
         "fname": "John",
         "lname": "Doe",
-        "email": "mtsumijr@gmail.com",
+        "email": "mtsumijr1@gmail.com",
         "password": "securepassword123"
     }
+
+@pytest.fixture
+def create_user(new_user_data):
+    """Fixture to create a user of a specific role using a provided session."""
+    async def _create_user(session, role_name: str, email: str = None, password: str = "password123", corporate: bool = False, corporate_id: int = None, verified: bool = True):
+        hashed_password = hash_password(password)
+
+        # Ensure the required role exists
+        role_query = text("SELECT id FROM roles WHERE role_name = :role_name")
+        result = await session.execute(role_query, {"role_name": role_name})
+        role = result.scalar()
+        
+        if not role:
+            raise ValueError(f"Role '{role_name}' must exist in the roles table before creating the user.")
+
+        # Copy the base user data to avoid modifying the fixture data
+        user_data = new_user_data.copy()
+        user_data.update({
+            "email": email if email else new_user_data["email"],
+            "password_hash": hashed_password,
+            "role_id": role,
+            "verified": verified
+        })
+
+        if corporate:
+            if corporate_id is None:
+                raise ValueError("Corporate entity must exist in the corporates table before creating a corporate user.")
+            user_data["corporate_id"] = corporate_id
+
+        # Insert the user into the database
+        # Remove corporate_id from the data if it is not needed (e.g., for non-corporate users)
+        insert_query = """
+            INSERT INTO users (fname, lname, email, password_hash, role_id, verified{corporate_field})
+            VALUES (:fname, :lname, :email, :password_hash, :role_id, :verified{corporate_value})
+        """
+
+        if corporate:
+            # Include corporate_id only for corporate users
+            corporate_field = ", corporate_id"
+            corporate_value = ", :corporate_id"
+        else:
+            corporate_field = ""
+            corporate_value = ""
+
+        final_query = text(insert_query.format(corporate_field=corporate_field, corporate_value=corporate_value))
+
+        # Prepare the parameters for the query; include corporate_id only if applicable
+        user_data_to_insert = user_data.copy()
+        if not corporate:
+            user_data_to_insert.pop("corporate_id", None)
+
+        await session.execute(final_query, user_data_to_insert)
+        await session.commit()
+
+        return user_data
+
+    return _create_user
+
+
+
+
+@pytest.fixture
+def create_corporate():
+    async def _setup_corporate(session):
+        """Fixture to seed a corporate entity and return its ID."""
+        corporate_data = {
+            "corporate_name": "Test Corporate",
+            "corporate_address": "123 Corporate Lane",
+            "verification_status": "approved"
+        }
+        insert_query = text("""
+            INSERT INTO corporates (corporate_name, corporate_address, verification_status)
+            VALUES (:corporate_name, :corporate_address, :verification_status)
+        """)
+        await session.execute(insert_query, corporate_data)
+        await session.commit()
+        
+        # Fetch the ID of the newly created corporate
+        select_query = text("SELECT id FROM corporates WHERE corporate_name = :corporate_name")
+        result = await session.execute(select_query, {"corporate_name": corporate_data["corporate_name"]})
+        corporate_id = result.scalar()
+
+        return corporate_id
+    return _setup_corporate
+
 
 
 # Mock valid permissions for the corporate admin

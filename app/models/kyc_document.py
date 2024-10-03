@@ -10,24 +10,26 @@ class DocumentStatus(PyEnum):
     REJECTED = "rejected"
 
 class DocumentType(PyEnum):
-    IDENTITY_DOCUMENT = "Identity Document"
-    ADDRESS_PROOF = "Address Proof"
-    COMPANY_REGISTRATION = "Company Registration"
-    TAX_DOCUMENT = "Tax Document"
-    BANK_STATEMENT = "Bank Statement"
-    AUDIT_REPORT = "Audit Report"
-    INSURANCE_POLICY = "Insurance Policy"
-    BUSINESS_LICENSE = "Business License"
+    # Individual Documents
+    IDENTITY_DOCUMENT = "Identity Document"  # ID or Passport
+    INDIVIDUAL_PIN = "Individual PIN"        # Tax identification
+    ADDRESS_PROOF = "Address Proof"          # Billing
+    
+    # Corporate Documents
+    CERTIFICATE_OF_INCORPORATION = "Certificate of Incorporation"
+    COMPANY_PIN = "Company PIN"              # Corporate tax identification
+    COMPANY_ADDRESS = "Company Address"      # Address document
+
 
 class KycDocument(Base):
     __tablename__ = 'kyc_documents'
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
-    corporate_id: Mapped[int] = mapped_column(ForeignKey('corporates.id'), index=True)
+    corporate_id: Mapped[int] = mapped_column(ForeignKey('corporates.id'), index=True, nullable=True)
+    uploaded_by_user_id: Mapped[int] = mapped_column(ForeignKey('users.id'), nullable=False)  # Tracks who uploaded the document
     document_type: Mapped[DocumentType] = mapped_column(Enum(DocumentType), nullable=False)
     file_path: Mapped[str] = mapped_column(String(255))
     status: Mapped[DocumentStatus] = mapped_column(Enum(DocumentStatus), default=DocumentStatus.PENDING)
-    uploaded_by_user_id: Mapped[int] = mapped_column(ForeignKey('users.id'), nullable=True)  # Tracks who uploaded the document
     created_at: Mapped[datetime] = mapped_column(TIMESTAMP, server_default=text('CURRENT_TIMESTAMP'))
 
     # Relationships
