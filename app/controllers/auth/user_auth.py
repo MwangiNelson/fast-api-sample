@@ -6,7 +6,13 @@ from decouple import config
 from fastapi import HTTPException
 from pydantic import BaseModel
 from sqlalchemy.exc import SQLAlchemyError
+from sqlalchemy.ext.asyncio import AsyncSession
 from typing import Dict
+
+from app.models.kyc_document import DocumentType
+from app.models.role import Role
+from app.models.user import User
+from app.repositories.kyc_repository import KycRepo
 
 from ...config import db, commit_rollback
 from ...helpers.logging_config import get_logger
@@ -135,52 +141,48 @@ async def register_user(
 
 async def login_user(request: LoginSchema) -> LoginResponseSchema:
     """
-    Authenticates a user based on the provided credentials.
+    Authenticates a user, generates token, retrieves KYC information, and subscriptions.
 
     Args:
         request (LoginSchema): The login request containing the user's email and password.
 
     Returns:
         LoginResponseSchema: Contains the user's authentication token, role, corporate ID, 
-        and active subscriptions if the login is successful.
+        and active subscriptions if the login is successful, along with KYC details.
     """
     try:
-        user = await UserRepo.get_by_email(request.email)
-        if not user:
-            raise HTTPException(status_code=404, detail="User not found.")
+        # Authenticate the user
+        user = await authenticate_user(request)
 
-        if not user.verified:
-            raise HTTPException(status_code=401, detail="User account not verified.")
-
-        if not verify_password(request.password, user.password_hash):
-            raise HTTPException(status_code=401, detail="Invalid email or password.")
-
+        # Generate user token
         user_role = await UserRepo.get_role_by_id(user.role_id)
-        token = JWTRepository(data={'email': user.email, 'user_id': user.id, 'corporate_id': user.corporate_id, 'user_role': user_role.role_name}).generate_token()
-        
-        # Fetch the user's subscriptions using the UserRepo method
-        all_subscriptions = await UserRepo.get_subscriptions(user.id)
+        token = generate_token(user, user_role)
+        if user_role.role_name == UserRole.ADMIN.value:
+            subscription_details = []
+            return LoginResponseSchema(
+                token=token,
+                user_role=user_role.role_name,
+                corporate_id=user.corporate_id if user.corporate_id else None,
+                subscriptions=subscription_details,
+                kyc_uploaded=None,
+                missing_documents=None
+            )
+        # Get user's KYC status
+        kyc_status = await get_kyc_status(user, db)
 
-        # Filter to get active subscriptions only
-        active_subscriptions = [
-            {
-                "type": sub.subscription_type.name,
-                "start_date": sub.start_date.isoformat(),
-                "end_date": sub.end_date.isoformat() if sub.end_date else None,
-                "status": sub.status.value
-            }
-            for sub in all_subscriptions if sub.status == SubscriptionStatus.ACTIVE
-        ]
+        # Fetch active subscriptions
+        subscription_details = await fetch_active_subscriptions(user.id)
 
-        # TODO: Define the most relevant subscription and adjust the logic accordingly.
-        subscription_details = active_subscriptions if active_subscriptions else []
-
+        # Prepare response
         return LoginResponseSchema(
             token=token,
             user_role=user_role.role_name,
-            corporate_id=user.corporate_id,
-            subscriptions=subscription_details
+            corporate_id=user.corporate_id if user.corporate_id else None,
+            subscriptions=subscription_details,
+            kyc_uploaded=kyc_status["kyc_uploaded"] if kyc_status["kyc_uploaded"] is not None else None,
+            missing_documents=kyc_status["missing_documents"] if kyc_status["missing_documents"] else None
         )
+
     except HTTPException as e:
         logger.error(f"HTTP error occurred during login: {e.detail}")
         raise HTTPException(status_code=e.status_code, detail=e.detail)
@@ -336,25 +338,6 @@ async def verify_email(request: EmailVerificationSchema) -> Dict[str, str]:
         logger.error(f"Unexpected error: {e}")
         raise HTTPException(status_code=500, detail="An unexpected error occurred.")
 
-
-
-def _validate_reset_code(stored_code: str, provided_code: str) -> None:
-    """Validate that the provided reset code matches the stored reset code."""
-    if stored_code != provided_code:
-        raise HTTPException(status_code=400, detail="Invalid verification code.")
-
-
-def _check_code_expiration(reset_code_expires: datetime) -> None:
-    """Check if the reset code has expired based on the current time."""
-    current_time = datetime.now(timezone.utc)
-    expiration_time = reset_code_expires.replace(tzinfo=timezone.utc)
-
-    logger.info(f"Current time: {current_time}, Expiration time: {expiration_time}")
-
-    if expiration_time < current_time:
-        raise HTTPException(status_code=400, detail="Verification code has expired. Please request a new one.")
-        return
-
 async def update_password(request: UpdatePasswordSchema) -> dict:
     """
     Update the user's password with the old password. This route is authenticated.
@@ -425,3 +408,124 @@ async def resend_email_verification(Email: str) -> dict:
     except Exception as e:
         logger.error(f"An unexpected error occurred: {e}")
         raise HTTPException(status_code=500, detail=f"An unexpected error occurred: {e}")
+
+def _validate_reset_code(stored_code: str, provided_code: str) -> None:
+    """Validate that the provided reset code matches the stored reset code."""
+    if stored_code != provided_code:
+        raise HTTPException(status_code=400, detail="Invalid verification code.")
+
+
+def _check_code_expiration(reset_code_expires: datetime) -> None:
+    """Check if the reset code has expired based on the current time."""
+    current_time = datetime.now(timezone.utc)
+    expiration_time = reset_code_expires.replace(tzinfo=timezone.utc)
+
+    logger.info(f"Current time: {current_time}, Expiration time: {expiration_time}")
+
+    if expiration_time < current_time:
+        raise HTTPException(status_code=400, detail="Verification code has expired. Please request a new one.")
+        return
+
+async def authenticate_user(request: LoginSchema) -> User:
+    """
+    Authenticates a user by verifying email and password.
+
+    Args:
+        request (LoginSchema): The login request containing the user's email and password.
+
+    Returns:
+        User: The authenticated user.
+
+    Raises:
+        HTTPException: If authentication fails.
+    """
+    user = await UserRepo.get_by_email(request.email)
+    if not user:
+        raise HTTPException(status_code=404, detail="User not found.")
+
+    if not user.verified:
+        raise HTTPException(status_code=401, detail="User account not verified.")
+
+    if not verify_password(request.password, user.password_hash):
+        raise HTTPException(status_code=401, detail="Invalid email or password.")
+
+    return user
+
+def generate_token(user: User, user_role: Role) -> str:
+    """
+    Generates a JWT token for the authenticated user.
+
+    Args:
+        user (User): The authenticated user.
+        user_role (Role): The role of the user.
+
+    Returns:
+        str: The generated JWT token.
+    """
+    return JWTRepository(data={
+        'email': user.email, 
+        'user_id': user.id, 
+        'user_role': user_role.role_name
+    }).generate_token()
+
+async def fetch_active_subscriptions(user_id: int) -> list:
+    """
+    Fetches active subscriptions for the given user.
+
+    Args:
+        user_id (int): The ID of the user.
+
+    Returns:
+        list: A list of active subscriptions.
+    """
+    all_subscriptions = await UserRepo.get_subscriptions(user_id)
+    active_subscriptions = [
+        {
+            "type": sub.subscription_type.name,
+            "start_date": sub.start_date.isoformat(),
+            "end_date": sub.end_date.isoformat() if sub.end_date else None,
+            "status": sub.status.value
+        }
+        for sub in all_subscriptions if sub.status == SubscriptionStatus.ACTIVE
+    ]
+    return active_subscriptions if active_subscriptions else []
+
+async def get_kyc_status(user: User, db: AsyncSession) -> dict:
+    """
+    Determines the KYC status for the user, including missing documents.
+
+    Args:
+        user (User): The user object for which KYC status is being determined.
+        session (AsyncSession): The database session for executing the queries.
+
+    Returns:
+        dict: Dictionary containing `kyc_uploaded` status and list of `missing_documents`.
+    """
+    missing_documents = []
+    kyc_uploaded = True  # Assume all documents are uploaded until checked otherwise
+
+    if user.corporate_id:
+        # Corporate KYC requirements
+        required_documents = [
+            DocumentType.CERTIFICATE_OF_INCORPORATION,
+            DocumentType.COMPANY_PIN,
+            DocumentType.COMPANY_ADDRESS
+        ]
+        uploaded_docs = await KycRepo.get_documents_by_corporate_id(user.corporate_id, db)
+    else:
+        # Individual KYC requirements
+        required_documents = [
+            DocumentType.IDENTITY_DOCUMENT,
+            DocumentType.INDIVIDUAL_PIN,
+            DocumentType.ADDRESS_PROOF
+        ]
+        uploaded_docs = await KycRepo.get_documents_by_user_id(user.id, db)
+
+    uploaded_types = {doc.document_type for doc in uploaded_docs}
+    missing_documents = [doc_type.value for doc_type in required_documents if doc_type not in uploaded_types]
+    kyc_uploaded = len(missing_documents) == 0
+
+    return {
+        "kyc_uploaded": kyc_uploaded,
+        "missing_documents": missing_documents
+    }

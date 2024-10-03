@@ -149,7 +149,11 @@ class LoginResponseSchema(BaseModel):
     token: str
     user_role: str
     corporate_id: Optional[int] = None
-    subscriptions: List[Dict[str, Any]]
+    subscriptions: List[Dict[str, Any]] = []
+    kyc_uploaded: Optional[bool] = None
+    missing_documents: Optional[List[str]] = None
+
+    model_config = ConfigDict(from_attributes=True, exclude_none=True)
 
 
 class LoginSchema(BaseModel):
