@@ -11,12 +11,7 @@ from ..helpers import ApiResponse
 from app.models.corporate import VerificationStatus
 from app.utils.downloadfiles import download_kyc_document_service
 from urllib.parse import unquote
-
 from decouple import config
-
-
-
-
 import mimetypes
 
 AZURE_CONNECTION_STRING = config("AZURE_CONNECTION_STRING")
