@@ -9,6 +9,7 @@ from ..controllers.admin.admin_controller import all_users, all_corporates
 from ..helpers.logging_config import get_logger
 from ..helpers import ApiResponse
 from app.models.corporate import VerificationStatus
+from app.utils.downloadfiles import download_kyc_document_service
 from urllib.parse import unquote
 from azure.storage.blob import BlobServiceClient
 from azure.core.exceptions import ResourceNotFoundError
@@ -118,50 +119,21 @@ async def download_kyc_document(response: Response, file_url: str, token: str = 
     Returns:
         Response: The file to download.
     """
-    logger.info(f"Received request to download KYC document from URL: {file_url}")
-    file_url = unquote(file_url)
-    
     try:
-        # Initialize BlobServiceClient
-        blob_service_client = BlobServiceClient.from_connection_string(AZURE_CONNECTION_STRING)
+        # Call the service function to get the file data
+        file_info = await download_kyc_document_service(file_url)
 
-        # Create the blob path with company folder
-        blob_path = '/'.join(file_url.split('/')[4:])  # Skip the first 4 parts of the URL
+        # Create a response with the blob data and content type
+        response = Response(content=file_info["data"], media_type=file_info["mime_type"])
 
-        # Get the blob client for the specific path
-        blob_client = blob_service_client.get_blob_client(container=CONTAINER_NAME, blob=blob_path)
-        
-        # Try to download the blob data
-        
-        
-        try:
-            # Download the blob data
-            data = blob_client.download_blob().readall()
-            
-            # Get the filename from the blob path
-            filename = blob_path.split('/')[-1]
-            
-            # Guess the MIME type of the file based on its extension
-            mime_type, _ = mimetypes.guess_type(filename)
-            if mime_type is None:
-                # Use a generic MIME type if the exact one can't be guessed
-                mime_type = "application/octet-stream"
-                
-            # Create a response with the blob data and content type
-            response = Response(content=data, media_type=mime_type)
-            
-            # Add Content-Disposition header to make the browser start a download
-            response.headers["Content-Disposition"] = f"attachment; filename={filename}"
-            
-            return response
-            
-        except ResourceNotFoundError:
-            raise HTTPException(status_code=404, detail="File not found")
-        
+        # Add Content-Disposition header to make the browser start a download
+        response.headers["Content-Disposition"] = f"attachment; filename={file_info['filename']}"
+
+        return response
+
+    except HTTPException as http_exc:
+        raise http_exc
     except Exception as e:
-        logger.error(f"An error occurred: {e}")
-        raise HTTPException(
-            status_code=e.status_code if hasattr(e, 'status_code') else 500,
-            detail= e.detail if hasattr(e, 'detail') else "Failed to download KYC document."
-        )
-    
+        # Log and handle any unexpected errors
+        logger.error(f"An unexpected error occurred: {e}")
+        raise HTTPException(status_code=500, detail="An unexpected error occurred.")
