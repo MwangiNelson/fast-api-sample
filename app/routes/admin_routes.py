@@ -11,8 +11,7 @@ from ..helpers import ApiResponse
 from app.models.corporate import VerificationStatus
 from app.utils.downloadfiles import download_kyc_document_service
 from urllib.parse import unquote
-from azure.storage.blob import BlobServiceClient
-from azure.core.exceptions import ResourceNotFoundError
+
 from decouple import config
 
 
