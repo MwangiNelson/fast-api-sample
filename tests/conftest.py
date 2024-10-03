@@ -82,7 +82,7 @@ def new_user_data():
 @pytest.fixture
 def create_user(new_user_data):
     """Fixture to create a user of a specific role using a provided session."""
-    async def _create_user(session, role_name: str, email: str = None, password: str = "password123", corporate: bool = False, corporate_id: int = None):
+    async def _create_user(session, role_name: str, email: str = None, password: str = "password123", corporate: bool = False, corporate_id: int = None, verified: bool = True):
         hashed_password = hash_password(password)
 
         # Ensure the required role exists
@@ -99,7 +99,7 @@ def create_user(new_user_data):
             "email": email if email else new_user_data["email"],
             "password_hash": hashed_password,
             "role_id": role,
-            "verified": True
+            "verified": verified
         })
 
         if corporate:
@@ -129,13 +129,13 @@ def create_user(new_user_data):
         if not corporate:
             user_data_to_insert.pop("corporate_id", None)
 
-
         await session.execute(final_query, user_data_to_insert)
         await session.commit()
 
         return user_data
 
     return _create_user
+
 
 
 

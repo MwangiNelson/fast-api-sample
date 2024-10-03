@@ -108,195 +108,158 @@ async def test_login_successful(session, create_user, create_corporate, mocker, 
             # Ensure session is closed properly
             await session_instance.close()
 
+@pytest.mark.asyncio(loop_scope='session')
+@pytest.mark.parametrize("role_name, corporate, expected_role_name", [
+    ("CorporateAdmin", True, "CorporateAdmin"),
+    ("Admin", False, "Admin"),
+    ("CorporateUser", True, "CorporateUser"),
+    ("RegularUser", False, "RegularUser"),
+])
+async def test_login_unverified_user(session, create_user, create_corporate, mocker, role_name, corporate, expected_role_name):
+    # Use the provided session directly
+    async for session_instance in session:
+        mocker.patch('app.utils.seeders.role_seeder.db.session', session_instance)
+        await seed_roles(session_instance)
+
+        # Use a unique email for each test to prevent unique constraint issues
+        email = f"unverified_{role_name.lower()}_" + str(uuid.uuid4()) + "@example.com"
+
+        try:
+            corporate_id = None
+            if corporate:
+                corporate_id = await create_corporate(session_instance)
+
+            # Create an unverified user using the fixture function
+            new_user = await create_user(session_instance, role_name=role_name, email=email, corporate=corporate, corporate_id=corporate_id, verified=False)
+
+            # Perform login request for unverified user
+            login_data = {
+                "email": new_user["email"],
+                "password": "password123"
+            }
+
+            # Mock the session instance correctly to avoid conflicts in the user repository
+            mocker.patch('app.repositories.user_repository.db.session', session_instance)
+
+            async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as ac:
+                response = await ac.post("/auth/login", json=login_data)
+
+            # Assertions
+            assert response.status_code == 401, f"Expected 401, got {response.status_code}"
+            response_json = response.json()
+            assert response_json["message"] == "User account not verified.", f"Expected 'User account not verified.', got {response_json['message']}"
+
+        finally:
+            # Ensure session is closed properly
+            await session_instance.close()
+
+@pytest.mark.asyncio(loop_scope='session')
+@pytest.mark.parametrize("role_name, corporate, expected_role_name", [
+    ("CorporateAdmin", True, "CorporateAdmin"),
+    ("Admin", False, "Admin"),
+    ("CorporateUser", True, "CorporateUser"),
+    ("RegularUser", False, "RegularUser"),
+])
+async def test_login_invalid_password(session, create_user, create_corporate, mocker, role_name, corporate, expected_role_name):
+    # Use the provided session directly
+    async for session_instance in session:
+        mocker.patch('app.utils.seeders.role_seeder.db.session', session_instance)
+        await seed_roles(session_instance)
+
+        # Use a unique email for each test to prevent unique constraint issues
+        email = f"invalid_password_{role_name.lower()}_" + str(uuid.uuid4()) + "@example.com"
+
+        try:
+            corporate_id = None
+            if corporate:
+                corporate_id = await create_corporate(session_instance)
+
+            # Create a verified user using the fixture function with a known valid password
+            new_user = await create_user(session_instance, role_name=role_name, email=email, corporate=corporate, corporate_id=corporate_id, verified=True)
+
+            # Attempt to login with an incorrect password
+            login_data = {
+                "email": new_user["email"],
+                "password": "incorrectpassword"  # This passwrdis deliberately incorrect
+            }
+
+            # Mock the session instance correctly to avoid conflicts in the user repository
+            mocker.patch('app.repositories.user_repository.db.session', session_instance)
+
+            async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as ac:
+                response = await ac.post("/auth/login", json=login_data)
+
+            # Assertions
+            assert response.status_code == 401, f"Expected 401, got {response.status_code}"
+            response_json = response.json()
+            assert response_json["message"] == "Invalid email or password.", f"Expected 'Invalid email or password.', got {response_json['message']}"
+
+        finally:
+            # Ensure session is closed properly
+            await session_instance.close()
 
 
+@pytest.mark.asyncio(loop_scope='session')
+@pytest.mark.parametrize("role_name, corporate", [
+    ("CorporateAdmin", True),
+    ("Admin", False),
+    ("CorporateUser", True),
+    ("RegularUser", False),
+])
+async def test_login_user_not_found(session, mocker, role_name, corporate):
+    # Use the provided session directly
+    async for session_instance in session:
+        mocker.patch('app.utils.seeders.role_seeder.db.session', session_instance)
+        await seed_roles(session_instance)
 
-# @pytest.mark.asyncio(loop_scope='session')
-# async def test_login_successful(session, mocker):
-#     # Setup: Seed roles and create a verified test user
-#     async for session_instance in session:
-#         await seed_roles_locally(session_instance)
-#         await create_admin_locally(session_instance)
-#         await seed_subscription_types(session_instance)
+        # Mock the session instance correctly to avoid conflicts in the user repository
+        mocker.patch('app.repositories.user_repository.db.session', session_instance)
 
-#         # Hash the password using the application's pwd_context
-#         hashed_password = hash_password("password123")
+        # Test case: Attempt login with a non-existent user
+        email = f"nonexistent_{role_name.lower()}_" + str(uuid.uuid4()) + "@example.com"
+        login_data = {
+            "email": email,
+            "password": "password123"
+        }
 
-#         # Add a test user to the database with known credentials
-#         new_user = {
-#             "fname": "Test",
-#             "lname": "User",
-#             "email": "testuser@example.com",
-#             "password_hash": hashed_password,  # Uses hashed password from pwd_context
-#             "role_id": 1,
-#             "verified": True
-#         }
-#         insert_query = text("""
-#             INSERT INTO users (fname, lname, email, password_hash, role_id, verified)
-#             VALUES (:fname, :lname, :email, :password_hash, :role_id, :verified)
-#         """)
-#         await session_instance.execute(insert_query, new_user)
-#         await session_instance.commit()
+        async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as ac:
+            response = await ac.post("/auth/login", json=login_data)
 
-#         # Insert a default active subscription for the user
-#         insert_subscription_query = text("""
-#             INSERT INTO subscriptions (user_id, subscription_type_id, start_date, end_date, status)
-#             VALUES (
-#                 (SELECT id FROM users WHERE email = :email),
-#                 (SELECT id FROM subscription_types WHERE name = 'FREE'),  -- Adjust to a valid type
-#                 NOW(),
-#                 DATE_ADD(NOW(), INTERVAL 365 DAY),
-#                 'ACTIVE'
-#             )
-#         """)
-#         await session_instance.execute(insert_subscription_query, {"email": new_user["email"]})
-#         await session_instance.commit()
-
-#         logger.debug("Test user and subscription created.")
-#         # Perform login request
-#         login_data = {
-#             "email": "testuser@example.com",
-#             "password": "password123"
-#         }
-#         # Mock the session instance correctly to avoid conflicts in the user repository
-#         mocker.patch('app.repositories.user_repository.db.session', session_instance)
-#         async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as ac:
-#             response = await ac.post("/auth/login", json=login_data)
-
-#         # Assertions
-#         assert response.status_code == 200, f"Expected 200, got {response.status_code}"
-#         response_json = response.json()
-#         assert response_json["status"] == "success", f"Expected 'success', got {response_json['status']}"
-#         assert "token" in response_json["data"], "Expected token in response data."
+        # Assertions
+        assert response.status_code == 404, f"Expected 404, got {response.status_code}"
+        response_json = response.json()
+        assert response_json["message"] == "User not found.", f"Expected 'User not found.', got {response_json['message']}"
 
 
-# @pytest.mark.asyncio(loop_scope='session')
-# async def test_login_unverified_user(session, mocker):
-#     # Setup: Seed roles, subscription types, and create an unverified test user
-#     async for session_instance in session:
-#         await seed_roles_locally(session_instance)
-#         await create_admin_locally(session_instance)
-#         await seed_subscription_types(session_instance)
+@pytest.mark.asyncio(loop_scope='session')
+@pytest.mark.parametrize("role_name, corporate", [
+    ("CorporateAdmin", True),
+    ("Admin", False),
+    ("CorporateUser", True),
+    ("RegularUser", False),
+])
+async def test_login_database_error(session, mocker, role_name, corporate):
+    # Use the provided session directly
+    async for session_instance in session:
+        mocker.patch('app.utils.seeders.role_seeder.db.session', session_instance)
+        await seed_roles(session_instance)
 
-#         # Add an unverified test user with known credentials
-#         hashed_password = pwd_context.hash("password123")
-#         new_user = {
-#             "fname": "Test",
-#             "lname": "User",
-#             "email": "unverified@example.com",
-#             "password_hash": hashed_password,
-#             "role_id": 1,
-#             "verified": False
-#         }
-#         insert_query = text("""
-#             INSERT INTO users (fname, lname, email, password_hash, role_id, verified)
-#             VALUES (:fname, :lname, :email, :password_hash, :role_id, :verified)
-#         """)
-#         await session_instance.execute(insert_query, new_user)
-#         await session_instance.commit()
+        # Use a unique email for each test to prevent unique constraint issues
+        email = f"error_{role_name.lower()}_" + str(uuid.uuid4()) + "@example.com"
 
-#         # Mock the session instance correctly to avoid conflicts in the user repository
-#         mocker.patch('app.repositories.user_repository.db.session', session_instance)
+        # Simulate a database error during login
+        mocker.patch('app.repositories.user_repository.db.session', side_effect=Exception("Database error"))
 
-#         # Perform login request
-#         login_data = {
-#             "email": "unverified@example.com",
-#             "password": "password123"
-#         }
-#         async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as ac:
-#             response = await ac.post("/auth/login", json=login_data)
+        # Test case: Attempt to login, expecting a database error
+        login_data = {
+            "email": email,
+            "password": "password123"
+        }
 
-#         # Assertions
-#         assert response.status_code == 401, f"Expected 401, got {response.status_code}"
-#         response_json = response.json()
-#         assert response_json["message"] == "User account not verified.", f"Expected 'User account not verified.', got {response_json['message']}"
+        async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as ac:
+            response = await ac.post("/auth/login", json=login_data)
 
-
-# @pytest.mark.asyncio(loop_scope='session')
-# async def test_login_invalid_password(session, mocker):
-#     # Setup: Seed roles, subscription types, and create a verified test user
-#     async for session_instance in session:
-#         await seed_roles_locally(session_instance)
-#         await create_admin_locally(session_instance)
-#         await seed_subscription_types(session_instance)
-
-#         # Add a verified test user with a known password
-#         hashed_password = pwd_context.hash("password123")  # Ensure consistency with how the password is hashed
-#         new_user = {
-#             "fname": "Test",
-#             "lname": "User",
-#             "email": "wrongpassword@example.com",
-#             "password_hash": hashed_password,  # Uses the correct hash function
-#             "role_id": 1,
-#             "verified": True
-#         }
-#         insert_query = text("""
-#             INSERT INTO users (fname, lname, email, password_hash, role_id, verified)
-#             VALUES (:fname, :lname, :email, :password_hash, :role_id, :verified)
-#         """)
-#         await session_instance.execute(insert_query, new_user)
-#         await session_instance.commit()
-
-#         # Mock the session instance to avoid conflicts in the user repository
-#         mocker.patch('app.repositories.user_repository.db.session', session_instance)
-
-#         # Attempt to login with an incorrect password
-#         login_data = {
-#             "email": "wrongpassword@example.com",
-#             "password": "incorrectpassword"
-#         }
-#         async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as ac:
-#             response = await ac.post("/auth/login", json=login_data)
-
-#         # Assertions
-#         assert response.status_code == 401, f"Expected 401, got {response.status_code}"
-#         response_json = response.json()
-#         assert response_json["message"] == "Invalid email or password.", f"Expected 'Invalid email or password.', got {response_json['message']}"
-
-
-# @pytest.mark.asyncio(loop_scope='session')
-# async def test_login_user_not_found(session, mocker):
-#     # Setup: Seed roles and subscription types
-#     async for session_instance in session:
-#         await seed_roles_locally(session_instance)
-#         await create_admin_locally(session_instance)
-#         await seed_subscription_types(session_instance)
-
-#         # Mock the session instance correctly to avoid conflicts in the user repository
-#         mocker.patch('app.repositories.user_repository.db.session', session_instance)
-
-#         # Test case: Attempt login with a non-existent user
-#         login_data = {
-#             "email": "nonexistent@example.com",
-#             "password": "password123"
-#         }
-#         async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as ac:
-#             response = await ac.post("/auth/login", json=login_data)
-
-#         # Assertions
-#         assert response.status_code == 404, f"Expected 404, got {response.status_code}"
-#         response_json = response.json()
-#         assert response_json["message"] == "User not found.", f"Expected 'User not found.', got {response_json['message']}"
-
-# @pytest.mark.asyncio(loop_scope='session')
-# async def test_login_database_error(session, mocker):
-#     # Setup: Seed roles and subscription types to maintain consistency
-#     async for session_instance in session:
-#         await seed_roles_locally(session_instance)
-#         await create_admin_locally(session_instance)
-#         await seed_subscription_types(session_instance)
-
-#         # Simulate a database error during login
-#         mocker.patch('app.repositories.user_repository.db.session', side_effect=Exception("Database error"))
-
-#         login_data = {
-#             "email": "error@example.com",
-#             "password": "password123"
-#         }
-#         async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as ac:
-#             response = await ac.post("/auth/login", json=login_data)
-
-#         # Assertions
-#         assert response.status_code == 500, f"Expected 500, got {response.status_code}"
-#         response_json = response.json()
-#         assert response_json["message"] == "An unexpected error occurred during login.", f"Expected 'An unexpected error occurred during login.', got {response_json['message']}"
+        # Assertions
+        assert response.status_code == 500, f"Expected 500, got {response.status_code}"
+        response_json = response.json()
+        assert response_json["message"] == "An unexpected error occurred during login.", f"Expected 'An unexpected error occurred during login.', got {response_json['message']}"
