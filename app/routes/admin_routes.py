@@ -1,8 +1,6 @@
 from typing import Annotated
-
 from fastapi import APIRouter, Depends, HTTPException, status, Response, Body
 from app.repositories.auth_repository import JWTBearer, admin_role_required
-
 from ..schemas import AllUsersResponseSchema, ResponseSchema
 from ..helpers.admin_responses import get_all_users_response
 from ..controllers.admin.admin_controller import all_users, all_corporates
@@ -13,10 +11,6 @@ from app.utils.downloadfiles import download_kyc_document_service
 from urllib.parse import unquote
 from decouple import config
 import mimetypes
-
-AZURE_CONNECTION_STRING = config("AZURE_CONNECTION_STRING")
-CONTAINER_NAME = "amua-kyc-documents"
-
 
 logger = get_logger(__name__)
 
