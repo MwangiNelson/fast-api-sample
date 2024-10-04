@@ -1,15 +1,16 @@
 from typing import Annotated
-
 from fastapi import APIRouter, Depends, HTTPException, status, Response, Body
 from app.repositories.auth_repository import JWTBearer, admin_role_required
-
 from ..schemas import AllUsersResponseSchema, ResponseSchema
 from ..helpers.admin_responses import get_all_users_response
 from ..controllers.admin.admin_controller import all_users, all_corporates
 from ..helpers.logging_config import get_logger
 from ..helpers import ApiResponse
 from app.models.corporate import VerificationStatus
-
+from app.utils.downloadfiles import download_kyc_document_service
+from urllib.parse import unquote
+from decouple import config
+import mimetypes
 
 logger = get_logger(__name__)
 
@@ -88,3 +89,39 @@ async def get_all_corporates(response: Response, token: str = Depends(JWTBearer(
         logger.error(f"THe following error occurred: {e}")
         response.status_code = status.HTTP_500_INTERNAL_SERVER_ERROR
         return ApiResponse.create_response(message="An error occurred while fetching corporates", status="error",data=None)
+
+
+
+@router.get('/download_kyc_document',
+    status_code=status.HTTP_200_OK,
+    dependencies=[Depends(admin_role_required)]
+)
+async def download_kyc_document(response: Response, file_url: str, token: str = Depends(JWTBearer())):
+    """
+    Downloads the KYC document from Azure Blob Storage and returns it as a file download.
+    
+    Args:
+        file_url (str): The URL of the file to download.
+        token (str): JWT token for authentication.
+        
+    Returns:
+        Response: The file to download.
+    """
+    try:
+        # Call the service function to get the file data
+        file_info = await download_kyc_document_service(file_url)
+
+        # Create a response with the blob data and content type
+        response = Response(content=file_info["data"], media_type=file_info["mime_type"])
+
+        # Add Content-Disposition header to make the browser start a download
+        response.headers["Content-Disposition"] = f"attachment; filename={file_info['filename']}"
+
+        return response
+
+    except HTTPException as http_exc:
+        raise http_exc
+    except Exception as e:
+        # Log and handle any unexpected errors
+        logger.error(f"An unexpected error occurred: {e}")
+        raise HTTPException(status_code=500, detail="An unexpected error occurred.")

@@ -66,3 +66,4 @@ async def upload_kyc_document(file: UploadFile, document_type: DocumentType, cur
     except Exception as e:
         logger.error(f"Unexpected error during KYC upload: {e}")
         raise HTTPException(status_code=500, detail="An error occurred during KYC upload.")
+
