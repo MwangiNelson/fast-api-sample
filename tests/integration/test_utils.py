@@ -10,7 +10,7 @@ from app.models.user import User
 from app.models.subscription_type import SubscriptionType
 from datetime import datetime, timedelta
 from app.schemas import SubscriptionTypeEnum, UserRole
-from app.utils.config.subscription_type_config import get_default_amount, get_default_duration, get_restrictions
+from app.utils.config.subscription_type_config import get_default_amount, get_default_duration
 from httpx import AsyncClient, ASGITransport
 
 import logging
@@ -82,11 +82,6 @@ async def seed_roles_locally(session):
     if "CorporateUser" not in existing_role_names:
         corporate_user_role = Role(role_name="CorporateUser", permissions={})
         roles_to_add.append(corporate_user_role)
-    
-    if "CorporateAdmin" not in existing_role_names:
-        corporate_admin_role = Role(role_name="CorporateAdmin", permissions={})
-        roles_to_add.append(corporate_admin_role)
-
     # Add roles to session and commit if there are new roles to add
     if roles_to_add:
         session.add_all(roles_to_add)
@@ -258,6 +253,8 @@ async def seed_corporate_and_user(session):
     """)
     await session.execute(insert_user_query, new_user)
     await session.commit()
+
+    return corporate_data
 
     
 
