@@ -1,7 +1,9 @@
 from fastapi import Response, status
 from fastapi import HTTPException
+from app.config import db
 
 from ...repositories.admin_repository import AdminRepo
+from ...repositories.kyc_repository import KycRepo
 from ...schemas import AllUsersResponseSchema,all_corporate_response
 from ...helpers.logging_config import get_logger
 
@@ -65,3 +67,32 @@ async def all_corporates(verification_status) -> dict:
         for corporate in corporates
     ]
     return {"corporates": corporates}
+
+
+async def get_corporate_kyc_documents(corporate_id: int) -> dict:
+    """
+    Fetches all kyc documents for a corporate.
+
+    Args:
+        corporate_id (int): The id of the corporate to fetch kyc documents for.
+
+    Returns:
+        dict: A dictionary of all kyc documents for the corporate.
+    """
+    corporate = await KycRepo.get_documents_by_corporate_id(corporate_id, db)
+    if not corporate:
+        raise HTTPException(status_code=404, detail=f"No kyc documents found for corporate with id {corporate_id}")
+    
+    return {
+        "kyc_documents": [
+            {
+                "id": kyc_doc.id,
+                "document_type": kyc_doc.document_type,
+                "corporate_id": kyc_doc.corporate_id,
+                "file_path": kyc_doc.file_path,
+                "status": kyc_doc.status.value,
+                "uploaded_at": kyc_doc.created_at
+            } 
+            for kyc_doc in corporate
+        ]
+    }

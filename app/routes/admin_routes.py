@@ -3,7 +3,7 @@ from fastapi import APIRouter, Depends, HTTPException, status, Response, Body
 from app.repositories.auth_repository import JWTBearer, admin_role_required
 from ..schemas import AllUsersResponseSchema, ResponseSchema
 from ..helpers.admin_responses import get_all_users_response
-from ..controllers.admin.admin_controller import all_users, all_corporates
+from ..controllers.admin.admin_controller import all_users, all_corporates, get_corporate_kyc_documents
 from ..helpers.logging_config import get_logger
 from ..helpers import ApiResponse
 from app.models.corporate import VerificationStatus
@@ -118,6 +118,41 @@ async def download_kyc_document(response: Response, file_url: str, token: str = 
         response.headers["Content-Disposition"] = f"attachment; filename={file_info['filename']}"
 
         return response
+
+    except HTTPException as http_exc:
+        raise http_exc
+    except Exception as e:
+        # Log and handle any unexpected errors
+        logger.error(f"An unexpected error occurred: {e}")
+        raise HTTPException(status_code=500, detail="An unexpected error occurred.")
+
+
+
+#list of kycdocs belonging to a corporate
+@router.get('/corporate/{corporate_id}/kyc_documents',
+    status_code=status.HTTP_200_OK,
+    dependencies=[Depends(admin_role_required)]
+)
+
+async def get_corporate_kyc_documents_route(response: Response, corporate_id: int, token: str = Depends(JWTBearer())):
+    """
+    This route fetches all kyc documents uploaded by a corporate.
+    only users with admin privileges can access this route
+
+    Args:
+        corporate_id (int): The id of the corporate whose kyc documents are to be fetched.
+        token (str): The token to verify the user's role.
+
+    Returns:
+        dict: containing status, message and data(the ky documents attributes)
+    """
+
+    try:
+        # Call the service function to get the kyc documents
+        data = await get_corporate_kyc_documents(corporate_id)
+
+        # Return the data as a response
+        return ApiResponse.create_response(data=data, message="KYC documents fetched successfully", status="success")
 
     except HTTPException as http_exc:
         raise http_exc
