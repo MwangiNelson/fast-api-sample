@@ -112,7 +112,11 @@ class AdminRepo(BaseRepo):
         Returns:
             dict: A dictionary containing the message of the operation.
         """
-        query = delete(Corporate).where(Corporate.id == corporate_id)
-        await db.execute(query)
-        await commit_rollback()
-        return {"message": "Corporate deleted successfully."}
+        try:
+            
+            query = delete(Corporate).where(Corporate.id == corporate_id)
+            await db.execute(query)
+            await commit_rollback()
+            return {"message": "Corporate deleted successfully."}
+        except IntegrityError as e:
+            raise HTTPException(status_code=400, detail=f"Cannot delete corporate with id {corporate_id} as it has associate with: {e}")
