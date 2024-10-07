@@ -102,7 +102,45 @@ get_all_users_response = {
     },
     **common_responses
 
-
+}
+delete_corporate_response = {
+    403: {
+        "description": "Forbidden - Admin privileges required.",
+        "content": {
+            "application/json": {
+                "example": {
+                    "status": "forbidden",
+                    "message": "Admin privileges required.",
+                    "data": None
+                }
+            }
+        }
+    },
+    404: {
+        "description": "Not Found - The requested corporate was not found.",
+        "content": {
+            "application/json": {
+                "example": {
+                    "status": "error",
+                    "message": "Corporate with id :corporate_id not found.",
+                    "data": None
+                }
+            }
+        }
+    },
+    200: {
+        "description": "Corporate deleted successfully.",
+        "content": {
+            "application/json": {
+                "example": {
+                    "status": "success",
+                    "message": "Corporate deleted successfully.",
+                    "data": None
+                }
+            }
+        }
+    },
+    **common_responses
 
 }
 

@@ -2,7 +2,7 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, HTTPException, status, Response, Body
 from app.repositories.auth_repository import JWTBearer, admin_role_required
 from ..schemas import AllUsersResponseSchema, ResponseSchema
-from ..helpers.admin_responses import get_all_users_response
+from ..helpers.admin_responses import get_all_users_response, delete_corporate_response
 from ..controllers.admin.admin_controller import all_users, all_corporates, delete_corporate
 from ..helpers.logging_config import get_logger
 from ..helpers import ApiResponse
@@ -131,6 +131,7 @@ async def download_kyc_document(response: Response, file_url: str, token: str = 
 @router.delete('/corporates/{corporate_id}',
     response_model=ResponseSchema,
     status_code=status.HTTP_200_OK,
+    responses=delete_corporate_response,
     dependencies=[Depends(admin_role_required)]
 )
 
