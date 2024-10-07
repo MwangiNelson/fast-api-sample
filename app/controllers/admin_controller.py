@@ -9,7 +9,7 @@ from app.repositories.corporate_repository import CorporateRepo
 from app.repositories.kyc_repository import KycRepo
 
 from ..repositories.admin_repository import AdminRepo
-from ..schemas import AllUsersResponseSchema
+from ..schemas import AllUsersResponseSchema, TokenDataSchema
 
 
 logger = get_logger(__name__)
@@ -68,9 +68,8 @@ async def update_kyc_document_status(document_id: int, new_status: DocumentStatu
         await commit_rollback()
         await db.refresh(kyc_document)
 
-        # If the document is rejected, update the corporate status to "rejected"
-        if new_status == DocumentStatus.REJECTED:
-            await update_corporate_verification_status(kyc_document.corporate_id, db)
+        # Update corporate verification status based on the updated KYC document status
+        await CorporateRepo.update_verification_status_based_on_kyc_documents(kyc_document.corporate_id)
 
         return {"message": "KYC document status updated successfully.", "status": "success"}
 

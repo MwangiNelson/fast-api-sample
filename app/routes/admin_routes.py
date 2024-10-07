@@ -174,6 +174,7 @@ async def update_kyc_document_status_route(
     document_id: int,
     new_status: DocumentStatus,
     response: Response,
+    current_user: TokenDataSchema = Depends(get_current_user)
 ):
     """
     Route for updating the status of a KYC document.
@@ -182,7 +183,7 @@ async def update_kyc_document_status_route(
         document_id (int): The ID of the KYC document to update.
         new_status (DocumentStatus): The new status of the document.
         token (str): JWT token for authentication.
-
+        current_user (TokenDataSchema): The current authenticated user (for role validation).
     Returns:
         Standard response with the status of the operation.
     """
