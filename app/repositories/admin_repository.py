@@ -3,7 +3,7 @@ This module handles all the admin database operations for the user model
 such as create, read, update, delete, etc.
 """
 
-from sqlalchemy import select
+from sqlalchemy import select, delete
 from app.config import db, commit_rollback
 from app.models.user import User
 from app.models.role import Role
@@ -81,3 +81,38 @@ class AdminRepo(BaseRepo):
         corporates = result.scalars().all()
         
         return corporates
+    
+    @classmethod
+    @db_error_handler
+    async def delete_user_by_corporate(cls, corporate_id: int) -> dict:
+        """
+        Deletes all users associated with a corporate.
+
+        Args:
+            corporate_id (int): The ID of the corporate.
+
+        Returns:
+            dict: A dictionary containing the message of the operation.
+        """
+        query = delete(User).where(User.corporate_id == corporate_id)
+        await db.execute(query)
+        await commit_rollback()
+        return {"message": "Users deleted successfully."}
+    
+
+    @classmethod
+    @db_error_handler
+    async def delete_corporate(cls, corporate_id: int):
+        """
+        Deletes a corporate from the database.
+
+        Args:
+            corporate_id (int): The id of the corporate to delete.
+
+        Returns:
+            dict: A dictionary containing the message of the operation.
+        """
+        query = delete(Corporate).where(Corporate.id == corporate_id)
+        await db.execute(query)
+        await commit_rollback()
+        return {"message": "Corporate deleted successfully."}

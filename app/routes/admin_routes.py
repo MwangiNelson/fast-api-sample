@@ -3,7 +3,7 @@ from fastapi import APIRouter, Depends, HTTPException, status, Response, Body
 from app.repositories.auth_repository import JWTBearer, admin_role_required
 from ..schemas import AllUsersResponseSchema, ResponseSchema
 from ..helpers.admin_responses import get_all_users_response
-from ..controllers.admin.admin_controller import all_users, all_corporates
+from ..controllers.admin.admin_controller import all_users, all_corporates, delete_corporate
 from ..helpers.logging_config import get_logger
 from ..helpers import ApiResponse
 from app.models.corporate import VerificationStatus
@@ -125,3 +125,38 @@ async def download_kyc_document(response: Response, file_url: str, token: str = 
         # Log and handle any unexpected errors
         logger.error(f"An unexpected error occurred: {e}")
         raise HTTPException(status_code=500, detail="An unexpected error occurred.")
+
+
+#delete corporate
+@router.delete('/corporates/{corporate_id}',
+    response_model=ResponseSchema,
+    status_code=status.HTTP_200_OK,
+    dependencies=[Depends(admin_role_required)]
+)
+
+async def delete_corporate_route(response: Response, corporate_id: str, token: str = Depends(JWTBearer())):
+    """
+    This route deletes a corporate object from the database.
+    only users with admin privileges can access this route
+
+    Args:
+        response (Response): The response object to return the users.
+        corporate_id (str): The id of the corporate to delete.
+        token (str): The token to verify the user's role.
+
+    Returns:
+    ResponseSchema: Includes the status, message, and response data.
+    """
+    try:
+        # Call the service function to delete the corporate
+        data = await delete_corporate(corporate_id)
+        
+        # Return the response
+        return ApiResponse.create_response(data=data, message="Corporate deleted successfully", status="success")
+    except HTTPException as e:
+        response.status_code = e.status_code
+        return ApiResponse.create_response(message=e.detail, status="error",data=None)
+    except Exception as e:
+        logger.error(f"THe following error occurred: {e}")
+        response.status_code = status.HTTP_500_INTERNAL_SERVER_ERROR
+        return ApiResponse.create_response(message="An error occurred while deleting corporate", status="error",data=None)

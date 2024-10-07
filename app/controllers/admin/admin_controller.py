@@ -2,6 +2,8 @@ from fastapi import Response, status
 from fastapi import HTTPException
 
 from ...repositories.admin_repository import AdminRepo
+from ...repositories.corporate_repository import CorporateRepo
+from ...repositories.user_repository import UserRepo
 from ...schemas import AllUsersResponseSchema,all_corporate_response
 from ...helpers.logging_config import get_logger
 
@@ -65,3 +67,24 @@ async def all_corporates(verification_status) -> dict:
         for corporate in corporates
     ]
     return {"corporates": corporates}
+
+
+
+async def delete_corporate(corporate_id: int) -> dict:
+    """
+    Deletes a corporate from the database.
+
+    Args:
+        corporate_id (int): The id of the corporate to delete.
+
+    Returns:
+        dict: A dictionary containing the message of the operation.
+    """
+    corporate = await CorporateRepo.get_by_id(corporate_id)
+    if not corporate:
+        raise HTTPException(status_code=404, detail=f"Corporate with id {corporate_id} not found")
+    #delete corporate users
+    await AdminRepo.delete_user_by_corporate(corporate_id)
+    #delete corporate
+    result = await AdminRepo.delete_corporate(corporate_id)
+    return result
