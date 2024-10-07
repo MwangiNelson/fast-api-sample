@@ -24,12 +24,13 @@ class Corporate(Base):
     updated_at: Mapped[datetime] = mapped_column(TIMESTAMP, server_default=text('CURRENT_TIMESTAMP'), server_onupdate=text('CURRENT_TIMESTAMP'))
 
     # Relationships
-    users = relationship("User", back_populates="corporate")
-    wallet = relationship("Wallet", back_populates="corporate")
-    kyc_documents = relationship("KycDocument", back_populates="corporate")
-    subscriptions = relationship("Subscription", back_populates="corporate")
-    payment_methods = relationship("PaymentMethod", back_populates="corporate")
-    billing_details = relationship("BillingDetails", back_populates="corporate")
+    # users = relationship("User", back_populates="corporate")
+    users = relationship("User", back_populates="corporate", cascade="all, delete-orphan")
+    kyc_documents = relationship("KycDocument", back_populates="corporate", cascade="all, delete")
+    subscriptions = relationship("Subscription", back_populates="corporate", cascade="all, delete-orphan")
+    wallet = relationship("Wallet", back_populates="corporate", cascade="all, delete-orphan")
+    payment_methods = relationship("PaymentMethod", back_populates="corporate", cascade="all, delete-orphan")
+    billing_details = relationship("BillingDetails", back_populates="corporate", cascade="all, delete-orphan")
 
 
     def __repr__(self):

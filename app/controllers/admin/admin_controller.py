@@ -83,8 +83,5 @@ async def delete_corporate(corporate_id: int) -> dict:
     corporate = await CorporateRepo.get_by_id(corporate_id)
     if not corporate:
         raise HTTPException(status_code=404, detail=f"Corporate with id {corporate_id} not found")
-    #delete corporate users
-    await AdminRepo.delete_user_by_corporate(corporate_id)
-    #delete corporate
     result = await AdminRepo.delete_corporate(corporate_id)
     return result

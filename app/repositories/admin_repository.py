@@ -16,6 +16,7 @@ from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 from ..schemas import AllUsersResponseSchema
+from sqlalchemy.exc import IntegrityError
 
 class AdminRepo(BaseRepo):
     
@@ -99,7 +100,6 @@ class AdminRepo(BaseRepo):
         await commit_rollback()
         return {"message": "Users deleted successfully."}
     
-
     @classmethod
     @db_error_handler
     async def delete_corporate(cls, corporate_id: int):
