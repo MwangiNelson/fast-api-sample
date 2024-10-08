@@ -62,6 +62,11 @@ async def update_kyc_document_status(document_id: int, new_status: DocumentStatu
         kyc_document = await KycRepo.get_by_id(document_id)
         if not kyc_document:
             raise HTTPException(status_code=404, detail="KYC document not found")
+        
+        # Fetch the Corporate entity
+        corporate = await CorporateRepo.get_by_id(kyc_document.corporate_id)
+        if not corporate:
+            raise HTTPException(status_code=404, detail="Corporate entity not found")
 
         # Update the KYC Document Status
         kyc_document.status = new_status
@@ -69,7 +74,7 @@ async def update_kyc_document_status(document_id: int, new_status: DocumentStatu
         await db.refresh(kyc_document)
 
         # Update corporate verification status based on the updated KYC document status
-        await CorporateRepo.update_verification_status_based_on_kyc_documents(kyc_document.corporate_id)
+        await CorporateRepo.update_verification_status_based_on_kyc_documents(corporate)
 
         return {"message": "KYC document status updated successfully.", "status": "success"}
 
@@ -80,22 +85,3 @@ async def update_kyc_document_status(document_id: int, new_status: DocumentStatu
         logger.error(f"Failed to update KYC document status: {str(e)}")
         raise HTTPException(status_code=500, detail="An error occurred while updating the KYC document status.")
 
-async def update_corporate_verification_status(corporate_id: int, db: AsyncSession):
-    """
-    Updates the verification status of a corporate if all related KYC documents are rejected.
-
-    Args:
-        corporate_id (int): The ID of the corporate entity.
-        session (AsyncSession): Database session.
-    """
-    # Fetch all KYC documents for this corporate
-    kyc_documents = await KycRepo.get_documents_by_corporate_id(corporate_id, db)
-
-    # Determine if all documents are rejected
-    if all(doc.status == VerificationStatus.REJECTED for doc in kyc_documents):
-        corporate = await CorporateRepo.get_by_id(corporate_id)
-        if corporate:
-            corporate.verification_status = VerificationStatus.REJECTED
-            await commit_rollback()
-            await db.refresh(corporate)
-            logger.info(f"Corporate ID {corporate_id} status updated to REJECTED.")

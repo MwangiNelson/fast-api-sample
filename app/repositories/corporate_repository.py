@@ -59,61 +59,64 @@ class CorporateRepo(BaseRepo):
     
     @classmethod
     @db_error_handler
-    async def update_verification_status_based_on_kyc_documents(cls, corporate_id: int):
+    async def update_verification_status_based_on_kyc_documents(cls, corporate: Corporate):
         """
         Updates the verification status of a corporate based on the status of all related KYC documents.
 
         Args:
-            corporate_id (int): The ID of the corporate entity.
+            corporate (Corporate): The corporate entity whose verification status needs to be updated.
         """
         # Fetches all KYC documents for this corporate
-        kyc_documents = await KycRepo.get_documents_by_corporate_id(corporate_id, db)
+        kyc_documents = await KycRepo.get_documents_by_corporate_id(corporate.id, db)
 
         if not kyc_documents:
             raise HTTPException(status_code=404, detail="No KYC documents found for the given corporate.")
 
+        # If the corporate is already approved, prevent further document rejection
+        if corporate.verification_status == VerificationStatus.APPROVED:
+            logger.info(f"Corporate ID {corporate.id} is already APPROVED. No further document status updates allowed.")
+            return
+
         # Get a list of tuples with document type as a string and status for each document
         statuses = [(str(doc.document_type.value), doc.status) for doc in kyc_documents]
 
-        # Check if all required documents are uploaded
-        missing_documents = [str(doc_type.value) for doc_type in REQUIRED_DOCUMENT_TYPES if str(doc_type.value) not in dict(statuses)]
-        if missing_documents:
-            # If there are missing documents, set status to PENDING and log it
-            logger.info(
-                f"Corporate ID {corporate_id} status remains PENDING since these documents are missing: "
-                f"{', '.join(missing_documents)}."
-            )
-            new_status = VerificationStatus.PENDING
-
-        # Check if any document is rejected. If yes, update the corporate status to REJECTED.
-        elif any(status == DocumentStatus.REJECTED for _, status in statuses):
-            # Finds the first document type that was rejected to include in the log message
+        # Checks if any document is rejected. If yes, immediately rejects the corporate.
+        if any(status == DocumentStatus.REJECTED for _, status in statuses):
             rejected_doc = next((doc_type for doc_type, status in statuses if status == DocumentStatus.REJECTED), None)
             new_status = VerificationStatus.REJECTED
             logger.info(
-                f"Corporate ID {corporate_id} status will be updated to REJECTED since the document '{rejected_doc}' was rejected."
+                f"Corporate ID {corporate.id} status will be updated to REJECTED since the document '{rejected_doc}' was rejected."
             )
+            await cls.update(corporate.id, verification_status=new_status)
+            return
 
-        # Check if all documents are approved. If yes, update the corporate status to APPROVED.
-        elif all(status == DocumentStatus.APPROVED for _, status in statuses):
-            new_status = VerificationStatus.APPROVED
-            # Logs which documents were approved to give more context
+        # Checks if all required documents are uploaded
+        missing_documents = [str(doc_type.value) for doc_type in REQUIRED_DOCUMENT_TYPES if str(doc_type.value) not in dict(statuses)]
+        if missing_documents:
+            # If there are missing documents, sets status to PENDING and logs it
             logger.info(
-                f"Corporate ID {corporate_id} status will be updated to APPROVED since all documents have passed approval: "
-                f"{', '.join([f'{doc_type} is APPROVED' for doc_type, status in statuses])}."
+                f"Corporate ID {corporate.id} status remains PENDING since these documents are missing: "
+                f"{', '.join(missing_documents)}."
             )
+            new_status = VerificationStatus.PENDING
+            await cls.update(corporate.id, verification_status=new_status)
+            return
 
+        # Checks if all documents are approved. If yes, updates the corporate status to APPROVED.
+        if all(status == DocumentStatus.APPROVED for _, status in statuses):
+            new_status = VerificationStatus.APPROVED
+            logger.info(
+                f"Corporate ID {corporate.id} status will be updated to APPROVED since all documents have passed approval."
+            )
         else:
-            # If there are mixed statuses, set the status to PENDING
-            # Get a list of approved and pending documents for the log
             approved_docs = [doc_type for doc_type, status in statuses if status == DocumentStatus.APPROVED]
             pending_docs = [doc_type for doc_type, status in statuses if status == DocumentStatus.PENDING]
 
             new_status = VerificationStatus.PENDING
             logger.info(
-                f"Corporate ID {corporate_id} status will be updated to PENDING due to mixed document statuses: "
+                f"Corporate ID {corporate.id} status will be updated to PENDING due to mixed document statuses: "
                 f"Approved: {', '.join(approved_docs)}, Pending: {', '.join(pending_docs)}."
             )
 
-        # Updates the corporate status in the database using the BaseRepo's update method
-        await cls.update(corporate_id, verification_status=new_status)
+        # Updates the corporate status in the database
+        await cls.update(corporate.id, verification_status=new_status)
