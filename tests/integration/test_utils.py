@@ -7,10 +7,11 @@ from sqlalchemy import select, text
 from app.models.role import Role
 from app.main import app
 from app.models.user import User
+from app.models.kyc_document import DocumentType
 from app.models.subscription_type import SubscriptionType
 from datetime import datetime, timedelta
 from app.schemas import SubscriptionTypeEnum, UserRole
-from app.utils.config.subscription_type_config import get_default_amount, get_default_duration, get_restrictions
+from app.utils.config.subscription_type_config import get_default_amount, get_default_duration
 from httpx import AsyncClient, ASGITransport
 
 import logging
@@ -83,10 +84,6 @@ async def seed_roles_locally(session):
         corporate_user_role = Role(role_name="CorporateUser", permissions={})
         roles_to_add.append(corporate_user_role)
     
-    if "CorporateAdmin" not in existing_role_names:
-        corporate_admin_role = Role(role_name="CorporateAdmin", permissions={})
-        roles_to_add.append(corporate_admin_role)
-
     # Add roles to session and commit if there are new roles to add
     if roles_to_add:
         session.add_all(roles_to_add)
@@ -258,8 +255,42 @@ async def seed_corporate_and_user(session):
     """)
     await session.execute(insert_user_query, new_user)
     await session.commit()
+    return corporate_data
 
+async def seed_corporate_kyc_docs(session):
+    """
+    Seed KYC documents for a corporate entity into the database for testing.
+    """
+    # Insert mock KYC documents for the corporate
+    kyc_docs = [
+        {
+            "corporate_id": 1,
+            "uploaded_by_user_id": 12345,
+            "document_type": "Company_PIN",
+            "file_path": "corporate_kyc_docs/corporate_id_doc.pdf"
+        },
+        {
+            "corporate_id": 1,
+            "uploaded_by_user_id": 12345,
+            "document_type": "Company_Address",
+            "file_path": "corporate_kyc_docs/corporate_license.pdf"
+        },
+        {
+            "corporate_id": 1,
+            "uploaded_by_user_id": 12345,
+            "document_type": "Company_Address",
+            "file_path": "corporate_kyc_docs/corporate_tax_cert.pdf"
+        }
+    ]
+
+    insert_kyc_docs_query = text("""
+        INSERT INTO kyc_documents (corporate_id, document_type, file_path, uploaded_by_user_id)
+        VALUES (:corporate_id, :document_type, :file_path, :uploaded_by_user_id)
+    """)
     
+    for doc in kyc_docs:
+        await session.execute(insert_kyc_docs_query, doc)
+    await session.commit()
 
 async def insert_mock_corporate_and_user(session_instance):
     """
