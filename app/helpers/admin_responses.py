@@ -101,8 +101,19 @@ get_all_users_response = {
         }
     },
     **common_responses
-
-
-
 }
 
+kyc_document_status_update_response = {
+    200: {
+        "description": "KYC document status updated successfully.",
+        "content": {
+            "application/json": {
+                "example": {
+                    "status": "success",
+                    "message": "KYC document status updated successfully.",
+                    "data": None
+                }
+            }
+        }
+    }
+}

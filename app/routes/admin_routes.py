@@ -3,6 +3,7 @@ from fastapi import APIRouter, Depends, HTTPException, status, Response, Body
 from app.controllers.admin_controller import update_kyc_document_status
 from app.controllers.corporate.kyc_controller import list_kyc_documents
 from app.helpers.responses.common_responses import common_responses
+from app.helpers.admin_responses import kyc_document_status_update_response
 from app.models.kyc_document import DocumentStatus
 from app.repositories.auth_repository import JWTBearer, admin_permission_required, admin_role_required, get_current_user
 from ..schemas import AllUsersResponseSchema, ResponseSchema, TokenDataSchema
@@ -166,6 +167,7 @@ async def list_kyc_documents_route(response: Response, current_user: TokenDataSc
         return ApiResponse.create_response(message="An error occurred while listing KYC documents", status="error", data=None)
 
 @router.patch('/kyc_document/{document_id}/update_status',
+              responses={**common_responses, **kyc_document_status_update_response},
               response_model=ResponseSchema,
               status_code=status.HTTP_200_OK,
               summary="Update KYC document status")
