@@ -36,9 +36,8 @@ async def all_users(response: Response) -> dict:
             role=user.role.role_name if user.role else None,
             corporate=user.corporate.corporate_name if user.corporate else None,  # Updated this line
             corporate_id=user.corporate.id if user.corporate else None,
-            subscription_type=user.subscriptions[0].subscription_type.name if user.subscriptions else None,
-            company_name=user.corporate.corporate_name if user.corporate else None
-        )
+            subscription_type=user.subscriptions[0].subscription_type.name if user.subscriptions else None
+            )
         for user in users
     ]
     return {"users": users}
