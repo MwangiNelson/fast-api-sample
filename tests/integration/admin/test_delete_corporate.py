@@ -3,10 +3,17 @@ from app.schemas import TokenDataSchema
 import pytest
 from httpx import AsyncClient, ASGITransport
 from fastapi import HTTPException
+from sqlalchemy.sql import text
 import io
 from app.main import app
 from tests.integration.test_utils import create_admin_locally, insert_mock_admin_user, seed_roles_locally, seed_corporate_and_user
 import logging
+from app.helpers.logging_config import get_logger
+from app.main import app
+from app.models.corporate import Corporate
+from app.models.kyc_document import DocumentType, KycDocument
+from app.repositories.corporate_repository import CorporateRepo
+from app.utils.seeders.role_seeder import seed_roles
 
 logger = logging.getLogger(__name__)
 
@@ -112,9 +119,10 @@ async def test_delete_corporate_internal_server_error(mock_jwt_bearer, mocker, s
         corporate_id = corporate["id"]
         try:
             # Mock the delete_corporate function to raise an exception
-            mocker.patch('app.repositories.admin_repository.AdminRepo.delete_user_by_corporate', new=AsyncMock(side_effect=Exception("An error occurred")))
-
-
+            mocker.patch(
+                'app.controllers.admin.admin_controller.CorporateRepo.get_by_id',
+                side_effect=Exception("An error occurred while deleting corporate")
+                )
             # Perform the request
             async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as ac:
                 response = await ac.delete(f"/admin/corporates/{corporate_id}")
@@ -130,29 +138,57 @@ async def test_delete_corporate_internal_server_error(mock_jwt_bearer, mocker, s
             await session_instance.close()
 
 
-@pytest.mark.asyncio(loop_scope='session')
-async def test_delete_corporate_related_entities_deleted(mock_jwt_bearer, mocker, session):
-    """
-    Test deleting a corporate with a successful response.
-    """
-    async for session_instance in session:
-        # Mock the database session and insert a corporate and a corporate admin user
-        mocker.patch('app.repositories.user_repository.db.session', session_instance)
-        await seed_roles_locally(session_instance)
-        await create_admin_locally(session_instance)
-        corporate = await seed_corporate_and_user(session_instance)
-        corporate_id = corporate["id"]
-        try:
-            # Perform the request
-            async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as ac:
-                response = await ac.delete(f"/admin/corporates/{corporate_id}")
 
-            # Assertions
-            assert response.status_code == 200, f"Expected 200, got {response.status_code}"
-            # Check if the corporate and related entities are deleted
-            assert await session_instance.execute("SELECT * FROM corporates WHERE id = :id", {"id": corporate_id}).fetchone() is None
-            assert await session_instance.execute("SELECT * FROM users WHERE corporate_id = :id", {"id": corporate_id}).fetchone() is None
-        except HTTPException as e:
-            pytest.fail(f"HTTPException occurred: {e.detail}")
-        finally:
-            await session_instance.close()
+@pytest.mark.asyncio(loop_scope='session')
+async def test_delete_corporate_success(mock_jwt_bearer, create_corporate, create_user, mocker, session):
+    async for session_instance in session:
+        mocker.patch('app.utils.seeders.role_seeder.db.session', session_instance)
+        await seed_roles(session_instance)
+
+        # Create corporate and related entities (e.g., users, KYC docs, subscriptions)
+        corporate_id = await create_corporate(session_instance)
+
+        # Create a user related to the corporate
+        user_data = await create_user(session_instance, role_name="CorporateAdmin", corporate=True, corporate_id=corporate_id)
+
+        # Fetch the user ID from the database
+        user_query = text("SELECT id FROM users WHERE corporate_id = :corporate_id")
+        result = await session_instance.execute(user_query, {"corporate_id": corporate_id})
+        user_id = result.scalar()
+
+        assert user_id is not None, "User ID should exist for the created corporate."
+
+        # Create related KYC document and associate with the valid user ID
+        kyc_doc = KycDocument(
+            corporate_id=corporate_id, 
+            document_type=DocumentType.CERTIFICATE_OF_INCORPORATION, 
+            file_path="dummy_path", 
+            status="pending", 
+            uploaded_by_user_id=user_id  # Use the correct user ID here
+        )
+        session_instance.add(kyc_doc)
+
+        # Commit the changes
+        logger.info("Committing the session")
+        await session_instance.commit()
+
+        # Verify corporate and KYC document exist before deletion
+        result = await session_instance.execute(text("SELECT * FROM corporates WHERE id = :corporate_id"), {"corporate_id": corporate_id})
+        assert result.fetchone() is not None, "Corporate should exist before deletion"
+
+        result = await session_instance.execute(text("SELECT * FROM kyc_documents WHERE corporate_id = :corporate_id"), {"corporate_id": corporate_id})
+        assert result.fetchone() is not None, "KYC Document should exist before deletion"
+
+        # Perform the delete request
+        async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as ac:
+            response = await ac.delete(f"/admin/corporates/{corporate_id}")
+        
+        assert response.status_code == 200, f"Expected 200 OK, got {response.status_code}"
+        assert response.json()["message"] == "Corporate deleted successfully"
+
+        # Check that the corporate and related entities are removed from the database
+        result = await session_instance.execute(text("SELECT * FROM corporates WHERE id = :corporate_id"), {"corporate_id": corporate_id})
+        assert result.fetchone() is None, "Corporate should be deleted"
+
+        result = await session_instance.execute(text("SELECT * FROM kyc_documents WHERE corporate_id = :corporate_id"), {"corporate_id": corporate_id})
+        assert result.fetchone() is None, "Related KYC documents should be deleted"
