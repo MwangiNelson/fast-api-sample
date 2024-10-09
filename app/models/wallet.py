@@ -22,4 +22,4 @@ class Wallet(Base):
     # Relationships
     user = relationship("User", back_populates="wallet")
     corporate = relationship("Corporate", back_populates="wallet")
-    transactions = relationship("Transaction", back_populates="wallet")
+    transactions = relationship("Transaction", back_populates="wallet", cascade="all, delete-orphan")

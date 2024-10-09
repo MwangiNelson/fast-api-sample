@@ -24,7 +24,7 @@ class Subscription(Base):
     user_id: Mapped[int] = mapped_column(ForeignKey('users.id'), nullable=True)
     corporate_id: Mapped[int] = mapped_column(ForeignKey('corporates.id', ondelete="CASCADE"), nullable=True)
     subscription_type_id = Column(Integer, ForeignKey(SubscriptionType.id), nullable=False, index=True)
-    billing_details_id: Mapped[Optional[int]] = mapped_column(ForeignKey('billing_details.id'), nullable=True)
+    billing_details_id: Mapped[Optional[int]] = mapped_column(ForeignKey('billing_details.id', ondelete="CASCADE"), nullable=True)
     start_date: Mapped[datetime] = mapped_column(TIMESTAMP, nullable=False)
     end_date: Mapped[datetime] = mapped_column(TIMESTAMP, nullable=True)
     status: Mapped[SubscriptionStatus] = mapped_column(Enum(SubscriptionStatus), default=SubscriptionStatus.ACTIVE)

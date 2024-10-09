@@ -22,13 +22,13 @@ class Transaction(Base):
     __tablename__ = 'transactions'
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
-    wallet_id: Mapped[int] = mapped_column(Integer, ForeignKey('wallets.id'), nullable=False)
-    billing_details_id: Mapped[Optional[int]] = mapped_column(ForeignKey('billing_details.id'), nullable=True)
+    wallet_id: Mapped[int] = mapped_column(Integer, ForeignKey('wallets.id', ondelete="CASCADE"), nullable=False)
+    billing_details_id: Mapped[Optional[int]] = mapped_column(ForeignKey('billing_details.id', ondelete="CASCADE"), nullable=True)
     amount: Mapped[int] = mapped_column(Integer, nullable=False)
     type: Mapped[TransactionType] = mapped_column(String(255), nullable=False)
     created_at: Mapped[datetime] = mapped_column(TIMESTAMP, server_default=text('CURRENT_TIMESTAMP'))
     updated_at: Mapped[datetime] = mapped_column(TIMESTAMP, server_default=text('CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP'))
-    subcription_id: Mapped[int] = mapped_column(Integer, ForeignKey('subscriptions.id'), nullable=True)
+    subcription_id: Mapped[int] = mapped_column(Integer, ForeignKey('subscriptions.id', ondelete="CASCADE"), nullable=True)
     status: Mapped[TransactionStatus] = mapped_column(String(255), default=TransactionStatus.PENDING)
     # Relationships
     wallet = relationship("Wallet", back_populates="transactions")
