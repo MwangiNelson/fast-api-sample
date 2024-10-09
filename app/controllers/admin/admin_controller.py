@@ -24,7 +24,7 @@ async def all_users(response: Response) -> dict:
         response.status_code = status.HTTP_404_NOT_FOUND
         raise HTTPException(status_code=404, detail="No users found")
     
-    users= [
+    users = [
         AllUsersResponseSchema(
             id=user.id,
             created_at=user.created_at,
@@ -34,9 +34,10 @@ async def all_users(response: Response) -> dict:
             email=user.email,
             verified=user.verified,
             role=user.role.role_name if user.role else None,
-            corporate=corporate.name if (corporate := user.corporate) else None,
+            corporate=user.corporate.corporate_name if user.corporate else None,  # Updated this line
+            corporate_id=user.corporate.id if user.corporate else None,
             subscription_type=user.subscriptions[0].subscription_type.name if user.subscriptions else None
-        )
+            )
         for user in users
     ]
     return {"users": users}
