@@ -256,6 +256,52 @@ async def seed_corporate_and_user(session):
 
     return corporate_data
 
+#seed billing for a user or corporate
+async def seed_billing(session, user_id=None, corporate_id=None):
+    """
+    Seed billing details for a user or corporate.
+    """
+    billing_data = {
+        "id": 1,
+        "user_id": user_id,
+        "corporate_id": corporate_id,
+        "billing_name": "John Doe",
+        "billing_address": "123 Billing Lane, Billing City"
+    }
+
+    insert_billing_query = text("""
+        INSERT INTO billing_details (id, user_id, corporate_id, billing_name, billing_address)
+        VALUES (:id, :user_id, :corporate_id, :billing_name, :billing_address)
+    """)
+
+    await session.execute(insert_billing_query, billing_data)
+    await session.commit()
+    return billing_data
+
+
+#seed wallet for a user or corporate
+async def seed_wallet(session, user_id=None, corporate_id=None):
+    """
+    Seed wallet details for a user or corporate.
+    """
+    wallet_data = {
+        "id": 1,
+        "user_id": user_id,
+        "corporate_id": corporate_id,
+        "balance": 1000
+    }
+
+    insert_wallet_query = text("""
+        INSERT INTO wallets (id, user_id, corporate_id, balance)
+        VALUES (:id, :user_id, :corporate_id, :balance)
+    """)
+
+    await session.execute(insert_wallet_query, wallet_data)
+
+    await session.commit()
+    return wallet_data
+
+
     
 
 async def insert_mock_corporate_and_user(session_instance):

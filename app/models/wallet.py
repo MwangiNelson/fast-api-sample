@@ -12,7 +12,7 @@ class Wallet(Base):
     __tablename__ = 'wallets'
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
-    user_id: Mapped[int] = mapped_column(Integer, ForeignKey('users.id'), nullable=False)
+    user_id: Mapped[int] = mapped_column(Integer, ForeignKey('users.id'), nullable=True)
     corporate_id: Mapped[int] = mapped_column(Integer, ForeignKey('corporates.id', ondelete="CASCADE"), nullable=True)
     currency: Mapped[str] = mapped_column(String(255), nullable=True) #e.g. KES, USD, EUR
     balance: Mapped[int] = mapped_column(Integer, nullable=False)
