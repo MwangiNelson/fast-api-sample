@@ -3,7 +3,7 @@ from fastapi import APIRouter, Depends, HTTPException, status, Response, Body
 from app.repositories.auth_repository import JWTBearer, admin_role_required
 from ..schemas import AllUsersResponseSchema, ResponseSchema
 from ..helpers.admin_responses import get_all_users_response, get_corporate_kyc_documents_response
-from ..controllers.admin.admin_controller import all_users, all_corporates, get_corporate_kyc_documents
+from ..controllers.admin.admin_controller import all_users, all_corporates, get_corporate_kyc_documents, delete_user
 from ..helpers.logging_config import get_logger
 from ..helpers import ApiResponse
 from app.models.corporate import VerificationStatus
@@ -154,6 +154,37 @@ async def get_corporate_kyc_documents_route(response: Response, corporate_id: in
 
         # Return the data as a response
         return ApiResponse.create_response(data=data, message="KYC documents fetched successfully", status="success")
+
+    except HTTPException as http_exc:
+        raise http_exc
+    except Exception as e:
+        # Log and handle any unexpected errors
+        logger.error(f"An unexpected error occurred: {e}")
+        raise HTTPException(status_code=500, detail="An unexpected error occurred.")
+    
+@router.delete('/users/{user_id}',
+    status_code=status.HTTP_200_OK,
+    dependencies=[Depends(admin_role_required)]
+)
+
+async def delete_user_route(response: Response, user_id: int, token: str = Depends(JWTBearer())):
+    """
+    This route deletes a user from the database.
+    only users with admin privileges can access this route
+
+    Args:
+        user_id (int): The id of the user to be deleted.
+        token (str): The token to verify the user's role.
+
+    Returns:
+        dict: containing status, message and data(the ky documents attributes)
+    """
+    try:
+        # Call the service function to delete the user
+        data = await delete_user(user_id)
+
+        # Return the data as a response
+        return ApiResponse.create_response(data=data, message="User deleted successfully", status="success")
 
     except HTTPException as http_exc:
         raise http_exc
