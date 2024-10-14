@@ -232,8 +232,14 @@ async def test_delete_user_all_childs_deleted(mock_jwt_bearer, mocker, session):
             logger.info(f"The users before deletion are: {user}")
 
         # delete user with all its children
-        delete = await session_instance.execute(text("DELETE FROM users WHERE id=:id"), {"id": user_id})
-        await session_instance.commit()
+        
+        async with AsyncClient(app=app, transport=ASGITransport(app=app), base_url="http://testserver") as ac:
+            response = await ac.delete(f'/admin/users/{user_id}', headers=mock_jwt_bearer)
+            assert response.status_code == 200
+            response_json = response.json()
+            assert response_json['status'] == 'success'
+            assert response_json['message'] == 'User deleted successfully'
+    
 
     
         # confirm that all the children have been deleted

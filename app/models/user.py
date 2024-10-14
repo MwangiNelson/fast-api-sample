@@ -42,11 +42,11 @@ class User(Base):
     # define user relationship with other tables
     role = relationship("Role", back_populates="users")
     corporate = relationship("Corporate", back_populates="users")
-    subscriptions = relationship("Subscription", back_populates="user")
-    api_key = relationship("ApiKey", back_populates="user")
-    wallet = relationship("Wallet", back_populates="user")
-    payment_methods = relationship("PaymentMethod", back_populates="user")
-    billing_details = relationship("BillingDetails", back_populates="user", uselist=False)
+    subscriptions = relationship("Subscription", back_populates="user", cascade="all, delete-orphan")
+    api_key = relationship("ApiKey", back_populates="user", cascade="all, delete-orphan")
+    wallet = relationship("Wallet", back_populates="user", cascade="all, delete-orphan")
+    payment_methods = relationship("PaymentMethod", back_populates="user", cascade="all, delete-orphan")
+    billing_details = relationship("BillingDetails", back_populates="user", uselist=False, cascade="all, delete-orphan")
 
     def __repr__(self):
         """Provides a detailed string representation of the User object."""
