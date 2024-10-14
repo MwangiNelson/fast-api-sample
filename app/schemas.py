@@ -277,4 +277,4 @@ class all_corporate_response(CorporateDataSchema):
     """
     Schema to return all corporateobjects and their kyc documents, inheriting from CorporateDataSchema.
     """
-    kyc_document: Optional[str] = None
+    kyc_documents: list[str]

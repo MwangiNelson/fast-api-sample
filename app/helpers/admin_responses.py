@@ -144,3 +144,50 @@ delete_corporate_response = {
 
 }
 
+get_corporate_kyc_documents_response = {
+    403: {
+        "description": "Forbidden - Admin privileges required.",
+        "content": {
+            "application/json": {
+                "example": {
+                    "status": "forbidden",
+                    "message": "Admin privileges required.",
+                    "data": None
+                }
+            }
+        }
+    },
+    404: {
+        "description": "Not Found - The requested corporate was not found.",
+        "content": {
+            "application/json": {
+                "example": {
+                    "status": "error",
+                    "message": "Corporate with id 123456 not found.",
+                    "data": None
+                }
+            }
+            },
+    200: {
+        "description": "All KYC documents fetched successfully.",
+        "content": {
+            "application/json": {
+                "example": {
+                    "status": "success",
+                    "message": "All KYC documents fetched successfully.",
+                    "data": {
+                        "kyc_documents": [
+                            {
+                                "id": 1,
+                                "file_path": "https://example.com/kyc_document_1.pdf",
+                                "uploaded_at": "2024-09-13T05:25:00"
+                            }
+                        ]
+                    }
+                }
+            }
+        }
+    },
+    **common_responses
+}
+}
