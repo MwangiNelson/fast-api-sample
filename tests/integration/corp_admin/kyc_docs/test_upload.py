@@ -119,7 +119,7 @@ async def test_kyc_upload_corporate_not_found(override_get_current_user, mocker,
 @pytest.mark.asyncio(loop_scope='session')
 async def test_kyc_upload_blob_storage_failure(override_get_current_user, mocker, session):
     """
-    Test KYC document upload when the file upload to Azure Blob Storage fails.
+    Test KYC document upload when the file upload to Cloud Storage fails.
     """
     async for session_instance in session:
         mocker.patch('app.repositories.user_repository.db.session', session_instance)
@@ -131,7 +131,7 @@ async def test_kyc_upload_blob_storage_failure(override_get_current_user, mocker
             mock_save_file_to_blob = AsyncMock(side_effect=Exception("Blob storage error"))
             
             # The patch should target the module where the function is used, not where it’s defined.
-            mocker.patch('app.controllers.corporate.kyc_controller.save_file_to_blob', mock_save_file_to_blob)
+            mocker.patch('app.controllers.corporate.kyc_controller.GCPStorageService.save_file', mock_save_file_to_blob)
 
             test_file = UploadFile(filename="test_kyc_document.pdf", file=io.BytesIO(b"Dummy content"))
 
