@@ -6,7 +6,7 @@ from app.repositories.kyc_repository import KycRepo
 from app.models.kyc_document import DocumentType, KycDocument, DocumentStatus
 from app.helpers.logging_config import get_logger
 from app.schemas import TokenDataSchema, UserRole
-from app.utils.file_handler import save_file_to_blob
+from app.services.gcp_storage_service import GCPStorageService
 
 logger = get_logger(__name__)
 
@@ -28,20 +28,20 @@ async def upload_kyc_document(file: UploadFile, document_type: DocumentType, cur
         if not user:
             raise HTTPException(status_code=404, detail="User not found.")
 
-        # Fetch the corporate details using the corporate ID
+        # Fetches the corporate details using the corporate ID
         corporate = await CorporateRepo.get_by_id(user.corporate_id)
         if not corporate:
             raise HTTPException(status_code=404, detail="Corporate details not found.")
 
-        # Upload the file to Azure Blob Storage in a company-specific folder
+        # Uploads the file to Google Cloud Storage in a company-specific folder
         try:
-            file_url = await save_file_to_blob(file, company_name=corporate.corporate_name)
-            logger.info(f"File uploaded to Azure Blob Storage: {file_url}")
+            file_url = await GCPStorageService().save_file(file, company_name=corporate.corporate_name)
+            logger.info(f"File uploaded to Google Cloud Storage: {file_url}")
         except Exception as e:
-            logger.error(f"Error uploading file to Azure: {e}")
-            raise HTTPException(status_code=500, detail="Failed to upload the KYC document to Azure Blob Storage.")
+            logger.error(f"Error uploading file to Google Cloud Storage: {e}")
+            raise HTTPException(status_code=500, detail="Failed to upload the KYC document to Google Cloud Storage.")
 
-        # Create a KYC document record in the database
+        # Creates a KYC document record in the database
         new_kyc_doc = KycDocument(
             corporate_id=user.corporate_id,
             document_type=document_type,
