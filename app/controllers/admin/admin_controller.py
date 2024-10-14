@@ -1,13 +1,15 @@
 from fastapi import Response, status
 from fastapi import HTTPException
+from app.config import db
 
 from app.config import commit_rollback, db
 from app.helpers.logging_config import get_logger
 from app.models.kyc_document import DocumentStatus
 from app.repositories.admin_repository import AdminRepo
 from app.repositories.corporate_repository import CorporateRepo
+from app.repositories.user_repository import UserRepo
 from app.repositories.kyc_repository import KycRepo
-from app.schemas import AllUsersResponseSchema,all_corporate_response
+from app.schemas import AllUsersResponseSchema, all_corporate_response
 
 
 logger = get_logger(__name__)
@@ -27,7 +29,7 @@ async def all_users(response: Response) -> dict:
         response.status_code = status.HTTP_404_NOT_FOUND
         raise HTTPException(status_code=404, detail="No users found")
     
-    users= [
+    users = [
         AllUsersResponseSchema(
             id=user.id,
             created_at=user.created_at,
@@ -37,9 +39,10 @@ async def all_users(response: Response) -> dict:
             email=user.email,
             verified=user.verified,
             role=user.role.role_name if user.role else None,
-            corporate=corporate.name if (corporate := user.corporate) else None,
+            corporate=user.corporate.corporate_name if user.corporate else None,  # Updated this line
+            corporate_id=user.corporate.id if user.corporate else None,
             subscription_type=user.subscriptions[0].subscription_type.name if user.subscriptions else None
-        )
+            )
         for user in users
     ]
     return {"users": users}
@@ -111,3 +114,47 @@ async def update_kyc_document_status(document_id: int, new_status: DocumentStatu
         logger.error(f"Failed to update KYC document status: {str(e)}")
         raise HTTPException(status_code=500, detail="An error occurred while updating the KYC document status.")
 
+
+async def delete_corporate(corporate_id: int) -> dict:
+    """
+    Deletes a corporate from the database.
+
+    Args:
+        corporate_id (int): The id of the corporate to delete.
+
+    Returns:
+        dict: A dictionary containing the message of the operation.
+    """
+    corporate = await CorporateRepo.get_by_id(corporate_id)
+    if not corporate:
+        raise HTTPException(status_code=404, detail=f"Corporate with id {corporate_id} not found")
+    result = await AdminRepo.delete_corporate(corporate_id)
+    return result
+
+async def get_corporate_kyc_documents(corporate_id: int) -> dict:
+    """
+    Fetches all kyc documents for a corporate.
+
+    Args:
+        corporate_id (int): The id of the corporate to fetch kyc documents for.
+
+    Returns:
+        dict: A dictionary of all kyc documents for the corporate.
+    """
+    corporate = await KycRepo.get_documents_by_corporate_id(corporate_id, db)
+    if not corporate:
+        raise HTTPException(status_code=404, detail=f"No kyc documents found for corporate with id {corporate_id}")
+    
+    return {
+        "kyc_documents": [
+            {
+                "id": kyc_doc.id,
+                "document_type": kyc_doc.document_type,
+                "corporate_id": kyc_doc.corporate_id,
+                "file_path": kyc_doc.file_path,
+                "status": kyc_doc.status.value,
+                "uploaded_at": kyc_doc.created_at
+            } 
+            for kyc_doc in corporate
+        ]
+    }

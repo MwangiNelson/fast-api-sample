@@ -59,6 +59,46 @@ not_found_response = {
 
 # Combining common responses without duplication
 common_responses = {**unprocessable_entity_response, **internal_server_error_response}
+delete_corporate_response = {
+    403: {
+        "description": "Forbidden - Admin privileges required.",
+        "content": {
+            "application/json": {
+                "example": {
+                    "status": "forbidden",
+                    "message": "Admin privileges required.",
+                    "data": None
+                }
+            }
+        }
+    },
+    404: {
+        "description": "Not Found - The requested corporate was not found.",
+        "content": {
+            "application/json": {
+                "example": {
+                    "status": "error",
+                    "message": "Corporate with id :corporate_id not found.",
+                    "data": None
+                }
+            }
+        }
+    },
+    200: {
+        "description": "Corporate deleted successfully.",
+        "content": {
+            "application/json": {
+                "example": {
+                    "status": "success",
+                    "message": "Corporate deleted successfully.",
+                    "data": None
+                }
+            }
+        }
+    },
+    **common_responses
+
+}
 
 get_all_users_response = {
     403: {
@@ -93,6 +133,56 @@ get_all_users_response = {
                                 "verified": "false",
                                 "subscription_type": "free",
                                 "corporate": "Red Ventures"
+                            }
+                        ]
+                    }
+                }
+            }
+        }
+    },
+    **common_responses
+}
+
+
+
+get_corporate_kyc_documents_response = {
+    403: {
+        "description": "Forbidden - Admin privileges required.",
+        "content": {
+            "application/json": {
+                "example": {
+                    "status": "forbidden",
+                    "message": "Admin privileges required.",
+                    "data": None
+                }
+            }
+        }
+    },
+    404: {
+        "description": "Not Found - The requested corporate was not found.",
+        "content": {
+            "application/json": {
+                "example": {
+                    "status": "error",
+                    "message": "Corporate with id 123456 not found.",
+                    "data": None
+                }
+            }
+            },
+    200: {
+        "description": "All KYC documents fetched successfully.",
+        "content": {
+            "application/json": {
+                "example": {
+                    "status": "success",
+
+                    "message": "All KYC documents fetched successfully.",
+                    "data": {
+                        "kyc_documents": [
+                            {
+                                "id": 1,
+                                "file_path": "https://example.com/kyc_document_1.pdf",
+                                "uploaded_at": "2024-09-13T05:25:00"
                             }
                         ]
                     }

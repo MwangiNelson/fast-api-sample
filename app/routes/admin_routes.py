@@ -1,20 +1,21 @@
+import mimetypes
 from typing import Annotated
+from urllib.parse import unquote
+
+from decouple import config
 from fastapi import APIRouter, Depends, HTTPException, status, Response, Body
-from app.controllers.admin.admin_controller import all_users, all_corporates, update_kyc_document_status
+
+from app.controllers.admin.admin_controller import all_users, all_corporates, update_kyc_document_status, delete_corporate, get_corporate_kyc_documents
 from app.controllers.corporate.kyc_controller import list_kyc_documents
+from app.helpers.admin_responses import kyc_document_status_update_response, get_all_users_response, delete_corporate_response, get_corporate_kyc_documents_response
+from app.helpers import ApiResponse
+from app.helpers.logging_config import get_logger
 from app.helpers.responses.common_responses import common_responses
-from app.helpers.admin_responses import kyc_document_status_update_response
+from app.models.corporate import VerificationStatus
 from app.models.kyc_document import DocumentStatus
 from app.repositories.auth_repository import JWTBearer, admin_permission_required, admin_role_required, get_current_user
-from ..schemas import AllUsersResponseSchema, ResponseSchema, TokenDataSchema
-from ..helpers.admin_responses import get_all_users_response
-from ..helpers.logging_config import get_logger
-from ..helpers import ApiResponse
-from app.models.corporate import VerificationStatus
+from app.schemas import AllUsersResponseSchema, ResponseSchema, TokenDataSchema
 from app.utils.downloadfiles import download_kyc_document_service
-from urllib.parse import unquote
-from decouple import config
-import mimetypes
 
 logger = get_logger(__name__)
 
@@ -200,3 +201,71 @@ async def update_kyc_document_status_route(
         response.status_code = status.HTTP_500_INTERNAL_SERVER_ERROR
         return ApiResponse.create_response(message="An error occurred while updating the KYC document status", status="error", data=None)
     
+#delete corporate
+@router.delete('/corporates/{corporate_id}',
+    response_model=ResponseSchema,
+    status_code=status.HTTP_200_OK,
+    responses=delete_corporate_response,
+    dependencies=[Depends(admin_role_required)]
+)
+
+async def delete_corporate_route(response: Response, corporate_id: str, token: str = Depends(JWTBearer())):
+    """
+    This route deletes a corporate object from the database.
+    only users with admin privileges can access this route
+
+    Args:
+        response (Response): The response object to return the users.
+        corporate_id (str): The id of the corporate to delete.
+        token (str): The token to verify the user's role.
+
+    Returns:
+    ResponseSchema: Includes the status, message, and response data.
+    """
+    try:
+        # Call the service function to delete the corporate
+        data = await delete_corporate(corporate_id)
+        
+        # Return the response
+        return ApiResponse.create_response(data=data, message="Corporate deleted successfully", status="success")
+    except HTTPException as e:
+        response.status_code = e.status_code
+        return ApiResponse.create_response(message=e.detail, status="error",data=None)
+    except Exception as e:
+        logger.error(f"THe following error occurred: {e}")
+        response.status_code = status.HTTP_500_INTERNAL_SERVER_ERROR
+        return ApiResponse.create_response(message="An error occurred while deleting corporate", status="error",data=None)
+
+#list of kycdocs belonging to a corporate
+@router.get('/corporate/{corporate_id}/kyc_documents',
+    status_code=status.HTTP_200_OK,
+    responses= get_corporate_kyc_documents_response,
+    dependencies=[Depends(admin_role_required)]
+)
+
+async def get_corporate_kyc_documents_route(response: Response, corporate_id: int, token: str = Depends(JWTBearer())):
+    """
+    This route fetches all kyc documents uploaded by a corporate.
+    only users with admin privileges can access this route
+
+    Args:
+        corporate_id (int): The id of the corporate whose kyc documents are to be fetched.
+        token (str): The token to verify the user's role.
+
+    Returns:
+        dict: containing status, message and data(the ky documents attributes)
+    """
+
+    try:
+        # Call the service function to get the kyc documents
+        data = await get_corporate_kyc_documents(corporate_id)
+
+        # Return the data as a response
+        return ApiResponse.create_response(data=data, message="KYC documents fetched successfully", status="success")
+
+    except HTTPException as http_exc:
+        raise http_exc
+    except Exception as e:
+        # Log and handle any unexpected errors
+        logger.error(f"An unexpected error occurred: {e}")
+        raise HTTPException(status_code=500, detail="An unexpected error occurred.")
