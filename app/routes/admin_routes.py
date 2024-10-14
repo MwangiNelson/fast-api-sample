@@ -1,6 +1,6 @@
 from typing import Annotated
 from fastapi import APIRouter, Depends, HTTPException, status, Response, Body
-from app.controllers.admin_controller import update_kyc_document_status
+from app.controllers.admin.admin_controller import all_users, all_corporates, update_kyc_document_status
 from app.controllers.corporate.kyc_controller import list_kyc_documents
 from app.helpers.responses.common_responses import common_responses
 from app.helpers.admin_responses import kyc_document_status_update_response
@@ -8,7 +8,6 @@ from app.models.kyc_document import DocumentStatus
 from app.repositories.auth_repository import JWTBearer, admin_permission_required, admin_role_required, get_current_user
 from ..schemas import AllUsersResponseSchema, ResponseSchema, TokenDataSchema
 from ..helpers.admin_responses import get_all_users_response
-from ..controllers.admin.admin_controller import all_users, all_corporates
 from ..helpers.logging_config import get_logger
 from ..helpers import ApiResponse
 from app.models.corporate import VerificationStatus
