@@ -1,16 +1,21 @@
-from typing import Annotated
-from fastapi import APIRouter, Depends, HTTPException, status, Response, Body
-from app.repositories.auth_repository import JWTBearer, admin_role_required
-from ..schemas import AllUsersResponseSchema, ResponseSchema
-from ..helpers.admin_responses import get_all_users_response, delete_corporate_response, get_corporate_kyc_documents_response
-from ..controllers.admin.admin_controller import all_users, all_corporates, delete_corporate, get_corporate_kyc_documents, delete_user
-from ..helpers.logging_config import get_logger
-from ..helpers import ApiResponse
-from app.models.corporate import VerificationStatus
-from app.utils.downloadfiles import download_kyc_document_service
-from urllib.parse import unquote
-from decouple import config
 import mimetypes
+from typing import Annotated
+from urllib.parse import unquote
+
+from decouple import config
+from fastapi import APIRouter, Depends, HTTPException, status, Response, Body
+
+from app.controllers.admin.admin_controller import all_users, all_corporates, update_kyc_document_status, delete_corporate, get_corporate_kyc_documents
+from app.controllers.corporate.kyc_controller import list_kyc_documents
+from app.helpers.admin_responses import kyc_document_status_update_response, get_all_users_response, delete_corporate_response, get_corporate_kyc_documents_response
+from app.helpers import ApiResponse
+from app.helpers.logging_config import get_logger
+from app.helpers.responses.common_responses import common_responses
+from app.models.corporate import VerificationStatus
+from app.models.kyc_document import DocumentStatus
+from app.repositories.auth_repository import JWTBearer, admin_permission_required, admin_role_required, get_current_user
+from app.schemas import AllUsersResponseSchema, ResponseSchema, TokenDataSchema
+from app.utils.downloadfiles import download_kyc_document_service
 
 logger = get_logger(__name__)
 
@@ -126,6 +131,76 @@ async def download_kyc_document(response: Response, file_url: str, token: str = 
         logger.error(f"An unexpected error occurred: {e}")
         raise HTTPException(status_code=500, detail="An unexpected error occurred.")
 
+@router.get('/kyc_documents',
+            response_model=ResponseSchema,
+            responses={**common_responses},
+            status_code=status.HTTP_200_OK,
+            summary="List KYC documents")
+@admin_permission_required("corporate_documents", "view")
+async def list_kyc_documents_route(response: Response, current_user: TokenDataSchema = Depends(get_current_user)):
+    """
+    Route to list KYC documents based on the user's role.
+
+    Args:
+        current_user (TokenDataSchema): The current authenticated user.
+
+    Returns:
+        ResponseSchema: A list of KYC documents available for the user's role.
+    """
+    try:
+        # Call the controller function to list the documents
+        result = await list_kyc_documents(current_user)
+
+        # Return a consistent response
+        return ApiResponse.create_response(
+            message=result['message'],
+            status=result['status'],
+            data={"kyc_documents": result['kyc_documents']}
+        )
+
+    except HTTPException as e:
+        response.status_code = e.status_code
+        return ApiResponse.create_response(message=e.detail, status="error", data=None)
+    except Exception as e:
+        logger.error(f"Unexpected error occurred while listing KYC documents: {str(e)}")
+        response.status_code = status.HTTP_500_INTERNAL_SERVER_ERROR
+        return ApiResponse.create_response(message="An error occurred while listing KYC documents", status="error", data=None)
+
+@router.patch('/kyc_document/{document_id}/update_status',
+              responses={**common_responses, **kyc_document_status_update_response},
+              response_model=ResponseSchema,
+              status_code=status.HTTP_200_OK,
+              summary="Update KYC document status")
+@admin_permission_required("corporate_documents", "approve")
+async def update_kyc_document_status_route(
+    document_id: int,
+    new_status: DocumentStatus,
+    response: Response,
+    current_user: TokenDataSchema = Depends(get_current_user)
+):
+    """
+    Route for updating the status of a KYC document.
+    
+    Args:
+        document_id (int): The ID of the KYC document to update.
+        new_status (DocumentStatus): The new status of the document.
+        token (str): JWT token for authentication.
+        current_user (TokenDataSchema): The current authenticated user (for role validation).
+    Returns:
+        Standard response with the status of the operation.
+    """
+    try:
+        # Call the controller function to handle the logic
+        result = await update_kyc_document_status(document_id, new_status)
+        return ApiResponse.create_response(data=None, message=result['message'], status=result['status'])
+    except HTTPException as e:
+        response.status_code = e.status_code
+        return ApiResponse.create_response(message=e.detail, status="error", data=None)
+    except Exception as e:
+        logger.error(f"Unexpected error occurred: {str(e)}")
+        response.status_code = status.HTTP_500_INTERNAL_SERVER_ERROR
+        return ApiResponse.create_response(message="An error occurred while updating the KYC document status", status="error", data=None)
+    
 #delete corporate
 @router.delete('/corporates/{corporate_id}',
     response_model=ResponseSchema,

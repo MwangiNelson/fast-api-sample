@@ -3,7 +3,7 @@ from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query, U
 
 from app.controllers.corporate.corporate_user_controller import create_corporate_user, delete_corporate_user, list_corporate_users
 from app.controllers.corporate.profile_controller import get_corporate_profile
-from app.controllers.corporate.kyc_controller import upload_kyc_document
+from app.controllers.corporate.kyc_controller import list_kyc_documents, upload_kyc_document
 from app.controllers.corporate.payment_method_controller import add_payment_method, delete_existing_payment_method, get_payment_methods, update_existing_payment_method
 from app.helpers import ApiResponse
 from app.helpers.responses.common_responses import common_responses
@@ -417,3 +417,39 @@ async def delete_user_route(
             status="error",
             data=None
         )
+
+
+@router.get('/kyc_documents',
+            responses={**common_responses},
+            response_model=ResponseSchema,
+            status_code=status.HTTP_200_OK,
+            summary="List KYC documents")
+@corporate_admin_permission_required("corporate_documents", "view_own")
+async def list_kyc_documents_route(response: Response, current_user: TokenDataSchema = Depends(get_current_user)):
+    """
+    Route to list KYC documents based on the user's role.
+
+    Args:
+        current_user (TokenDataSchema): The current authenticated user.
+
+    Returns:
+        ResponseSchema: A list of KYC documents available for the user's role.
+    """
+    try:
+        # Call the controller function to list the documents
+        result = await list_kyc_documents(current_user)
+
+        # Return a consistent response
+        return ApiResponse.create_response(
+            message=result['message'],
+            status=result['status'],
+            data={"kyc_documents": result['kyc_documents']}
+        )
+
+    except HTTPException as e:
+        response.status_code = e.status_code
+        return ApiResponse.create_response(message=e.detail, status="error", data=None)
+    except Exception as e:
+        logger.error(f"Unexpected error occurred while listing KYC documents: {str(e)}")
+        response.status_code = status.HTTP_500_INTERNAL_SERVER_ERROR
+        return ApiResponse.create_response(message="An error occurred while listing KYC documents", status="error", data=None)

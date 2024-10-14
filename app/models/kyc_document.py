@@ -43,3 +43,14 @@ class KycDocument(Base):
             f"<KycDocument(id={self.id}, document_type={self.document_type}, status={self.status}, "
             f"uploaded_by_user_id={self.uploaded_by_user_id}, created_at={self.created_at})>"
         )
+    
+    def to_dict(self):
+        """Converts the KycDocument object into a dictionary."""
+        return {
+            "id": self.id,
+            "document_type": self.document_type,
+            "corporate_id": self.corporate_id,
+            "file_path": self.file_path,
+            "status": self.status.value,
+            "uploaded_at": self.created_at
+        }
