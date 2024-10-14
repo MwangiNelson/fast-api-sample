@@ -26,7 +26,7 @@ class PaymentMethod(Base):
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
     user_id: Mapped[int] = mapped_column(Integer, ForeignKey('users.id'), nullable=True)
-    corporate_id: Mapped[int] = mapped_column(Integer, ForeignKey('corporates.id'), nullable=True)
+    corporate_id: Mapped[int] = mapped_column(Integer, ForeignKey('corporates.id', ondelete="CASCADE"), nullable=True)
     address: Mapped[str] = mapped_column(String(255))
     method_name: Mapped[PaymentMethodType] = mapped_column(Enum(PaymentMethodType), nullable=False)
     payment_details: Mapped[str] = mapped_column(String(255)) # e.g. card number, bank account number, etc
