@@ -3,7 +3,7 @@ from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query, U
 
 from app.controllers.corporate.corporate_user_controller import create_corporate_user, delete_corporate_user, list_corporate_users
 from app.controllers.corporate.profile_controller import get_corporate_profile
-from app.controllers.corporate.kyc_controller import list_kyc_documents, upload_kyc_document
+from app.controllers.corporate.kyc_controller import list_kyc_documents, upload_or_replace_kyc_document
 from app.controllers.corporate.payment_method_controller import add_payment_method, delete_existing_payment_method, get_payment_methods, update_existing_payment_method
 from app.helpers import ApiResponse
 from app.helpers.responses.common_responses import common_responses
@@ -35,6 +35,7 @@ async def upload_kyc(
     response: Response,
     file: UploadFile = File(...),
     document_type: DocumentType = Form(...),
+    overwrite: bool = Form(False),
     current_user: TokenDataSchema = Depends(get_current_user)
 ):
     """
@@ -42,14 +43,16 @@ async def upload_kyc(
 
     Args:
         file (UploadFile): The KYC document file to be uploaded.
-        current_user (BaseUserDataSchema): The current authenticated user object.
+        document_type (DocumentType): The type of document being uploaded.
+        overwrite (bool): Flag to determine if existing documents should be overwritten.
+        current_user (TokenDataSchema): The current authenticated user object.
 
     Returns:
         ResponseSchema: Success message and details of the uploaded document.
     """
     try:
         # Perform the document upload
-        upload_response = await upload_kyc_document(file, document_type, current_user)
+        upload_response = await upload_or_replace_kyc_document(file, document_type, current_user, overwrite)
         # Return a consistent response format
         return ApiResponse.create_response(
             message="KYC document uploaded successfully.",

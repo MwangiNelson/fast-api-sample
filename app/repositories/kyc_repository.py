@@ -31,6 +31,7 @@ class KycRepo(BaseRepo):
         return kyc_document
     
     @classmethod
+    @db_error_handler
     async def get_documents_by_corporate_id(cls, corporate_id: int, db: AsyncSession) -> list[KycDocument]:
         """
         Retrieves all KYC documents associated with a specific corporate ID.
