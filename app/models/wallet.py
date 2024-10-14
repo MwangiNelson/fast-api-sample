@@ -12,6 +12,8 @@ class Wallet(Base):
     __tablename__ = 'wallets'
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    user_id: Mapped[int] = mapped_column(Integer, ForeignKey('users.id'), nullable=True)
+    corporate_id: Mapped[int] = mapped_column(Integer, ForeignKey('corporates.id', ondelete="CASCADE"), nullable=True)
     user_id: Mapped[int] = mapped_column(Integer, ForeignKey('users.id', ondelete="CASCADE"), nullable=False)
     corporate_id: Mapped[int] = mapped_column(Integer, ForeignKey('corporates.id'), nullable=True)
     currency: Mapped[str] = mapped_column(String(255), nullable=True) #e.g. KES, USD, EUR
@@ -22,4 +24,4 @@ class Wallet(Base):
     # Relationships
     user = relationship("User", back_populates="wallet")
     corporate = relationship("Corporate", back_populates="wallet")
-    transactions = relationship("Transaction", back_populates="wallet")
+    transactions = relationship("Transaction", back_populates="wallet", cascade="all, delete-orphan")

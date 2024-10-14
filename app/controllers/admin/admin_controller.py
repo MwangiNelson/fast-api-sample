@@ -3,6 +3,8 @@ from fastapi import HTTPException
 from app.config import db
 
 from ...repositories.admin_repository import AdminRepo
+from ...repositories.corporate_repository import CorporateRepo
+from ...repositories.user_repository import UserRepo
 from ...repositories.kyc_repository import KycRepo
 from ...repositories.user_repository import UserRepo
 from ...schemas import AllUsersResponseSchema,all_corporate_response
@@ -25,7 +27,7 @@ async def all_users(response: Response) -> dict:
         response.status_code = status.HTTP_404_NOT_FOUND
         raise HTTPException(status_code=404, detail="No users found")
     
-    users= [
+    users = [
         AllUsersResponseSchema(
             id=user.id,
             created_at=user.created_at,
@@ -35,9 +37,11 @@ async def all_users(response: Response) -> dict:
             email=user.email,
             verified=user.verified,
             role=user.role.role_name if user.role else None,
+            corporate=user.corporate.corporate_name if user.corporate else None,  # Updated this line
+            corporate_id=user.corporate.id if user.corporate else None,
             corporate=corporate.corporate_name if (corporate := user.corporate) else None,
             subscription_type=user.subscriptions[0].subscription_type.name if user.subscriptions else None
-        )
+            )
         for user in users
     ]
     return {"users": users}
@@ -69,6 +73,22 @@ async def all_corporates(verification_status) -> dict:
     ]
     return {"corporates": corporates}
 
+
+async def delete_corporate(corporate_id: int) -> dict:
+    """
+    Deletes a corporate from the database.
+
+    Args:
+        corporate_id (int): The id of the corporate to delete.
+
+    Returns:
+        dict: A dictionary containing the message of the operation.
+    """
+    corporate = await CorporateRepo.get_by_id(corporate_id)
+    if not corporate:
+        raise HTTPException(status_code=404, detail=f"Corporate with id {corporate_id} not found")
+    result = await AdminRepo.delete_corporate(corporate_id)
+    return result
 
 async def get_corporate_kyc_documents(corporate_id: int) -> dict:
     """

@@ -19,7 +19,7 @@ class BillingDetails(Base):
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
     billing_name: Mapped[str] = mapped_column(String(255), nullable=False)  # Name for the billing account
-    corporate_id: Mapped[Optional[int]] = mapped_column(ForeignKey('corporates.id'), nullable=True)  # Link to corporate if applicable
+    corporate_id: Mapped[Optional[int]] = mapped_column(ForeignKey('corporates.id', ondelete="CASCADE"), nullable=True)  # Link to corporate if applicable
     user_id: Mapped[Optional[int]] = mapped_column(ForeignKey('users.id', ondelete="CASCADE"), nullable=True)  # Link to user if applicable
     billing_address: Mapped[str] = mapped_column(String(255), nullable=True)  # Address used for billing
     status: Mapped[BillingStatus] = mapped_column(Enum(BillingStatus), default=BillingStatus.ACTIVE)  # Status of the billing
