@@ -200,6 +200,7 @@ async def get_current_user(token: str = Depends(JWTBearer())) -> TokenDataSchema
         logger.error(f"Error fetching current user: {e}")
         raise HTTPException(status_code=401, detail="Could not validate credentials.")
 
+# Decorator for Corporate Admins with specific permissions check
 def corporate_admin_permission_required(category: str, required_permission: str):
     def decorator(func):
         @wraps(func)
@@ -223,6 +224,32 @@ def corporate_admin_permission_required(category: str, required_permission: str)
 
         return wrapper
     return decorator
+
+# Decorator for Admins with full permissions check
+def admin_permission_required(category: str, required_permission: str):
+    def decorator(func):
+        @wraps(func)
+        async def wrapper(*args, current_user: TokenDataSchema = Depends(get_current_user), **kwargs):
+            # Ensures the user is an Admin
+            if current_user.role_name != UserRole.ADMIN.value:
+                raise HTTPException(status_code=403, detail="Admin role required.")
+
+            # Checks if the permission category exists in the user's permissions
+            if category not in current_user.permissions:
+                logger.error(f"Permission category '{category}' not found in user permissions.")
+                raise HTTPException(status_code=403, detail=f"Permission category '{category}' not found.")
+
+            # Check if the user has the necessary permission in that category
+            if required_permission not in current_user.permissions[category]:
+                logger.error(f"Permission denied for '{required_permission}' in category '{category}'.")
+                raise HTTPException(status_code=403, detail="Permission denied.")
+
+            # Call the decorated function if all checks pass
+            return await func(*args, current_user=current_user, **kwargs)
+
+        return wrapper
+    return decorator
+
 
 async def admin_role_required(token: str = Depends(JWTBearer())):
     try:

@@ -59,6 +59,46 @@ not_found_response = {
 
 # Combining common responses without duplication
 common_responses = {**unprocessable_entity_response, **internal_server_error_response}
+delete_corporate_response = {
+    403: {
+        "description": "Forbidden - Admin privileges required.",
+        "content": {
+            "application/json": {
+                "example": {
+                    "status": "forbidden",
+                    "message": "Admin privileges required.",
+                    "data": None
+                }
+            }
+        }
+    },
+    404: {
+        "description": "Not Found - The requested corporate was not found.",
+        "content": {
+            "application/json": {
+                "example": {
+                    "status": "error",
+                    "message": "Corporate with id :corporate_id not found.",
+                    "data": None
+                }
+            }
+        }
+    },
+    200: {
+        "description": "Corporate deleted successfully.",
+        "content": {
+            "application/json": {
+                "example": {
+                    "status": "success",
+                    "message": "Corporate deleted successfully.",
+                    "data": None
+                }
+            }
+        }
+    },
+    **common_responses
+
+}
 
 get_all_users_response = {
     403: {
@@ -101,48 +141,9 @@ get_all_users_response = {
         }
     },
     **common_responses
-
 }
-delete_corporate_response = {
-    403: {
-        "description": "Forbidden - Admin privileges required.",
-        "content": {
-            "application/json": {
-                "example": {
-                    "status": "forbidden",
-                    "message": "Admin privileges required.",
-                    "data": None
-                }
-            }
-        }
-    },
-    404: {
-        "description": "Not Found - The requested corporate was not found.",
-        "content": {
-            "application/json": {
-                "example": {
-                    "status": "error",
-                    "message": "Corporate with id :corporate_id not found.",
-                    "data": None
-                }
-            }
-        }
-    },
-    200: {
-        "description": "Corporate deleted successfully.",
-        "content": {
-            "application/json": {
-                "example": {
-                    "status": "success",
-                    "message": "Corporate deleted successfully.",
-                    "data": None
-                }
-            }
-        }
-    },
-    **common_responses
 
-}
+
 
 get_corporate_kyc_documents_response = {
     403: {
@@ -174,6 +175,7 @@ get_corporate_kyc_documents_response = {
             "application/json": {
                 "example": {
                     "status": "success",
+
                     "message": "All KYC documents fetched successfully.",
                     "data": {
                         "kyc_documents": [
@@ -190,4 +192,18 @@ get_corporate_kyc_documents_response = {
     },
     **common_responses
 }
+
+kyc_document_status_update_response = {
+    200: {
+        "description": "KYC document status updated successfully.",
+        "content": {
+            "application/json": {
+                "example": {
+                    "status": "success",
+                    "message": "KYC document status updated successfully.",
+                    "data": None
+                }
+            }
+        }
+    }
 }

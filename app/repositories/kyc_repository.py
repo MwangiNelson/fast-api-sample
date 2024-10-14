@@ -61,3 +61,23 @@ class KycRepo(BaseRepo):
         qry = select(cls.model).where(cls.model.uploaded_by_user_id == user_id)
         result = await db.execute(qry)
         return result.scalars().all()
+    
+    @classmethod
+    @db_error_handler
+    async def list_kyc_documents(cls, corporate_id: int = None, db: AsyncSession = None) -> list[KycDocument]:
+        """
+        List KYC documents. Optionally filter by corporate ID.
+
+        Args:
+            corporate_id (int): The corporate ID to filter documents by.
+            db (AsyncSession): Database session.
+
+        Returns:
+            list[KycDocument]: List of KYC documents.
+        """
+        query = select(cls.model)
+        if corporate_id:
+            query = query.where(cls.model.corporate_id == corporate_id)
+        
+        result = await db.execute(query)
+        return result.scalars().all()
