@@ -192,6 +192,7 @@ get_corporate_kyc_documents_response = {
     },
     **common_responses
 }
+}
 
 kyc_document_status_update_response = {
     200: {
