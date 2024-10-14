@@ -3,9 +3,7 @@ from fastapi import APIRouter, Depends, HTTPException, status, Response, Body
 from app.repositories.auth_repository import JWTBearer, admin_role_required
 from ..schemas import AllUsersResponseSchema, ResponseSchema
 from ..helpers.admin_responses import get_all_users_response, delete_corporate_response, get_corporate_kyc_documents_response
-from ..controllers.admin.admin_controller import all_users, all_corporates, delete_corporate, get_corporate_kyc_documents
-from ..helpers.admin_responses import get_all_users_response, get_corporate_kyc_documents_response
-from ..controllers.admin.admin_controller import all_users, all_corporates, get_corporate_kyc_documents, delete_user
+from ..controllers.admin.admin_controller import all_users, all_corporates, delete_corporate, get_corporate_kyc_documents, delete_user
 from ..helpers.logging_config import get_logger
 from ..helpers import ApiResponse
 from app.models.corporate import VerificationStatus

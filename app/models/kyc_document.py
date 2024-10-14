@@ -27,7 +27,6 @@ class KycDocument(Base):
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
     corporate_id: Mapped[int] = mapped_column(ForeignKey('corporates.id', ondelete="CASCADE"), index=True, nullable=True)
     uploaded_by_user_id: Mapped[int] = mapped_column(ForeignKey('users.id'), nullable=False)  # Tracks who uploaded the document
-    corporate_id: Mapped[int] = mapped_column(ForeignKey('corporates.id'), index=True, nullable=True)
     uploaded_by_user_id: Mapped[int] = mapped_column(ForeignKey('users.id', ondelete="CASCADE"), nullable=False)  # Tracks who uploaded the document
     document_type: Mapped[DocumentType] = mapped_column(Enum(DocumentType), nullable=False)
     file_path: Mapped[str] = mapped_column(String(255))
