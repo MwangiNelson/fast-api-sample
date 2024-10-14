@@ -12,6 +12,7 @@ from datetime import datetime, timedelta
 from app.schemas import SubscriptionTypeEnum, UserRole
 from app.utils.config.subscription_type_config import get_default_amount, get_default_duration
 from httpx import AsyncClient, ASGITransport
+import json
 
 import logging
 
@@ -142,69 +143,81 @@ async def seed_user_with_unverified_email(session, expired=False, verified=False
 
 
 async def seed_subscription_types(session):
-    """
-    Seed the initial subscription types into the database if they do not already exist.
-
-    This function ensures that the required subscription types (FREE, BASIC, PREMIUM)
-    are present in the database. If a subscription type already exists, it is not duplicated.
-
-    Args:
-        session (AsyncSession): The database session used to execute queries.
-    """
-    # Fetch existing subscription types
-    existing_types = await session.execute(select(SubscriptionType.name))
-    existing_type_names = {type_[0] for type_ in existing_types.fetchall()}
-
-    subscription_types_to_add = []
-
-    # Define subscription types to be added
-    types_to_check = [
-        SubscriptionTypeEnum.FREE,
-        SubscriptionTypeEnum.BASIC,
-        SubscriptionTypeEnum.PREMIUM,
-    ]
-
-    # Check and prepare new subscription types
-    for type_enum in types_to_check:
-        if type_enum.value not in existing_type_names:
-            new_type = SubscriptionType(
-                name=type_enum.value,
-                amount=get_default_amount(type_enum),
-                duration_in_days=get_default_duration(type_enum),
-                restriction_statement=get_restrictions(type_enum),
-            )
-            subscription_types_to_add.append(new_type)
-
-    # Add new subscription types to session and commit if there are any to add
-    if subscription_types_to_add:
-        session.add_all(subscription_types_to_add)
-        await session.commit()
-
-    # Verify that subscription types were added successfully
-    final_types = await session.execute(select(SubscriptionType.name))
-    final_type_names = {type_[0] for type_ in final_types.fetchall()}
-
-    # Check if all required subscription types are seeded correctly
-    missing_types = {type_enum.value for type_enum in types_to_check} - final_type_names
-    if missing_types:
-        raise Exception(f"Failed to seed subscription types: {', '.join(missing_types)}")
-    else:
-        print("Subscription types seeded successfully.")
-
-async def seed_subscription_types(session):
     """Seed subscription types into the database."""
     subscription_types = [
-        {"name": "FREE", "amount": 0, "duration_in_days": 30, "restriction_statement": '{}', "is_corporate": False, "is_active": True},
-        {"name": "BASIC", "amount": 10, "duration_in_days": 30, "restriction_statement": '{}', "is_corporate": False, "is_active": True},
-        {"name": "PREMIUM", "amount": 20, "duration_in_days": 30, "restriction_statement": '{}', "is_corporate": False, "is_active": True}
+        {
+            "name": "FREE", 
+            "amount": 0, 
+            "duration_in_days": 3650, 
+            "page_limit": 2, 
+            "report_limit": 5, 
+            "upload_frequency": "monthly", 
+            "features": json.dumps([
+                "Limited access to basic features",
+                "Monthly report summary",
+                "Limited page analysis"
+            ]), 
+            "description": "Free plan with basic access to limited features.",
+            "is_corporate": False, 
+            "is_active": True
+        },
+        {
+            "name": "BASIC", 
+            "amount": 10, 
+            "duration_in_days": 30, 
+            "page_limit": 20, 
+            "report_limit": 10, 
+            "upload_frequency": "weekly", 
+            "features": json.dumps([
+                "Analysis of up to 200 pages per month",
+                "Simple spending breakdown by category",
+                "Email report of monthly analysis"
+            ]), 
+            "description": "Basic plan with more features and higher limits.",
+            "is_corporate": False, 
+            "is_active": True
+        },
+        {
+            "name": "PREMIUM", 
+            "amount": 20, 
+            "duration_in_days": 365, 
+            "page_limit": None,  # Unlimited access
+            "report_limit": 50, 
+            "upload_frequency": "daily", 
+            "features": json.dumps([
+                "Unlimited page analysis",
+                "Advanced spending insights",
+                "Customizable reports and dashboards"
+            ]), 
+            "description": "Premium plan with full access to all features.",
+            "is_corporate": False, 
+            "is_active": True
+        }
     ]
+
     for sub_type in subscription_types:
         insert_query = text("""
-            INSERT INTO subscription_types (name, amount, duration_in_days, restriction_statement, is_corporate, is_active)
-            VALUES (:name, :amount, :duration_in_days, :restriction_statement, :is_corporate, :is_active)
-            ON DUPLICATE KEY UPDATE id=id
+            INSERT INTO subscription_types (
+                name, amount, duration_in_days, page_limit, report_limit, 
+                upload_frequency, features, description, is_corporate, is_active
+            )
+            VALUES (
+                :name, :amount, :duration_in_days, :page_limit, :report_limit, 
+                :upload_frequency, :features, :description, :is_corporate, :is_active
+            )
+            ON DUPLICATE KEY UPDATE 
+                amount = VALUES(amount),
+                duration_in_days = VALUES(duration_in_days),
+                page_limit = VALUES(page_limit),
+                report_limit = VALUES(report_limit),
+                upload_frequency = VALUES(upload_frequency),
+                features = VALUES(features),
+                description = VALUES(description),
+                is_corporate = VALUES(is_corporate),
+                is_active = VALUES(is_active)
         """)
         await session.execute(insert_query, sub_type)
+
     await session.commit()
 
 
@@ -301,6 +314,29 @@ async def seed_wallet(session, user_id=None, corporate_id=None):
     await session.commit()
     return wallet_data
 
+#seed payment method for a user or corporate
+async def seed_payment_method(session, user_id=None, corporate_id=None):
+    """
+    Seed payment method details for a user or corporate.
+    """
+    payment_method_data = {
+        "id": 1,
+        "user_id": user_id,
+        "corporate_id": corporate_id,
+        "address": "123 Payment Lane, Payment City",
+        "method_name": "visa",
+        "payment_details": "1234567890",
+        "status": "active"
+    }
+
+    insert_payment_method_query = text("""
+        INSERT INTO payment_methods (id, user_id, corporate_id, address, method_name, payment_details, status)
+        VALUES (:id, :user_id, :corporate_id, :address, :method_name, :payment_details, :status)
+    """)
+
+    await session.execute(insert_payment_method_query, payment_method_data)
+    await session.commit()
+    return payment_method_data
 
     
 

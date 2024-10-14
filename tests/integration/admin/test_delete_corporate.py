@@ -1,4 +1,9 @@
+from datetime import datetime
 from unittest.mock import AsyncMock
+from app.models.billing_detail import BillingDetails, BillingStatus
+from app.models.payment_methods import PaymentMethod, PaymentMethodStatus, PaymentMethodType
+from app.models.subscription import Subscription, SubscriptionStatus
+from app.models.wallet import Wallet
 from app.schemas import TokenDataSchema
 import pytest
 from httpx import AsyncClient, ASGITransport
@@ -6,7 +11,7 @@ from fastapi import HTTPException
 from sqlalchemy.sql import text
 import io
 from app.main import app
-from tests.integration.test_utils import create_admin_locally, insert_mock_admin_user, seed_roles_locally, seed_corporate_and_user, seed_roles, seed_billing,seed_wallet
+from tests.integration.test_utils import create_admin_locally, insert_mock_admin_user, seed_roles_locally, seed_subscription_types,seed_corporate_and_user, seed_roles, seed_billing,seed_wallet
 import logging
 from app.helpers.logging_config import get_logger
 from app.main import app
@@ -139,19 +144,19 @@ async def test_delete_corporate_internal_server_error(mock_jwt_bearer, mocker, s
 
 @pytest.mark.asyncio(loop_scope='session')
 async def test_delete_corporate_success(mock_jwt_bearer, create_corporate, create_user, mocker, session):
+    """
+    Test that a corporate entity is successfully deleted, including all related entities.
+    """
     async for session_instance in session:
         mocker.patch('app.utils.seeders.role_seeder.db.session', session_instance)
         await seed_roles(session_instance)
+        await seed_subscription_types(session_instance)
 
         # Create corporate and related entities (e.g., users, KYC docs, subscriptions)
         corporate_id = await create_corporate(session_instance)
-        await seed_billing(session_instance, corporate_id = corporate_id)
-        await seed_wallet(session_instance, corporate_id = corporate_id)
-
-
+        
         # Create a user related to the corporate
         user_data = await create_user(session_instance, role_name="CorporateAdmin", corporate=True, corporate_id=corporate_id)
-
 
         # Fetch the user ID from the database
         user_query = text("SELECT id FROM users WHERE corporate_id = :corporate_id")
@@ -160,53 +165,109 @@ async def test_delete_corporate_success(mock_jwt_bearer, create_corporate, creat
 
         assert user_id is not None, "User ID should exist for the created corporate."
 
-        # Create related KYC document and associate with the valid user ID
         kyc_doc = KycDocument(
             corporate_id=corporate_id, 
             document_type=DocumentType.CERTIFICATE_OF_INCORPORATION, 
             file_path="dummy_path", 
             status="pending", 
-            uploaded_by_user_id=user_id  # Use the correct user ID here
+            uploaded_by_user_id=user_id
         )
         session_instance.add(kyc_doc)
+
+        payment_method = PaymentMethod(
+            corporate_id=corporate_id,
+            address="123 Corporate Blvd",
+            method_name=PaymentMethodType.VISA,
+            payment_details="4111 1111 1111 1111",
+            status=PaymentMethodStatus.ACTIVE
+        )
+        session_instance.add(payment_method)
+
+        wallet = Wallet(
+            corporate_id=corporate_id,
+            currency="USD",
+            balance=1000
+        )
+        session_instance.add(wallet)
+
+        billing = BillingDetails(
+            corporate_id=corporate_id,
+            billing_name="Corporate Billing",
+            billing_address="123 Corporate Billing Lane",
+            status=BillingStatus.ACTIVE
+        )
+        session_instance.add(billing)
+
+        await session_instance.commit()
+
+        billing_query = text("SELECT id FROM billing_details WHERE corporate_id = :corporate_id")
+        result = await session_instance.execute(billing_query, {"corporate_id": corporate_id})
+        billing_id = result.scalar()
+
+        assert billing_id is not None, "Billing ID should be generated after inserting billing details."
+
+        subscription_type_query = text("SELECT id FROM subscription_types WHERE name = :name")
+        result = await session_instance.execute(subscription_type_query, {"name": "PREMIUM"})
+        subscription_type_id = result.scalar()
+
+        assert subscription_type_id is not None, "Subscription type 'PREMIUM' should exist in the database."
+
+        subscription = Subscription(
+            corporate_id=corporate_id,
+            user_id=None,
+            subscription_type_id=subscription_type_id,
+            billing_details_id=billing_id,
+            start_date=datetime(2024, 1, 1),
+            end_date=datetime(2024, 12, 31),
+            status=SubscriptionStatus.ACTIVE
+        )
+        session_instance.add(subscription)
 
         # Commit the changes
         logger.info("Committing the session")
         await session_instance.commit()
+        
 
-        # Verify corporate and KYC document exist before deletion
+        # Verify the corporate and all related entities exist before deletion
         result = await session_instance.execute(text("SELECT * FROM corporates WHERE id = :corporate_id"), {"corporate_id": corporate_id})
         assert result.fetchone() is not None, "Corporate should exist before deletion"
 
-        #verify billing details exist before deletion
         result = await session_instance.execute(text("SELECT * FROM billing_details WHERE corporate_id = :corporate_id"), {"corporate_id": corporate_id})
         assert result.fetchone() is not None, "Billing details should exist before deletion"
 
-        #verify wallet details exist before deletion
         result = await session_instance.execute(text("SELECT * FROM wallets WHERE corporate_id = :corporate_id"), {"corporate_id": corporate_id})
         assert result.fetchone() is not None, "Wallet details should exist before deletion"
+
+        result = await session_instance.execute(text("SELECT * FROM payment_methods WHERE corporate_id = :corporate_id"), {"corporate_id": corporate_id})
+        assert result.fetchone() is not None, "Payment methods should exist before deletion"
 
         result = await session_instance.execute(text("SELECT * FROM kyc_documents WHERE corporate_id = :corporate_id"), {"corporate_id": corporate_id})
         assert result.fetchone() is not None, "KYC Document should exist before deletion"
 
-        # Perform the delete request
+        result = await session_instance.execute(text("SELECT * FROM subscriptions WHERE corporate_id = :corporate_id"), {"corporate_id": corporate_id})
+        assert result.fetchone() is not None, "Subscription should exist before deletion"
+
         async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as ac:
             response = await ac.delete(f"/admin/corporates/{corporate_id}")
-        
+
         assert response.status_code == 200, f"Expected 200 OK, got {response.status_code}"
         assert response.json()["message"] == "Corporate deleted successfully"
 
-        # Check that the corporate and related entities are removed from the database
+        # Verify that the corporate and related entities are removed from the database
         result = await session_instance.execute(text("SELECT * FROM corporates WHERE id = :corporate_id"), {"corporate_id": corporate_id})
         assert result.fetchone() is None, "Corporate should be deleted"
 
-        #verify billing details are deleted
         result = await session_instance.execute(text("SELECT * FROM billing_details WHERE corporate_id = :corporate_id"), {"corporate_id": corporate_id})
         assert result.fetchone() is None, "Billing details should be deleted"
-        
-        #verify wallet details are deleted
+
         result = await session_instance.execute(text("SELECT * FROM wallets WHERE corporate_id = :corporate_id"), {"corporate_id": corporate_id})
         assert result.fetchone() is None, "Wallet details should be deleted"
 
+        result = await session_instance.execute(text("SELECT * FROM payment_methods WHERE corporate_id = :corporate_id"), {"corporate_id": corporate_id})
+        assert result.fetchone() is None, "Payment methods should be deleted"
+
         result = await session_instance.execute(text("SELECT * FROM kyc_documents WHERE corporate_id = :corporate_id"), {"corporate_id": corporate_id})
         assert result.fetchone() is None, "Related KYC documents should be deleted"
+
+        result = await session_instance.execute(text("SELECT * FROM subscriptions WHERE corporate_id = :corporate_id"), {"corporate_id": corporate_id})
+        assert result.fetchone() is None, "Related subscriptions should be deleted"
