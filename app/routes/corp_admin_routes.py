@@ -35,7 +35,6 @@ async def upload_kyc(
     response: Response,
     file: UploadFile = File(...),
     document_type: DocumentType = Form(...),
-    overwrite: bool = Form(False),
     current_user: TokenDataSchema = Depends(get_current_user)
 ):
     """
@@ -44,7 +43,6 @@ async def upload_kyc(
     Args:
         file (UploadFile): The KYC document file to be uploaded.
         document_type (DocumentType): The type of document being uploaded.
-        overwrite (bool): Flag to determine if existing documents should be overwritten.
         current_user (TokenDataSchema): The current authenticated user object.
 
     Returns:
@@ -52,7 +50,7 @@ async def upload_kyc(
     """
     try:
         # Perform the document upload
-        upload_response = await upload_or_replace_kyc_document(file, document_type, current_user, overwrite)
+        upload_response = await upload_or_replace_kyc_document(file, document_type, current_user)
         # Return a consistent response format
         return ApiResponse.create_response(
             message="KYC document uploaded successfully.",
