@@ -5,7 +5,7 @@ from urllib.parse import unquote
 from decouple import config
 from fastapi import APIRouter, Depends, HTTPException, status, Response, Body
 
-from app.controllers.admin.admin_controller import all_users, all_corporates, update_kyc_document_status, delete_corporate, get_corporate_kyc_documents
+from app.controllers.admin.admin_controller import all_users, all_corporates, update_kyc_document_status, delete_corporate, get_corporate_kyc_documents, delete_user
 from app.controllers.corporate.kyc_controller import list_kyc_documents
 from app.helpers.admin_responses import kyc_document_status_update_response, get_all_users_response, delete_corporate_response, get_corporate_kyc_documents_response
 from app.helpers import ApiResponse
