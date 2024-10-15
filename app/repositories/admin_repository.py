@@ -3,6 +3,8 @@ This module handles all the admin database operations for the user model
 such as create, read, update, delete, etc.
 """
 
+from turtle import update
+from app.repositories.user_repository import UserRepo
 from sqlalchemy import select, delete
 from app.config import db, commit_rollback
 from app.models.user import User
@@ -120,3 +122,23 @@ class AdminRepo(BaseRepo):
             return {"message": "Corporate deleted successfully."}
         except IntegrityError as e:
             raise HTTPException(status_code=400, detail=f"Cannot delete corporate with id {corporate_id} as it has associate with: {e}")
+    
+
+    @classmethod
+    @db_error_handler
+    async def update(user_id: int, **kwargs):
+        """
+        Updates a user in the database.
+
+        Args:
+            user_id (int): The ID of the user to update.
+            **kwargs: The fields to update.
+
+        Returns:
+            dict: A dictionary containing the message of the operation.
+        """
+        query = update(User).where(User.id == user_id).values(**kwargs)
+        await db.execute(query)
+        await commit_rollback()
+        updated_user = await UserRepo.get_by_id(user_id)
+        return updated_user

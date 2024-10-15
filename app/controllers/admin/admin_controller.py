@@ -9,7 +9,7 @@ from app.repositories.admin_repository import AdminRepo
 from app.repositories.corporate_repository import CorporateRepo
 from app.repositories.user_repository import UserRepo
 from app.repositories.kyc_repository import KycRepo
-from app.schemas import AllUsersResponseSchema, all_corporate_response
+from app.schemas import AllUsersResponseSchema, all_corporate_response, UpdateUserSchema
 
 
 logger = get_logger(__name__)
@@ -158,3 +158,21 @@ async def get_corporate_kyc_documents(corporate_id: int) -> dict:
             for kyc_doc in corporate
         ]
     }
+
+
+async def  update_user_role(user_id: int, user_data: UpdateUserSchema):
+    """
+    Updates the role of a user.
+
+    Args:
+        user_id (int): The id of the user to update.
+        user_data (UpdateUserSchema): The new role of the user.
+
+    Returns:
+        dict: A dictionary containing the message of the operation.
+    """
+    user = await UserRepo.get_by_id(user_id)
+    if not user:
+        raise HTTPException(status_code=404, detail=f"User with id {user_id} not found")
+    result = await AdminRepo.update(user_id, **user_data.dict())
+    return result
