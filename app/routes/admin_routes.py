@@ -294,7 +294,7 @@ async def update_user_route(response: Response, user_id: int, user_data: UpdateU
     except Exception as e:
         logger.error(f"THe following error occurred: {e}")
         response.status_code = status.HTTP_500_INTERNAL_SERVER_ERROR
-        return ApiResponse.create_response(message="An error occurred while updating user", status="error",data=None)
+        return ApiResponse.create_response(message=f"An error occurred while updating user: {e}", status="error",data=None)
     
 @router.delete('/users/{user_id}',
     status_code=status.HTTP_200_OK,
