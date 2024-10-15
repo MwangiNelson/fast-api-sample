@@ -278,12 +278,14 @@ async def get_corporate_kyc_documents_route(response: Response, corporate_id: in
     dependencies=[Depends(admin_role_required)]
 )
 
-async def update_user(response: Response, user_id: int, user_data: UpdateUserSchema, token: str = Depends(JWTBearer())):
+async def update_user_route(response: Response, user_id: int, user_data: UpdateUserSchema, token: str = Depends(JWTBearer())):
 
     try:
         # Call the service function to update the user
-        data = await update_user(user_id, user_data)
-        
+        updated_user= await update_user(user_id, user_data)
+        logger.info(f"User updated successfully: {updated_user}")
+        #convert the updated user to a dictionary
+        data = updated_user
         # Return the response
         return ApiResponse.create_response(data=data, message="User updated successfully", status="success")
     except HTTPException as e:

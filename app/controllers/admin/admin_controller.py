@@ -160,7 +160,7 @@ async def get_corporate_kyc_documents(corporate_id: int) -> dict:
     }
 
 
-async def  update_user_role(user_id: int, user_data: UpdateUserSchema):
+async def update_user(user_id: int, user_data: UpdateUserSchema)-> dict:
     """
     Updates the role of a user.
 
@@ -174,5 +174,14 @@ async def  update_user_role(user_id: int, user_data: UpdateUserSchema):
     user = await UserRepo.get_by_id(user_id)
     if not user:
         raise HTTPException(status_code=404, detail=f"User with id {user_id} not found")
-    result = await AdminRepo.update(user_id, **user_data.dict())
-    return result
+
+    # Exclude None values from the data to be updated
+    update_data = {k: v for k, v in user_data.dict().items() if v is not None}
+    
+    if not update_data:
+        raise HTTPException(status_code=400, detail="No fields to update")
+
+    # Call the repository to perform the update
+    results = await AdminRepo.update(user_id, **update_data)
+   
+    return {"message": "User updated successfully."}

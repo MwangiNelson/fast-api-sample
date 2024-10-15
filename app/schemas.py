@@ -112,14 +112,11 @@ class UpdateUserSchema(BaseModel):
     """
     Schema to validate updating user details.
     """
-    fname: Optional[str]
-    lname: Optional[str]
-    email: Optional[str]
-    password: Optional[str]
-    role_id: Optional[int]
-    corporate_id: Optional[int]
-    company_name: Optional[str]
-    email_sent: Optional[bool]
+    fname: Optional[str]= None
+    lname: Optional[str]= None
+    email: Optional[str]= None
+    role_id: Optional[int]= None
+    corporate_id: Optional[int]= None
 
     model_config = ConfigDict(from_attributes=True)
 
