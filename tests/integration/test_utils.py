@@ -268,7 +268,7 @@ async def seed_corporate_and_user(session):
     """)
     await session.execute(insert_user_query, new_user)
     await session.commit()
-    return corporate_data
+    return corporate_data, new_user
 
 async def seed_corporate_kyc_docs(session):
     """
@@ -418,6 +418,8 @@ async def insert_mock_corporate_and_user(session_instance):
     """)
     await session_instance.execute(insert_user_query, new_user)
     await session_instance.commit()
+    
+    return new_user["id"]
 
 async def insert_mock_admin_user(session_instance):
     """
