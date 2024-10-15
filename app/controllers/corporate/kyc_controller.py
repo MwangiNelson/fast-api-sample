@@ -1,3 +1,4 @@
+from typing import List, Optional
 from fastapi import HTTPException, UploadFile
 from app.config import db
 from app.repositories.corporate_repository import CorporateRepo
@@ -6,59 +7,72 @@ from app.repositories.kyc_repository import KycRepo
 from app.models.kyc_document import DocumentType, KycDocument, DocumentStatus
 from app.helpers.logging_config import get_logger
 from app.schemas import TokenDataSchema, UserRole
-from app.utils.file_handler import save_file_to_blob
+from app.services.gcp_storage_service import GCPStorageService
 
 logger = get_logger(__name__)
 
-async def upload_kyc_document(file: UploadFile, document_type: DocumentType, current_user: TokenDataSchema):
+async def upload_or_replace_kyc_document(
+    file: UploadFile, 
+    document_type: DocumentType, 
+    current_user: TokenDataSchema,
+    overwrite: bool = False
+):
     """
-    Handles the upload of a KYC document for the current authenticated user's corporate entity.
+    Handles the upload or replacement of a KYC document for the current authenticated user's corporate entity.
 
     Args:
         file (UploadFile): The KYC document file to be uploaded.
         document_type (DocumentType): The type of the document being uploaded.
         current_user (TokenDataSchema): The current user details decoded from the JWT token.
+        overwrite (bool): Flag to allow overwriting an existing document.
 
     Returns:
         dict: Success message and details of the uploaded document.
     """
     try:
-        # Fetch the full user details from the database, including the corporate ID
+        # Fetch user and corporate details
         user = await UserRepo.get_by_id(current_user.user_id)
         if not user:
             raise HTTPException(status_code=404, detail="User not found.")
-
-        # Fetch the corporate details using the corporate ID
+        
         corporate = await CorporateRepo.get_by_id(user.corporate_id)
         if not corporate:
             raise HTTPException(status_code=404, detail="Corporate details not found.")
 
-        # Upload the file to Azure Blob Storage in a company-specific folder
+        # Retrieve all KYC documents for the corporate
+        documents = await KycRepo.get_documents_by_corporate_id(user.corporate_id, db)
+
+        # Get the existing document or raise an exception if not allowed to overwrite
+        existing_document = get_existing_document_or_raise(documents, document_type, overwrite)
+
+        # Proceed with the file upload (either new or replacing)
         try:
-            file_url = await save_file_to_blob(file, company_name=corporate.corporate_name)
-            logger.info(f"File uploaded to Azure Blob Storage: {file_url}")
+            file_url = await GCPStorageService().save_file(file, company_name=corporate.corporate_name)
+            logger.info(f"File uploaded to Google Cloud Storage: {file_url}")
         except Exception as e:
-            logger.error(f"Error uploading file to Azure: {e}")
-            raise HTTPException(status_code=500, detail="Failed to upload the KYC document to Azure Blob Storage.")
+            logger.error(f"Error uploading file to Google Cloud Storage: {e}")
+            raise 
+        # If document exists, update it. Otherwise, create a new record
+        if existing_document:
+            # Update existing document
+            existing_document.file_path = file_url
+            existing_document.status = DocumentStatus.PENDING
+            await KycRepo.update(existing_document)
+        else:
+            # Create a new KYC document record
+            new_kyc_doc = KycDocument(
+                corporate_id=user.corporate_id,
+                document_type=document_type,
+                file_path=file_url,
+                status=DocumentStatus.PENDING,
+                uploaded_by_user_id=user.id
+            )
+            await KycRepo.create(new_kyc_doc)
 
-        # Create a KYC document record in the database
-        new_kyc_doc = KycDocument(
-            corporate_id=user.corporate_id,
-            document_type=document_type,
-            file_path=file_url,
-            status=DocumentStatus.PENDING,
-            uploaded_by_user_id=user.id
-        )
-
-        # Save the new KYC document to the database
-        await KycRepo.create(new_kyc_doc)
-
-        # Return success response with the document details
         return {
-            "id": new_kyc_doc.id,
-            "file_name": new_kyc_doc.file_path,
-            "status": new_kyc_doc.status,
-            "uploaded_at": new_kyc_doc.created_at
+            "message": "Document uploaded successfully.",
+            "file_url": file_url,
+            "status": DocumentStatus.PENDING
         }
 
     except HTTPException as e:
@@ -112,3 +126,35 @@ async def list_kyc_documents(current_user: TokenDataSchema):
     except Exception as e:
         logger.error(f"Error occurred while fetching KYC documents: {str(e)}")
         raise HTTPException(status_code=500, detail="An error occurred while fetching KYC documents.")
+
+def get_existing_document_or_raise(
+    documents: List[KycDocument], 
+    document_type: DocumentType, 
+    overwrite: bool = False
+) -> Optional[KycDocument]:
+    """
+    Helper function to get a document of a specific type from a list of documents.
+    If a document exists and overwrite is False, raises an HTTPException.
+    Otherwise, returns the existing document or None if it doesn't exist.
+
+    Args:
+        documents (List[KycDocument]): List of KYC documents for a corporate entity.
+        document_type (DocumentType): The type of document to check.
+        overwrite (bool): Flag to allow overwriting an existing document.
+
+    Returns:
+        Optional[KycDocument]: The existing KYC document if found, or None if it doesn't exist.
+
+    Raises:
+        HTTPException: Raised with status 400 if the document exists and overwrite is False.
+    """
+    existing_document = next((doc for doc in documents if doc.document_type == document_type), None)
+
+    if existing_document and not overwrite:
+        raise HTTPException(
+            status_code=409,
+            detail=f"{document_type.value} has already been uploaded."
+        )
+
+    return existing_document
+
