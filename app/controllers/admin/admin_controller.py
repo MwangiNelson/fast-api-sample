@@ -41,6 +41,7 @@ async def all_users(response: Response) -> dict:
             role=user.role.role_name if user.role else None,
             corporate=user.corporate.corporate_name if user.corporate else None,  # Updated this line
             corporate_id=user.corporate.id if user.corporate else None,
+            # corporate=corporate.corporate_name if (corporate := user.corporate) else None,
             subscription_type=user.subscriptions[0].subscription_type.name if user.subscriptions else None
             )
         for user in users
@@ -185,3 +186,15 @@ async def update_user(user_id: int, user_data: UpdateUserSchema)-> dict:
     results = await AdminRepo.update(user_id, **update_data)
    
     return {"message": "User updated successfully."}
+async def delete_user(user_id: int) -> dict:
+    """
+    Deletes a user from the database.
+
+    Args:
+        user_id (int): The id of the user to delete.
+
+    Returns:
+        dict: A dictionary containing the status of the deletion.
+    """
+    await AdminRepo.delete_user(user_id)
+    return {"message": "User deleted successfully"}

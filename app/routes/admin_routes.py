@@ -5,7 +5,7 @@ from urllib.parse import unquote
 from decouple import config
 from fastapi import APIRouter, Depends, HTTPException, status, Response, Body
 
-from app.controllers.admin.admin_controller import all_users, all_corporates, update_kyc_document_status, delete_corporate, get_corporate_kyc_documents,  update_user
+from app.controllers.admin.admin_controller import all_users, all_corporates, update_kyc_document_status, delete_corporate, get_corporate_kyc_documents, delete_user, update_user
 from app.controllers.corporate.kyc_controller import list_kyc_documents
 from app.helpers.admin_responses import kyc_document_status_update_response, get_all_users_response, delete_corporate_response, get_corporate_kyc_documents_response, update_user_response
 from app.helpers import ApiResponse
@@ -295,3 +295,34 @@ async def update_user_route(response: Response, user_id: int, user_data: UpdateU
         logger.error(f"THe following error occurred: {e}")
         response.status_code = status.HTTP_500_INTERNAL_SERVER_ERROR
         return ApiResponse.create_response(message="An error occurred while updating user", status="error",data=None)
+    
+@router.delete('/users/{user_id}',
+    status_code=status.HTTP_200_OK,
+    dependencies=[Depends(admin_role_required)]
+)
+
+async def delete_user_route(response: Response, user_id: int, token: str = Depends(JWTBearer())):
+    """
+    This route deletes a user from the database.
+    only users with admin privileges can access this route
+
+    Args:
+        user_id (int): The id of the user to be deleted.
+        token (str): The token to verify the user's role.
+
+    Returns:
+        dict: containing status, message and data(the ky documents attributes)
+    """
+    try:
+        # Call the service function to delete the user
+        data = await delete_user(user_id)
+
+        # Return the data as a response
+        return ApiResponse.create_response(data=data, message="User deleted successfully", status="success")
+
+    except HTTPException as http_exc:
+        raise http_exc
+    except Exception as e:
+        # Log and handle any unexpected errors
+        logger.error(f"An unexpected error occurred: {e}")
+        raise HTTPException(status_code=500, detail="An unexpected error occurred.")
