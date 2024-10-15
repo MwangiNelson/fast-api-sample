@@ -402,7 +402,7 @@ async def insert_mock_corporate_and_user(session_instance):
 
     # Insert mock corporate admin
     new_user = {
-        "id": 12345,
+        "id": 15,
         "fname": "Admin",
         "lname": "Corporate",
         "email": "admin@corporate.com",
@@ -418,6 +418,8 @@ async def insert_mock_corporate_and_user(session_instance):
     """)
     await session_instance.execute(insert_user_query, new_user)
     await session_instance.commit()
+
+    return new_user["id"]
 
 async def insert_mock_admin_user(session_instance):
     """

@@ -120,3 +120,25 @@ class AdminRepo(BaseRepo):
             return {"message": "Corporate deleted successfully."}
         except IntegrityError as e:
             raise HTTPException(status_code=400, detail=f"Cannot delete corporate with id {corporate_id} as it has associate with: {e}")
+
+
+    @classmethod
+    @db_error_handler
+    async def delete_user(cls, user_id: int):
+        """
+        Deletes a user from the database.
+
+        Args:
+            user_id (int): The id of the user to delete.
+
+        Returns:
+            None
+        """
+        query = select(User).where(User.id == user_id)
+        result = await db.execute(query)
+        user = result.scalar()
+        if not user:
+            raise HTTPException(status_code=404, detail=f"User with id {user_id} not found.")
+        await db.delete(user)
+        await commit_rollback()
+        return None
