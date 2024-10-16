@@ -70,13 +70,16 @@ class GCPStorageService:
             logger.exception(f"Unexpected error while creating or accessing the bucket: {e}")
             raise HTTPException(status_code=500, detail="Failed to create or access Google Cloud Storage bucket.")
 
-    async def save_file(self, file: UploadFile, company_name: str) -> str:
+    async def save_file(self, file: UploadFile, company_name: str, overwrite: bool = False, existing_file_path: str = None) -> str:
         """
         Saves a file to Google Cloud Storage in a company-specific folder.
+        Optionally, it can overwrite the existing file.
 
         Args:
             file (UploadFile): The file to be saved.
             company_name (str): The name of the company/corporate to organize the documents in their own folder.
+            overwrite (bool): Whether to overwrite the existing file if it already exists.
+            existing_file_path (str): The path to the existing file that should be deleted before overwriting.
 
         Returns:
             str: The URL to the saved file.
@@ -87,25 +90,31 @@ class GCPStorageService:
             raise HTTPException(status_code=400, detail="Unsupported file type")
 
         try:
-            # Blob path with company folder
+            # If we are overwriting and there is an existing file, delete it first
+            if overwrite and existing_file_path:
+                self.delete_file(existing_file_path)
+
+
+            # Blob path with company folder for the new file
             blob_path = f"{company_name}/{file.filename}"
 
-            # Gets the blob object
+            # Gets the blob object for the new file
             blob = self.bucket.blob(blob_path)
 
-            # Check if the file already exists
-            if blob.exists():
+            # Checks if the new file already exists (only relevant if overwrite=False)
+            if blob.exists() and not overwrite:
                 logger.error(f"File already exists: {file.filename}")
-                raise HTTPException(status_code=409, detail="File already exists")
+                raise HTTPException(
+                    status_code=409,
+                    detail=f"The file '{file.filename}' already exists in the system and cannot be uploaded again."
+                )
 
-            # Reads file data and upload it
+            # Reads file data and uploads it
             file_data = await file.read()
             blob.upload_from_string(file_data, content_type=file.content_type)
 
             # Returns the URL of the uploaded file
-            file_url = (
-                f"https://storage.googleapis.com/{self.bucket.name}/{blob_path}"
-            )
+            file_url = f"https://storage.googleapis.com/{self.bucket.name}/{blob_path}"
             logger.info(f"File uploaded to Google Cloud Storage: {file_url}")
 
             return file_url
@@ -116,3 +125,36 @@ class GCPStorageService:
         except Exception as e:
             logger.error(f"Failed to save file to Google Cloud Storage: {e}")
             raise HTTPException(status_code=500, detail="Failed to save KYC document.")
+        
+    def delete_file(self, file_url: str):
+        """
+        Deletes a file from Google Cloud Storage based on the file's URL.
+
+        Args:
+            file_url (str): The full URL of the file to delete.
+        
+        Raises:
+            HTTPException: If the file cannot be found or deleted.
+        """
+        try:
+            # Extract the relative path from the full file URL
+            relative_path = file_url.replace(f"https://storage.googleapis.com/{self.bucket.name}/", "")
+            logger.info(f"Deleting file: {relative_path}")
+
+            # Get the blob object
+            blob = self.bucket.blob(relative_path)
+
+            # Check if the file exists and delete it
+            if blob.exists():
+                blob.delete()
+                logger.info(f"Deleted file: {relative_path}")
+            else:
+                logger.warning(f"File {relative_path} not found in GCS, could not delete it.")
+                raise HTTPException(status_code=404, detail="File not found in GCS.")
+        except HTTPException as e:
+            raise e
+        
+        except Exception as e:
+            logger.error(f"Failed to delete file from Google Cloud Storage: {e}")
+            raise HTTPException(status_code=500, detail="Failed to delete file from GCS.")
+

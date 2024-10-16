@@ -1,4 +1,4 @@
-from sqlalchemy import Integer, String, TIMESTAMP, ForeignKey, Enum, text
+from sqlalchemy import Integer, String, TIMESTAMP, ForeignKey, Enum, func, text
 from sqlalchemy.orm import relationship, Mapped, mapped_column
 from datetime import datetime
 from enum import Enum as PyEnum
@@ -31,6 +31,7 @@ class KycDocument(Base):
     file_path: Mapped[str] = mapped_column(String(255))
     status: Mapped[DocumentStatus] = mapped_column(Enum(DocumentStatus), default=DocumentStatus.PENDING)
     created_at: Mapped[datetime] = mapped_column(TIMESTAMP, server_default=text('CURRENT_TIMESTAMP'))
+    updated_at: Mapped[datetime] = mapped_column(TIMESTAMP, server_default=text('CURRENT_TIMESTAMP'), onupdate=func.now())
 
     # Relationships
     corporate = relationship("Corporate", back_populates="kyc_documents")
@@ -40,7 +41,7 @@ class KycDocument(Base):
         """Provides a detailed string representation of the KycDocument object."""
         return (
             f"<KycDocument(id={self.id}, document_type={self.document_type}, status={self.status}, "
-            f"uploaded_by_user_id={self.uploaded_by_user_id}, created_at={self.created_at})>"
+            f"uploaded_by_user_id={self.uploaded_by_user_id}, created_at={self.created_at}, updated_at={self.updated_at})>"
         )
     
     def to_dict(self):

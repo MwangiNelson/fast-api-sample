@@ -10,10 +10,11 @@ from app.helpers.responses.common_responses import common_responses
 from app.helpers.logging_config import get_logger
 from app.helpers.responses.corporate_admin.corporate_profile import profile_response
 from app.helpers.responses.corporate_admin.payment_methods import payment_methods_response, payment_method_creation_response, payment_method_update_response, payment_method_not_found_response, payment_method_deletion_response
-from app.helpers.responses.corporate_admin.kyc_responses import kyc_upload_responses
+from app.helpers.responses.corporate_admin.kyc_responses import kyc_upload_responses, kyc_replace_responses
 from app.helpers.responses.corporate_admin.delete_user import not_found_response
 from app.models.kyc_document import DocumentType
 from app.repositories.auth_repository import corporate_admin_permission_required, get_current_user
+from app.repositories.kyc_repository import KycRepo
 from app.schemas import CorporateUserCreateSchema, PaymentMethodCreateSchema, ResponseSchema, TokenDataSchema
 
 logger = get_logger(__name__)
@@ -50,7 +51,7 @@ async def upload_kyc(
     """
     try:
         # Perform the document upload
-        upload_response = await upload_or_replace_kyc_document(file, document_type, current_user)
+        upload_response = await upload_or_replace_kyc_document(file, current_user, document_type=document_type)
         # Return a consistent response format
         return ApiResponse.create_response(
             message="KYC document uploaded successfully.",
@@ -72,6 +73,71 @@ async def upload_kyc(
         # Handle unexpected errors with a consistent response format
         return ApiResponse.create_response(
             message="An unexpected error occurred during registration.",
+            status="error",
+            data=None
+        )
+
+@router.put(
+    "/kyc/upload/{document_id}",
+    response_model=ResponseSchema,
+    responses={**common_responses, **kyc_replace_responses},
+    status_code=200,
+    summary="Update KYC document"
+)
+@corporate_admin_permission_required("corporate_documents", "upload_own")
+async def replace_kyc_document(
+    response: Response,
+    document_id: int,
+    file: UploadFile = File(...),
+    current_user: TokenDataSchema = Depends(get_current_user)
+):
+    """
+    Endpoint to replace an existing KYC document for a corporate admin.
+
+    Args:
+        document_id (int): The ID of the document being replaced.
+        file (UploadFile): The new KYC document file to be uploaded.
+        current_user (TokenDataSchema): The current authenticated user object.
+
+    Returns:
+        ResponseSchema: Success message and details of the replaced document.
+    """
+    try:
+        # Fetch the existing KYC document by its ID
+        existing_document = await KycRepo.get_by_id(document_id)
+        if not existing_document:
+            raise HTTPException(status_code=404, detail="KYC document not found.")
+        
+        # Ensure the current user has the right to update this document
+        if existing_document.uploaded_by_user_id != current_user.user_id:
+            raise HTTPException(status_code=403, detail="You do not have permission to replace this document.")
+
+        # Perform the document replacement with overwrite=True
+        upload_response = await upload_or_replace_kyc_document(
+            file, 
+            current_user, 
+            existing_document=existing_document,
+            overwrite=True
+        )
+    
+        return ApiResponse.create_response(
+            message="KYC document updated successfully.",
+            status="success",
+            data=upload_response
+        )
+    except HTTPException as e:
+        response.status_code = e.status_code
+        logger.error(f"An error occurred during KYC document replacement: {e}")
+        return ApiResponse.create_response(
+            message=str(e.detail),
+            status="error",
+            data=None
+        )
+    except Exception as e:
+        response.status_code = 500
+        logger.error(f"An unexpected error occurred: {e}")
+        return ApiResponse.create_response(
+            message="An unexpected error occurred during KYC document replacement.",
             status="error",
             data=None
         )
