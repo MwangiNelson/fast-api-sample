@@ -195,7 +195,7 @@ async def test_save_file_duplicate_file():
 
         # Ensure the correct error message is raised
         assert exc_info.value.status_code == 409
-        assert exc_info.value.detail == "File already exists"
+        assert "already exists in the system" in exc_info.value.detail
 
 
 @pytest.mark.asyncio
@@ -228,3 +228,117 @@ async def test_save_large_file():
         # Ensure the file is uploaded
         assert file_url == "https://storage.googleapis.com/amua-kyc-documents/test_company/large_file.pdf"
         # await mock_blob.upload_from_string.assert_awaited_once_with(large_file_content, content_type="application/pdf")
+
+@pytest.mark.asyncio
+async def test_delete_file_success(mocker):
+    """
+    Test successfully deleting a file from GCS.
+    """
+    # Mock client and bucket
+    mock_storage_client = mock.MagicMock(spec=storage.Client)
+    mock_bucket = mock.MagicMock(spec=storage.Bucket)
+    mock_blob = mock.MagicMock(spec=storage.Blob)
+
+    # Mock the bucket and blob methods
+    mock_storage_client.bucket.return_value = mock_bucket
+    mock_bucket.blob.return_value = mock_blob
+    mock_blob.exists.return_value = True  # File exists
+
+    # Mock bucket name to simulate the real bucket
+    mock_bucket.name = "amua-kyc-documents"
+
+    # Patching the GCPStorageService to use the mock client
+    with mock.patch("app.services.gcp_storage_service.storage.Client", return_value=mock_storage_client):
+        gcp_storage_service = GCPStorageService()
+
+        # Call the delete_file method
+        gcp_storage_service.delete_file("https://storage.googleapis.com/amua-kyc-documents/test_company/test_document.pdf")
+
+        # Assert that the file was deleted
+        mock_blob.delete.assert_called_once()
+
+@pytest.mark.asyncio
+async def test_delete_file_not_found(mocker):
+    """
+    Test deleting a non-existent file from GCS returns 404.
+    """
+    # Mock client and bucket
+    mock_storage_client = mock.MagicMock(spec=storage.Client)
+    mock_bucket = mock.MagicMock(spec=storage.Bucket)
+    mock_blob = mock.MagicMock(spec=storage.Blob)
+
+    # Mock the bucket and blob methods
+    mock_storage_client.bucket.return_value = mock_bucket
+    mock_bucket.blob.return_value = mock_blob
+    mock_blob.exists.return_value = False  # File does not exist
+
+    # Mock bucket name to simulate the real bucket
+    mock_bucket.name = "amua-kyc-documents"
+
+    # Patching the GCPStorageService to use the mock client
+    with mock.patch("app.services.gcp_storage_service.storage.Client", return_value=mock_storage_client):
+        gcp_storage_service = GCPStorageService()
+
+        # Test for file not found error
+        with pytest.raises(HTTPException) as exc_info:
+            gcp_storage_service.delete_file("https://storage.googleapis.com/amua-kyc-documents/test_company/missing_document.pdf")
+
+        # Assert that a 404 error is raised
+        assert exc_info.value.status_code == 404
+        assert exc_info.value.detail == "File not found in GCS."
+
+@pytest.mark.asyncio
+async def test_delete_file_unexpected_error(mocker):
+    """
+    Test deleting a file from GCS raises a 500 error if there is an unexpected exception.
+    """
+    # Mock client and bucket
+    mock_storage_client = mock.MagicMock(spec=storage.Client)
+    mock_bucket = mock.MagicMock(spec=storage.Bucket)
+    mock_blob = mock.MagicMock(spec=storage.Blob)
+
+    # Mock the bucket and blob methods
+    mock_storage_client.bucket.return_value = mock_bucket
+    mock_bucket.blob.return_value = mock_blob
+    mock_blob.exists.return_value = True  # File exists
+
+    # Simulate an unexpected error during deletion
+    mock_blob.delete.side_effect = Exception("Unexpected deletion error")
+
+    # Patching the GCPStorageService to use the mock client
+    with mock.patch("app.services.gcp_storage_service.storage.Client", return_value=mock_storage_client):
+        gcp_storage_service = GCPStorageService()
+
+        # Test for internal server error during deletion
+        with pytest.raises(HTTPException) as exc_info:
+            gcp_storage_service.delete_file("https://storage.googleapis.com/amua-kyc-documents/test_company/test_document.pdf")
+
+        # Assert that a 500 error is raised
+        assert exc_info.value.status_code == 500
+        assert exc_info.value.detail == "Failed to delete file from GCS."
+
+@pytest.mark.asyncio
+async def test_delete_file_invalid_url(mocker):
+    """
+    Test deleting a file with an invalid URL structure.
+    """
+    # Mock client and bucket
+    mock_storage_client = mock.MagicMock(spec=storage.Client)
+    mock_bucket = mock.MagicMock(spec=storage.Bucket)
+    mock_blob = mock.MagicMock(spec=storage.Blob)
+
+    # Mock the bucket and blob methods
+    mock_storage_client.bucket.return_value = mock_bucket
+    mock_bucket.blob.return_value = mock_blob
+
+    # Patching the GCPStorageService to use the mock client
+    with mock.patch("app.services.gcp_storage_service.storage.Client", return_value=mock_storage_client):
+        gcp_storage_service = GCPStorageService()
+
+        # Test deletion with an invalid file URL (e.g., missing bucket path)
+        with pytest.raises(HTTPException) as exc_info:
+            gcp_storage_service.delete_file("invalid_file_url")
+
+        # Assert that a 500 error is raised (or handle it as needed)
+        assert exc_info.value.status_code == 500
+        assert exc_info.value.detail == "Failed to delete file from GCS."

@@ -1,3 +1,4 @@
+from datetime import datetime
 from typing import List, Optional
 from fastapi import HTTPException, UploadFile
 from app.config import db
@@ -13,8 +14,9 @@ logger = get_logger(__name__)
 
 async def upload_or_replace_kyc_document(
     file: UploadFile, 
-    document_type: DocumentType, 
     current_user: TokenDataSchema,
+    document_type: Optional[DocumentType] = None,  # Document type is only required for POST
+    existing_document: Optional[KycDocument] = None,  # Document is required for PUT
     overwrite: bool = False
 ):
     """
@@ -22,8 +24,9 @@ async def upload_or_replace_kyc_document(
 
     Args:
         file (UploadFile): The KYC document file to be uploaded.
-        document_type (DocumentType): The type of the document being uploaded.
         current_user (TokenDataSchema): The current user details decoded from the JWT token.
+        document_type (DocumentType, optional): The type of document being uploaded (required for POST).
+        existing_document (KycDocument, optional): The existing document to replace (required for PUT).
         overwrite (bool): Flag to allow overwriting an existing document.
 
     Returns:
@@ -39,35 +42,43 @@ async def upload_or_replace_kyc_document(
         if not corporate:
             raise HTTPException(status_code=404, detail="Corporate details not found.")
 
-        # Retrieve all KYC documents for the corporate
-        documents = await KycRepo.get_documents_by_corporate_id(user.corporate_id, db)
+        # Handles POST case: Checks if a document of the given type already exists
+        if document_type:
+            documents = await KycRepo.get_documents_by_corporate_id(user.corporate_id, db)
+            existing_document = get_existing_document_or_raise(documents, document_type, overwrite)
 
-        # Get the existing document or raise an exception if not allowed to overwrite
-        existing_document = get_existing_document_or_raise(documents, document_type, overwrite)
-
-        # Proceed with the file upload (either new or replacing)
+        # Proceed with the file upload (either a new upload or replacing the current file)
         try:
-            file_url = await GCPStorageService().save_file(file, company_name=corporate.corporate_name)
+            file_url = await GCPStorageService().save_file(
+                file, 
+                company_name=corporate.corporate_name, 
+                overwrite=overwrite,
+                existing_file_path=existing_document.file_path if existing_document else None
+            )
             logger.info(f"File uploaded to Google Cloud Storage: {file_url}")
         except Exception as e:
             logger.error(f"Error uploading file to Google Cloud Storage: {e}")
             raise 
-        # If document exists, update it. Otherwise, create a new record
+
+        # If the document exists (PUT)
         if existing_document:
             # Update existing document
             existing_document.file_path = file_url
+            existing_document.updated_at = datetime.now()
             existing_document.status = DocumentStatus.PENDING
-            await KycRepo.update(existing_document)
+            await KycRepo.update(existing_document.id)
+            logger.info(f"KYC document updated: {existing_document.id}")
         else:
-            # Create a new KYC document record
-            new_kyc_doc = KycDocument(
-                corporate_id=user.corporate_id,
-                document_type=document_type,
-                file_path=file_url,
-                status=DocumentStatus.PENDING,
-                uploaded_by_user_id=user.id
-            )
-            await KycRepo.create(new_kyc_doc)
+            # For POST requests: Create a new KYC document record
+            if document_type:
+                new_kyc_doc = KycDocument(
+                    corporate_id=user.corporate_id,
+                    document_type=document_type,
+                    file_path=file_url,
+                    status=DocumentStatus.PENDING,
+                    uploaded_by_user_id=user.id
+                )
+                await KycRepo.create(new_kyc_doc)
 
         return {
             "message": "Document uploaded successfully.",
