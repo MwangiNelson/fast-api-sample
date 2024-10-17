@@ -147,7 +147,10 @@ async def test_login_unverified_user(session, create_user, create_corporate, moc
             # Assertions
             assert response.status_code == 401, f"Expected 401, got {response.status_code}"
             response_json = response.json()
+            logger.debug(response_json)
             assert response_json["message"] == "User account not verified.", f"Expected 'User account not verified.', got {response_json['message']}"
+            assert response_json["data"]["user_role"] == expected_role_name, \
+                f"Expected '{expected_role_name}' role for unverified user, got '{response_json['data']['user_role']}'"
 
         finally:
             # Ensure session is closed properly
