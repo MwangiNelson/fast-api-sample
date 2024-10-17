@@ -7,7 +7,7 @@ from fastapi import APIRouter, Depends, HTTPException, status, Response, Body
 
 from app.controllers.admin.admin_controller import all_users, all_corporates, update_kyc_document_status, delete_corporate, get_corporate_kyc_documents, delete_user
 from app.controllers.corporate.kyc_controller import list_kyc_documents
-from app.helpers.admin_responses import kyc_document_status_update_response, get_all_users_response, delete_corporate_response, get_corporate_kyc_documents_response
+from app.helpers.admin_responses import kyc_document_status_update_response, get_all_users_response, delete_corporate_response, get_corporate_kyc_documents_response, dowload_kyc_document_response
 from app.helpers import ApiResponse
 from app.helpers.logging_config import get_logger
 from app.helpers.responses.common_responses import common_responses
@@ -99,6 +99,7 @@ async def get_all_corporates(response: Response, token: str = Depends(JWTBearer(
 
 @router.get('/download_kyc_document',
     status_code=status.HTTP_200_OK,
+    responses=dowload_kyc_document_response,
     dependencies=[Depends(admin_role_required)]
 )
 async def download_kyc_document(response: Response, file_url: str, token: str = Depends(JWTBearer())):
