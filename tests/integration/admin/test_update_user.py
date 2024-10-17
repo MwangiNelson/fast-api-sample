@@ -70,7 +70,6 @@ async def test_update_user_failure(mock_jwt_bearer, mocker, session):
     # Setup: Seed roles and create a verified test user
     async for session_instance in session:
         mocker.patch('app.repositories.user_repository.db.session', session_instance)
-        mocker.patch('app.repositories.admin_repository.db.session', session_instance)
 
         await seed_roles_locally(session_instance)
         await create_admin_locally(session_instance)
@@ -170,7 +169,7 @@ async def test_update_user_no_admin_user_failure(mock_jwt_bearer, mocker, sessio
         try:
             mocker.patch(
 
-                'app.controllers.admin.admin_controller.AdminRepo.update',
+                'app.controllers.admin.admin_controller.UserRepo.update',
                 side_effect=Exception("An error occurred while deleting corporate")
                 )
             
