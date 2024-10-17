@@ -106,6 +106,20 @@ class BaseUserDataSchema(BaseModel):
 
     model_config = ConfigDict(from_attributes=True)
 
+
+#update user schema
+class UpdateUserSchema(BaseModel):
+    """
+    Schema to validate updating user details.
+    """
+    fname: Optional[str]= None
+    lname: Optional[str]= None
+    email: Optional[str]= None
+    role_id: Optional[int]= None
+    corporate_id: Optional[int]= None
+
+    model_config = ConfigDict(from_attributes=True)
+
 # User schema inherits from BaseUserDataSchema
 class UserDataSchema(BaseUserDataSchema):
     """

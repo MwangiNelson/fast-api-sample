@@ -9,7 +9,7 @@ from app.repositories.admin_repository import AdminRepo
 from app.repositories.corporate_repository import CorporateRepo
 from app.repositories.user_repository import UserRepo
 from app.repositories.kyc_repository import KycRepo
-from app.schemas import AllUsersResponseSchema, all_corporate_response
+from app.schemas import AllUsersResponseSchema, all_corporate_response, UpdateUserSchema
 
 
 logger = get_logger(__name__)
@@ -160,6 +160,32 @@ async def get_corporate_kyc_documents(corporate_id: int) -> dict:
         ]
     }
 
+
+async def update_user(user_id: int, user_data: UpdateUserSchema)-> dict:
+    """
+    Updates the role of a user.
+
+    Args:
+        user_id (int): The id of the user to update.
+        user_data (UpdateUserSchema): The new role of the user.
+
+    Returns:
+        dict: A dictionary containing the message of the operation.
+    """
+    user = await UserRepo.get_by_id(user_id)
+    if not user:
+        raise HTTPException(status_code=404, detail=f"User with id {user_id} not found")
+
+    # Exclude None values from the data to be updated
+    update_data = {k: v for k, v in user_data.dict().items() if v is not None}
+    
+    if not update_data:
+        raise HTTPException(status_code=400, detail="No fields to update")
+
+    # Call the repository to perform the update
+    await UserRepo.update(user_id, **update_data)
+   
+    return {"message": "User updated successfully."}
 async def delete_user(user_id: int) -> dict:
     """
     Deletes a user from the database.
