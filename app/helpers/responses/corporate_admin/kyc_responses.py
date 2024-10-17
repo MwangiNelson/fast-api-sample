@@ -136,14 +136,27 @@ kyc_delete_responses = {
             }
         }
     },
-    403: {
+    "403": {
         "description": "Forbidden - You do not have permission to delete this document.",
         "content": {
             "application/json": {
-                "example": {
-                    "status": "error",
-                    "message": "You do not have permission to delete this document.",
-                    "data": None
+                "examples": {
+                    "Permission Error": {
+                        "summary": "Forbidden",
+                        "value": {
+                            "status": "error",
+                            "message": "You do not have permission to delete this document.",
+                            "data": None
+                        }
+                    },
+                    "Approved Document Error": {
+                        "summary": "Approved Document",
+                        "value": {
+                            "status": "error",
+                            "message": "Approved KYC documents cannot be deleted.",
+                            "data": None
+                        }
+                    }
                 }
             }
         }

@@ -155,6 +155,13 @@ async def delete_kyc_document( document_id: int, current_user):
         existing_document = await KycRepo.get_by_id(document_id)
         if not existing_document:
             raise HTTPException(status_code=404, detail="KYC document not found.")
+        
+        # Ensure the document is not approved
+        if existing_document.status == DocumentType.APPROVED:
+            raise HTTPException(
+                status_code=403, 
+                detail="Approved KYC documents cannot be deleted."
+            )
 
         # Ensure the current user has the right to delete this document
         if existing_document.uploaded_by_user_id != current_user.user_id:
