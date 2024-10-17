@@ -158,13 +158,7 @@ class GCPStorageService:
         except Exception as e:
             logger.error(f"Failed to delete file from Google Cloud Storage: {e}")
             raise HTTPException(status_code=500, detail="Failed to delete file from GCS.")
-
-
-    # #download file and return             return {
-    #             "data": data,
-    #             "filename": filename,
-    #             "mime_type": mime_type
-    #         }
+    
 
     async def download_file(self, file_url: str) -> dict:
         """
