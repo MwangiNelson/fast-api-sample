@@ -183,7 +183,7 @@ async def update_user(user_id: int, user_data: UpdateUserSchema)-> dict:
         raise HTTPException(status_code=400, detail="No fields to update")
 
     # Call the repository to perform the update
-    results = await AdminRepo.update(user_id, **update_data)
+    await AdminRepo.update(user_id, **update_data)
    
     return {"message": "User updated successfully."}
 async def delete_user(user_id: int) -> dict:

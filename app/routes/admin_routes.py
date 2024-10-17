@@ -277,16 +277,11 @@ async def get_corporate_kyc_documents_route(response: Response, corporate_id: in
     responses=update_user_response,
     dependencies=[Depends(admin_role_required)]
 )
-
 async def update_user_route(response: Response, user_id: int, user_data: UpdateUserSchema, token: str = Depends(JWTBearer())):
-
     try:
         # Call the service function to update the user
-        updated_user= await update_user(user_id, user_data)
-        logger.info(f"User updated successfully: {updated_user}")
-        #convert the updated user to a dictionary
-        data = updated_user
-        # Return the response
+        data= await update_user(user_id, user_data)
+        
         return ApiResponse.create_response(data=data, message="User updated successfully", status="success")
     except HTTPException as e:
         response.status_code = e.status_code
@@ -295,12 +290,12 @@ async def update_user_route(response: Response, user_id: int, user_data: UpdateU
         logger.error(f"THe following error occurred: {e}")
         response.status_code = status.HTTP_500_INTERNAL_SERVER_ERROR
         return ApiResponse.create_response(message=f"An error occurred while updating user: {e}", status="error",data=None)
-    
+
+
 @router.delete('/users/{user_id}',
     status_code=status.HTTP_200_OK,
     dependencies=[Depends(admin_role_required)]
 )
-
 async def delete_user_route(response: Response, user_id: int, token: str = Depends(JWTBearer())):
     """
     This route deletes a user from the database.
