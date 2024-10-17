@@ -271,7 +271,7 @@ async def get_corporate_kyc_documents_route(response: Response, corporate_id: in
         raise HTTPException(status_code=500, detail="An unexpected error occurred.")
 
 
-@router.patch('/user/{user_id}',
+@router.patch('/users/{user_id}',
               response_model=ResponseSchema,
     status_code=status.HTTP_200_OK,
     responses=update_user_response,
