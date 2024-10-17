@@ -5,6 +5,7 @@ from fastapi import UploadFile, HTTPException
 from google.cloud import storage
 from google.auth.exceptions import DefaultCredentialsError
 
+import mimetypes
 from app.helpers.logging_config import get_logger
 
 logger = get_logger(__name__)
@@ -158,3 +159,59 @@ class GCPStorageService:
             logger.error(f"Failed to delete file from Google Cloud Storage: {e}")
             raise HTTPException(status_code=500, detail="Failed to delete file from GCS.")
 
+
+    # #download file and return             return {
+    #             "data": data,
+    #             "filename": filename,
+    #             "mime_type": mime_type
+    #         }
+
+    async def download_file(self, file_url: str) -> dict:
+        """
+        Downloads a file from Google Cloud Storage based on the file's URL.
+
+        Args:
+            file_url (str): The full URL of the file to download.
+
+        Returns:
+            dict: A dictionary containing the downloaded data, filename, and MIME type.
+
+        Raises:
+            HTTPException: If the file cannot be found or downloaded.
+        """
+        try:
+            # Extract the relative path from the full file URL
+            relative_path = file_url.replace(f"https://storage.googleapis.com/{self.bucket.name}/", "")
+            logger.info(f"Downloading file: {relative_path}")
+
+            # Get the blob object
+            blob = self.bucket.blob(relative_path)
+
+            # Check if the file exists and download it
+            if blob.exists():
+                # Download the blob data
+                data = blob.download_as_string()
+
+                # Get the filename from the blob path
+                filename = relative_path.split('/')[-1]
+
+                # Guess the MIME type of the file based on its extension
+                mime_type, _ = mimetypes.guess_type(filename)
+                if mime_type is None:
+                    # Use a generic MIME type if the exact one can't be guessed
+                    mime_type = "application/octet-stream"
+
+                return {
+                    "data": data,
+                    "filename": filename,
+                    "mime_type": mime_type
+                }
+            else:
+                logger.warning(f"File {relative_path} not found in GCS, could not download it.")
+                raise HTTPException(status_code=404, detail="File not found in GCS.")
+        except HTTPException as e:
+            raise e
+        
+        except Exception as e:
+            logger.error(f"Failed to download file from Google Cloud Storage: {e}")
+            raise HTTPException(status_code=500, detail="Failed to download file from GCS.")

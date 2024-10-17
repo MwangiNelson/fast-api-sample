@@ -15,7 +15,9 @@ from app.models.corporate import VerificationStatus
 from app.models.kyc_document import DocumentStatus
 from app.repositories.auth_repository import JWTBearer, admin_permission_required, admin_role_required, get_current_user
 from app.schemas import AllUsersResponseSchema, ResponseSchema, TokenDataSchema
-from app.utils.downloadfiles import download_kyc_document_service
+from app.services.gcp_storage_service import GCPStorageService
+
+# from app.utils.downloadfiles import download_kyc_document_service
 
 logger = get_logger(__name__)
 
@@ -95,8 +97,6 @@ async def get_all_corporates(response: Response, token: str = Depends(JWTBearer(
         response.status_code = status.HTTP_500_INTERNAL_SERVER_ERROR
         return ApiResponse.create_response(message="An error occurred while fetching corporates", status="error",data=None)
 
-
-
 @router.get('/download_kyc_document',
     status_code=status.HTTP_200_OK,
     dependencies=[Depends(admin_role_required)]
@@ -113,8 +113,11 @@ async def download_kyc_document(response: Response, file_url: str, token: str = 
         Response: The file to download.
     """
     try:
+        # Properly instantiate the GCPStorageService class
+        gcp_storage_service = GCPStorageService()
+        
         # Call the service function to get the file data
-        file_info = await download_kyc_document_service(file_url)
+        file_info = await gcp_storage_service.download_file(file_url)
 
         # Create a response with the blob data and content type
         response = Response(content=file_info["data"], media_type=file_info["mime_type"])
@@ -129,7 +132,10 @@ async def download_kyc_document(response: Response, file_url: str, token: str = 
     except Exception as e:
         # Log and handle any unexpected errors
         logger.error(f"An unexpected error occurred: {e}")
-        raise HTTPException(status_code=500, detail="An unexpected error occurred.")
+        # return ApiResponse.create_response(message=f"the following error occurred: {str(e)}", status="error", data=None)
+
+        raise HTTPException(status_code=500, detail=f"An unexpected error occurred: {str(e)}")
+
 
 @router.get('/kyc_documents',
             response_model=ResponseSchema,
