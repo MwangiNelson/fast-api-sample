@@ -123,25 +123,6 @@ class AdminRepo(BaseRepo):
         except IntegrityError as e:
             raise HTTPException(status_code=400, detail=f"Cannot delete corporate with id {corporate_id} as it has associate with: {e}")
     
-    @classmethod
-    @db_error_handler
-    async def update(cls, user_id: int, **kwargs):
-        """
-        Updates a user in the database.
-
-        Args:
-            user_id (int): The ID of the user to update.
-            **kwargs: The fields to update.
-
-        Returns:
-            dict: A dictionary containing the updated user.
-        """
-        query = update(User).where(User.id == user_id).values(**kwargs)
-        await db.execute(query)
-        await commit_rollback()
-        updated_user = await UserRepo.get_by_id(user_id)
-        return updated_user
-
 
     @classmethod
     @db_error_handler
