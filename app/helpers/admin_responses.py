@@ -261,3 +261,44 @@ kyc_delete_responses = {
         }
     }
 }
+
+
+update_user_response = {
+    403: {
+        "description": "Forbidden - Admin privileges required.",
+        "content": {
+            "application/json": {
+                "example": {
+                    "status": "forbidden",
+                    "message": "Admin privileges required.",
+                    "data": None
+                }
+            }
+        }
+    },
+    404: {
+        "description": "Not Found - The requested user was not found.",
+        "content": {
+            "application/json": {
+                "example": {
+                    "status": "error",
+                    "message": "User with id 123456 not found.",
+                    "data": None
+                }
+            }
+        }
+    },
+    200: {
+        "description": "User updated successfully.",
+        "content": {
+            "application/json": {
+                "example": {
+                    "status": "success",
+                    "message": "User updated successfully.",
+                    "data": None
+                }
+            }
+        }
+    },
+    **common_responses
+}

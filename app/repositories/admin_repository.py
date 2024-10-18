@@ -3,7 +3,9 @@ This module handles all the admin database operations for the user model
 such as create, read, update, delete, etc.
 """
 
-from sqlalchemy import select, delete
+
+from app.repositories.user_repository import UserRepo
+from sqlalchemy import select, delete, update
 from app.config import db, commit_rollback
 from app.models.user import User
 from app.models.role import Role
@@ -120,7 +122,7 @@ class AdminRepo(BaseRepo):
             return {"message": "Corporate deleted successfully."}
         except IntegrityError as e:
             raise HTTPException(status_code=400, detail=f"Cannot delete corporate with id {corporate_id} as it has associate with: {e}")
-
+    
 
     @classmethod
     @db_error_handler

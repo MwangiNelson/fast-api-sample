@@ -168,7 +168,7 @@ def create_corporate():
 # Mock valid permissions for the corporate admin
 valid_user_permissions = {
         "corporate": ["read_own", "update_own"],
-        "corporate_documents": ["upload_own", "view_own", "approve_own", "reject_own"],
+        "corporate_documents": ["upload_own", "view_own", "update_own", "delete_own"],
         "wallet": ["view_balance_own", "deposit_funds_own"],
         "billing": ["view_own", "update_billing_info_own", "delete_billing_info_own", "create_billing_info_own"],
         "analytics": ["view_reports_own"],

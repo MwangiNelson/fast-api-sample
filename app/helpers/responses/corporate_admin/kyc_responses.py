@@ -109,3 +109,68 @@ kyc_replace_responses = {
         }
     }
 }
+
+
+kyc_delete_responses = {
+    200: {
+        "description": "OK - KYC document deleted successfully.",
+        "content": {
+            "application/json": {
+                "example": {
+                    "status": "success",
+                    "message": "KYC document deleted successfully.",
+                    "data": None
+                }
+            }
+        }
+    },
+    404: {
+        "description": "Not Found - The specified KYC document was not found.",
+        "content": {
+            "application/json": {
+                "example": {
+                    "status": "error",
+                    "message": "KYC document not found.",
+                    "data": None
+                }
+            }
+        }
+    },
+    "403": {
+        "description": "Forbidden - You do not have permission to delete this document.",
+        "content": {
+            "application/json": {
+                "examples": {
+                    "Permission Error": {
+                        "summary": "Forbidden",
+                        "value": {
+                            "status": "error",
+                            "message": "You do not have permission to delete this document.",
+                            "data": None
+                        }
+                    },
+                    "Approved Document Error": {
+                        "summary": "Approved Document",
+                        "value": {
+                            "status": "error",
+                            "message": "Approved KYC documents cannot be deleted.",
+                            "data": None
+                        }
+                    }
+                }
+            }
+        }
+    },
+    500: {
+        "description": "Internal Server Error - An unexpected error occurred.",
+        "content": {
+            "application/json": {
+                "example": {
+                    "status": "error",
+                    "message": "An unexpected error occurred while deleting the KYC document.",
+                    "data": None
+                }
+            }
+        }
+    }
+}
