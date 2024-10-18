@@ -97,6 +97,7 @@ async def get_all_corporates(response: Response, token: str = Depends(JWTBearer(
         response.status_code = status.HTTP_500_INTERNAL_SERVER_ERROR
         return ApiResponse.create_response(message="An error occurred while fetching corporates", status="error",data=None)
 
+
 @router.get('/download_kyc_document',
     status_code=status.HTTP_200_OK,
     responses=dowload_kyc_document_response,
@@ -126,16 +127,15 @@ async def download_kyc_document(response: Response, file_url: str, token: str = 
         # Add Content-Disposition header to make the browser start a download
         response.headers["Content-Disposition"] = f"attachment; filename={file_info['filename']}"
 
+        #make the response a dict with the file data
         return response
-
-    except HTTPException as http_exc:
-        raise http_exc
+    except HTTPException as e:
+        response.status_code = e.status_code
+        return ApiResponse.create_response(message=e.detail, status="error", data=None)
     except Exception as e:
-        # Log and handle any unexpected errors
         logger.error(f"An unexpected error occurred: {e}")
-        # return ApiResponse.create_response(message=f"the following error occurred: {str(e)}", status="error", data=None)
-
-        raise HTTPException(status_code=500, detail=f"An unexpected error occurred: {str(e)}")
+        response.status_code = status.HTTP_500_INTERNAL_SERVER_ERROR
+        return ApiResponse.create_response(message="An error occurred while downloading the KYC document", status="error", data=None)
 
 
 @router.get('/kyc_documents',
