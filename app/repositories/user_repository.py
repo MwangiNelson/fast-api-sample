@@ -255,3 +255,33 @@ class UserRepo(BaseRepo):
         
         result = await db.execute(query)
         return result.scalars().all()
+    
+    @classmethod
+    @db_error_handler
+    async def block_user(cls, user_id: int) -> User:
+        """
+        Blocks the user by setting the is_blocked field to True.
+
+        Args:
+            user_id (int): The ID of the user to block.
+
+        Returns:
+            User: The updated user with is_blocked set to True.
+        """
+        await cls.update(user_id, is_blocked=True)
+        return await cls.get_by_id(user_id)
+
+    @classmethod
+    @db_error_handler
+    async def unblock_user(cls, user_id: int) -> User:
+        """
+        Unblocks the user by setting the is_blocked field to False.
+
+        Args:
+            user_id (int): The ID of the user to unblock.
+
+        Returns:
+            User: The updated user with is_blocked set to False.
+        """
+        await cls.update(user_id, is_blocked=False)
+        return await cls.get_by_id(user_id)

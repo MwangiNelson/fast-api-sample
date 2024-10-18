@@ -14,6 +14,7 @@ from app.helpers.responses.common_responses import common_responses
 from app.models.corporate import VerificationStatus
 from app.models.kyc_document import DocumentStatus
 from app.repositories.auth_repository import JWTBearer, admin_permission_required, admin_role_required, get_current_user
+from app.repositories.user_repository import UserRepo
 from app.schemas import AllUsersResponseSchema, ResponseSchema, TokenDataSchema, UpdateUserSchema
 from app.utils.downloadfiles import download_kyc_document_service
 
@@ -201,14 +202,12 @@ async def update_kyc_document_status_route(
         response.status_code = status.HTTP_500_INTERNAL_SERVER_ERROR
         return ApiResponse.create_response(message="An error occurred while updating the KYC document status", status="error", data=None)
     
-#delete corporate
 @router.delete('/corporates/{corporate_id}',
     response_model=ResponseSchema,
     status_code=status.HTTP_200_OK,
     responses=delete_corporate_response,
     dependencies=[Depends(admin_role_required)]
 )
-
 async def delete_corporate_route(response: Response, corporate_id: str, token: str = Depends(JWTBearer())):
     """
     This route deletes a corporate object from the database.
@@ -236,13 +235,11 @@ async def delete_corporate_route(response: Response, corporate_id: str, token: s
         response.status_code = status.HTTP_500_INTERNAL_SERVER_ERROR
         return ApiResponse.create_response(message="An error occurred while deleting corporate", status="error",data=None)
 
-#list of kycdocs belonging to a corporate
 @router.get('/corporate/{corporate_id}/kyc_documents',
     status_code=status.HTTP_200_OK,
     responses= get_corporate_kyc_documents_response,
     dependencies=[Depends(admin_role_required)]
 )
-
 async def get_corporate_kyc_documents_route(response: Response, corporate_id: int, token: str = Depends(JWTBearer())):
     """
     This route fetches all kyc documents uploaded by a corporate.
@@ -269,7 +266,6 @@ async def get_corporate_kyc_documents_route(response: Response, corporate_id: in
         # Log and handle any unexpected errors
         logger.error(f"An unexpected error occurred: {e}")
         raise HTTPException(status_code=500, detail="An unexpected error occurred.")
-
 
 @router.patch('/users/{user_id}',
               response_model=ResponseSchema,
@@ -321,3 +317,56 @@ async def delete_user_route(response: Response, user_id: int, token: str = Depen
         # Log and handle any unexpected errors
         logger.error(f"An unexpected error occurred: {e}")
         raise HTTPException(status_code=500, detail="An unexpected error occurred.")
+
+@router.patch('/users/{user_id}/block', 
+            response_model=ResponseSchema,
+            status_code=status.HTTP_200_OK,
+            responses=update_user_response,
+            summary="Block a user")
+@admin_permission_required("users", "update")
+async def block_user(user_id: int,
+    response: Response,
+    current_user: TokenDataSchema = Depends(get_current_user)
+):
+    """
+    Block a user by setting is_blocked to True.
+    """
+    try:
+        user = await UserRepo.block_user(user_id)
+        if not user:
+            raise HTTPException(status_code=404, detail="User not found")
+        return {"status": "success", "message": "User blocked successfully", "data": None}
+    except HTTPException as e:
+        response.status_code = e.status_code
+        return ApiResponse.create_response(message=e.detail, status="error", data=None)
+    except Exception as e:
+        logger.error(f"An unexpected error occurred: {str(e)}")
+        response.status_code = status.HTTP_500_INTERNAL_SERVER_ERROR
+        return ApiResponse.create_response(message="An error occurred while blocking the user", status="error", data=None)
+
+@router.patch('/users/{user_id}/unblock', 
+            response_model=ResponseSchema,
+            status_code=status.HTTP_200_OK,
+            responses=update_user_response,
+            summary="Unblock a user")
+@admin_permission_required("users", "update")
+async def unblock_user(
+    user_id: int, 
+    response: Response, 
+    current_user: TokenDataSchema = Depends(get_current_user)
+):
+    """
+    Unblock a user by setting is_blocked to False.
+    """
+    try:
+        user = await UserRepo.unblock_user(user_id)
+        if not user:
+            raise HTTPException(status_code=404, detail="User not found")
+        return {"status": "success", "message": "User unblocked successfully", "data": None}
+    except HTTPException as e:
+        response.status_code = e.status_code
+        return ApiResponse.create_response(message=e.detail, status="error", data=None)
+    except Exception as e:
+        logger.error(f"An unexpected error occurred: {str(e)}")
+        response.status_code = status.HTTP_500_INTERNAL_SERVER_ERROR
+        return ApiResponse.create_response(message="An error occurred while unblocking the user", status="error", data=None)
