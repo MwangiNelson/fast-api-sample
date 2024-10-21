@@ -98,7 +98,7 @@ async def get_all_corporates(response: Response, token: str = Depends(JWTBearer(
         return ApiResponse.create_response(message="An error occurred while fetching corporates", status="error",data=None)
 
 
-@router.get('/download_kyc_document',
+@router.get('/kyc_documents/download',
     status_code=status.HTTP_200_OK,
     responses=dowload_kyc_document_response,
     dependencies=[Depends(admin_role_required)]
@@ -173,7 +173,7 @@ async def list_kyc_documents_route(response: Response, current_user: TokenDataSc
         response.status_code = status.HTTP_500_INTERNAL_SERVER_ERROR
         return ApiResponse.create_response(message="An error occurred while listing KYC documents", status="error", data=None)
 
-@router.patch('/kyc_document/{document_id}/update_status',
+@router.patch('/kyc_documents/{document_id}/update_status',
               responses={**common_responses, **kyc_document_status_update_response},
               response_model=ResponseSchema,
               status_code=status.HTTP_200_OK,
@@ -244,7 +244,7 @@ async def delete_corporate_route(response: Response, corporate_id: str, token: s
         return ApiResponse.create_response(message="An error occurred while deleting corporate", status="error",data=None)
 
 #list of kycdocs belonging to a corporate
-@router.get('/corporate/{corporate_id}/kyc_documents',
+@router.get('/corporates/{corporate_id}/kyc_documents',
     status_code=status.HTTP_200_OK,
     responses= get_corporate_kyc_documents_response,
     dependencies=[Depends(admin_role_required)]
