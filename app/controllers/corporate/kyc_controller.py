@@ -138,6 +138,53 @@ async def list_kyc_documents(current_user: TokenDataSchema):
         logger.error(f"Error occurred while fetching KYC documents: {str(e)}")
         raise HTTPException(status_code=500, detail="An error occurred while fetching KYC documents.")
 
+async def delete_kyc_document( document_id: int, current_user):
+    """
+    Controller to delete a KYC document for a corporate admin.
+
+    Args:
+        response (Response): The HTTP response object.
+        document_id (int): The ID of the document to delete.
+        current_user: The current authenticated user object.
+
+    Returns:
+        ResponseSchema: A success message if the document is deleted.
+    """
+    try:
+        # Fetch the existing KYC document by its ID
+        existing_document = await KycRepo.get_by_id(document_id)
+        if not existing_document:
+            raise HTTPException(status_code=404, detail="KYC document not found.")
+        
+        # Ensure the document is not approved
+        if existing_document.status == DocumentType.APPROVED:
+            raise HTTPException(
+                status_code=403, 
+                detail="Approved KYC documents cannot be deleted."
+            )
+
+        # Ensure the current user has the right to delete this document
+        if existing_document.uploaded_by_user_id != current_user.user_id:
+            raise HTTPException(status_code=403, detail="You do not have permission to delete this document.")
+
+        # Delete the document from GCS
+        GCPStorageService().delete_file(existing_document.file_path)
+
+        # Delete the document record from the database using BaseRepo's delete method
+        await KycRepo.delete(document_id)
+
+        logger.info(f"KYC document deleted: {document_id}")
+        return {
+            "message": "KYC document deleted successfully.",
+            "status": "success"
+        }
+    except HTTPException as e:
+        logger.error(f"An error occurred during KYC document deletion: {e}")
+        raise
+    except Exception as e:
+        logger.error(f"An unexpected error occurred: {e}")
+        raise HTTPException(status_code=500, detail="An unexpected error occurred during KYC document deletion.")
+
 def get_existing_document_or_raise(
     documents: List[KycDocument], 
     document_type: DocumentType, 

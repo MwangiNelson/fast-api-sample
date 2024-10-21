@@ -3,14 +3,14 @@ from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query, U
 
 from app.controllers.corporate.corporate_user_controller import create_corporate_user, delete_corporate_user, list_corporate_users
 from app.controllers.corporate.profile_controller import get_corporate_profile
-from app.controllers.corporate.kyc_controller import list_kyc_documents, upload_or_replace_kyc_document
+from app.controllers.corporate.kyc_controller import delete_kyc_document, list_kyc_documents, upload_or_replace_kyc_document
 from app.controllers.corporate.payment_method_controller import add_payment_method, delete_existing_payment_method, get_payment_methods, update_existing_payment_method
 from app.helpers import ApiResponse
 from app.helpers.responses.common_responses import common_responses
 from app.helpers.logging_config import get_logger
 from app.helpers.responses.corporate_admin.corporate_profile import profile_response
 from app.helpers.responses.corporate_admin.payment_methods import payment_methods_response, payment_method_creation_response, payment_method_update_response, payment_method_not_found_response, payment_method_deletion_response
-from app.helpers.responses.corporate_admin.kyc_responses import kyc_upload_responses, kyc_replace_responses
+from app.helpers.responses.corporate_admin.kyc_responses import kyc_upload_responses, kyc_replace_responses, kyc_delete_responses
 from app.helpers.responses.corporate_admin.delete_user import not_found_response
 from app.models.kyc_document import DocumentType
 from app.repositories.auth_repository import corporate_admin_permission_required, get_current_user
@@ -84,7 +84,7 @@ async def upload_kyc(
     status_code=200,
     summary="Update KYC document"
 )
-@corporate_admin_permission_required("corporate_documents", "upload_own")
+@corporate_admin_permission_required("corporate_documents", "update_own")
 async def replace_kyc_document(
     response: Response,
     document_id: int,
@@ -138,6 +138,48 @@ async def replace_kyc_document(
         logger.error(f"An unexpected error occurred: {e}")
         return ApiResponse.create_response(
             message="An unexpected error occurred during KYC document replacement.",
+            status="error",
+            data=None
+        )
+    
+@router.delete(
+    "/kyc/delete/{document_id}",
+    responses={**common_responses, **kyc_delete_responses},
+    status_code=200,
+    summary="Delete KYC document"
+)
+@corporate_admin_permission_required("corporate_documents", "delete_own")
+async def delete_kyc_route(
+    response: Response,
+    document_id: int,
+    current_user=Depends(get_current_user)
+):
+    """
+    Route to delete a KYC document for a corporate admin.
+
+    Args:
+        document_id (int): The ID of the document to be deleted.
+        current_user (TokenDataSchema): The authenticated user.
+
+    Returns:
+        ResponseSchema: A response schema indicating success or failure.
+    """
+    try:
+        # Calls the controller function to delete the KYC document
+        await delete_kyc_document(document_id, current_user)
+        return ApiResponse.create_response(
+            message="KYC document deleted successfully.",
+            status="success",
+            data=None
+        )
+    except HTTPException as e:
+        response.status_code = e.status_code
+        return ApiResponse.create_response(message=e.detail, status="error", data=None)
+    except Exception as e:
+        logger.error(f"An unexpected error occurred while deleting the KYC document: {e}")
+        response.status_code = status.HTTP_500_INTERNAL_SERVER_ERROR
+        return ApiResponse.create_response(
+            message="An unexpected error occurred while deleting the KYC document.",
             status="error",
             data=None
         )

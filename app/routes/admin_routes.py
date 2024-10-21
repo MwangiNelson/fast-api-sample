@@ -5,16 +5,16 @@ from urllib.parse import unquote
 from decouple import config
 from fastapi import APIRouter, Depends, HTTPException, status, Response, Body
 
-from app.controllers.admin.admin_controller import all_users, all_corporates, update_kyc_document_status, delete_corporate, get_corporate_kyc_documents, delete_user
+from app.controllers.admin.admin_controller import all_users, all_corporates, update_kyc_document_status, delete_corporate, get_corporate_kyc_documents, delete_user, update_user
 from app.controllers.corporate.kyc_controller import list_kyc_documents
-from app.helpers.admin_responses import kyc_document_status_update_response, get_all_users_response, delete_corporate_response, get_corporate_kyc_documents_response, dowload_kyc_document_response
+from app.helpers.admin_responses import kyc_document_status_update_response, get_all_users_response, delete_corporate_response, get_corporate_kyc_documents_response, dowload_kyc_document_response, update_user_response
 from app.helpers import ApiResponse
 from app.helpers.logging_config import get_logger
 from app.helpers.responses.common_responses import common_responses
 from app.models.corporate import VerificationStatus
 from app.models.kyc_document import DocumentStatus
 from app.repositories.auth_repository import JWTBearer, admin_permission_required, admin_role_required, get_current_user
-from app.schemas import AllUsersResponseSchema, ResponseSchema, TokenDataSchema
+from app.schemas import AllUsersResponseSchema, ResponseSchema, TokenDataSchema, UpdateUserSchema
 from app.services.gcp_storage_service import GCPStorageService
 
 # from app.utils.downloadfiles import download_kyc_document_service
@@ -276,12 +276,33 @@ async def get_corporate_kyc_documents_route(response: Response, corporate_id: in
         # Log and handle any unexpected errors
         logger.error(f"An unexpected error occurred: {e}")
         raise HTTPException(status_code=500, detail="An unexpected error occurred.")
-    
+
+
+@router.patch('/users/{user_id}',
+              response_model=ResponseSchema,
+    status_code=status.HTTP_200_OK,
+    responses=update_user_response,
+    dependencies=[Depends(admin_role_required)]
+)
+async def update_user_route(response: Response, user_id: int, user_data: UpdateUserSchema, token: str = Depends(JWTBearer())):
+    try:
+        # Call the service function to update the user
+        data= await update_user(user_id, user_data)
+        
+        return ApiResponse.create_response(data=data, message="User updated successfully", status="success")
+    except HTTPException as e:
+        response.status_code = e.status_code
+        return ApiResponse.create_response(message=e.detail, status="error",data=None)
+    except Exception as e:
+        logger.error(f"THe following error occurred: {e}")
+        response.status_code = status.HTTP_500_INTERNAL_SERVER_ERROR
+        return ApiResponse.create_response(message=f"An error occurred while updating user: {e}", status="error",data=None)
+
+
 @router.delete('/users/{user_id}',
     status_code=status.HTTP_200_OK,
     dependencies=[Depends(admin_role_required)]
 )
-
 async def delete_user_route(response: Response, user_id: int, token: str = Depends(JWTBearer())):
     """
     This route deletes a user from the database.
