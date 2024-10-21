@@ -144,6 +144,47 @@ get_all_users_response = {
 }
 
 
+dowload_kyc_document_response = {
+    403: {
+        "description": "Forbidden - Admin privileges required.",
+        "content": {
+            "application/json": {
+                "example": {
+                    "status": "forbidden",
+                    "message": "Admin privileges required.",
+                    "data": None
+                }
+            }
+        }
+    },
+    404: {
+        "description": "Not Found - The requested KYC document was not found.",
+        "content": {
+            "application/json": {
+                "example": {
+                    "status": "error",
+                    "message": "KYC document with id 123456 not found.",
+                    "data": None
+                }
+            }
+        }
+    },
+    200: {
+        "description": "KYC document downloaded successfully.",
+        "content": {
+            "application/json": {
+                "example": {
+                    "status": "success",
+                    "message": "KYC document downloaded successfully.",
+                    "data": {
+                        "file_path": "https://example.com/kyc_document_1.pdf"
+                    }
+                }
+            }
+        }
+    },
+    **common_responses
+}
 
 get_corporate_kyc_documents_response = {
     403: {
