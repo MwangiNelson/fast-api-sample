@@ -346,7 +346,7 @@ async def delete_kyc_document_route(response: Response, document_id: int, token:
         data = await delete_kyc_document(document_id)
         
         # Return the response
-        return ApiResponse.create_response(data=data, message="KYC document deleted successfully", status="success")
+        return ApiResponse.create_response(data=data, message=data['message'], status=data['status'])
     except HTTPException as e:
         response.status_code = e.status_code
         return ApiResponse.create_response(message=e.detail, status="error",data=None)
