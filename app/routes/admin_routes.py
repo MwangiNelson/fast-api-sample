@@ -7,7 +7,7 @@ from fastapi import APIRouter, Depends, HTTPException, status, Response, Body
 
 from app.controllers.admin.admin_controller import all_users, all_corporates, update_kyc_document_status, delete_corporate, get_corporate_kyc_documents, delete_user, update_user
 from app.controllers.corporate.kyc_controller import list_kyc_documents
-from app.helpers.admin_responses import kyc_document_status_update_response, get_all_users_response, delete_corporate_response, get_corporate_kyc_documents_response, update_user_response
+from app.helpers.admin_responses import kyc_document_status_update_response, get_all_users_response, delete_corporate_response, get_corporate_kyc_documents_response, update_user_response, block_user_response, unblock_user_response
 from app.helpers import ApiResponse
 from app.helpers.logging_config import get_logger
 from app.helpers.responses.common_responses import common_responses
@@ -321,10 +321,11 @@ async def delete_user_route(response: Response, user_id: int, token: str = Depen
 @router.patch('/users/{user_id}/block', 
             response_model=ResponseSchema,
             status_code=status.HTTP_200_OK,
-            responses=update_user_response,
+            responses=block_user_response,
             summary="Block a user")
 @admin_permission_required("users", "update")
-async def block_user(user_id: int,
+async def block_user(
+    user_id: int,
     response: Response,
     current_user: TokenDataSchema = Depends(get_current_user)
 ):
@@ -333,9 +334,11 @@ async def block_user(user_id: int,
     """
     try:
         user = await UserRepo.block_user(user_id)
-        if not user:
-            raise HTTPException(status_code=404, detail="User not found")
-        return {"status": "success", "message": "User blocked successfully", "data": None}
+        return ApiResponse.create_response(
+            data={"user_id": user.id, "email": user.email, "is_blocked": user.is_blocked},
+            message=f"User {user.email} has been blocked.",
+            status="success"
+        )
     except HTTPException as e:
         response.status_code = e.status_code
         return ApiResponse.create_response(message=e.detail, status="error", data=None)
@@ -347,7 +350,7 @@ async def block_user(user_id: int,
 @router.patch('/users/{user_id}/unblock', 
             response_model=ResponseSchema,
             status_code=status.HTTP_200_OK,
-            responses=update_user_response,
+            responses=unblock_user_response,
             summary="Unblock a user")
 @admin_permission_required("users", "update")
 async def unblock_user(
@@ -356,13 +359,15 @@ async def unblock_user(
     current_user: TokenDataSchema = Depends(get_current_user)
 ):
     """
-    Unblock a user by setting is_blocked to False.
+    Admin route to block a user by setting is_blocked to False.
     """
     try:
         user = await UserRepo.unblock_user(user_id)
-        if not user:
-            raise HTTPException(status_code=404, detail="User not found")
-        return {"status": "success", "message": "User unblocked successfully", "data": None}
+        return ApiResponse.create_response(
+            data={"user_id": user.id, "email": user.email, "is_blocked": user.is_blocked},
+            message=f"User {user.email} has been unblocked.",
+            status="success"
+        )
     except HTTPException as e:
         response.status_code = e.status_code
         return ApiResponse.create_response(message=e.detail, status="error", data=None)

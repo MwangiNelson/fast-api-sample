@@ -8,6 +8,7 @@ from typing import Optional
 from sqlalchemy import select
 from datetime import datetime, timedelta
 from app.config import db, commit_rollback
+from app.helpers.logging_config import get_logger
 from app.models.user import User
 from app.models.role import Role
 from app.models.subscription import Subscription
@@ -20,6 +21,8 @@ from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 from ..schemas import AllUsersResponseSchema
+
+logger = get_logger(__name__)
 
 class UserRepo(BaseRepo):
     
@@ -268,7 +271,13 @@ class UserRepo(BaseRepo):
         Returns:
             User: The updated user with is_blocked set to True.
         """
+        # Check if the user exists
+        user = await cls.get_by_id(user_id)
+        if not user:
+            raise HTTPException(status_code=404, detail="User not found.")
         await cls.update(user_id, is_blocked=True)
+
+        logger.info(f"User with ID {user_id} and has been blocked.")
         return await cls.get_by_id(user_id)
 
     @classmethod
@@ -283,5 +292,10 @@ class UserRepo(BaseRepo):
         Returns:
             User: The updated user with is_blocked set to False.
         """
+        # Check if the user exists
+        user = await cls.get_by_id(user_id)
+        if not user:
+            raise HTTPException(status_code=404, detail="User not found.")
         await cls.update(user_id, is_blocked=False)
+        logger.info(f"User with ID {user_id} has been unblocked.")
         return await cls.get_by_id(user_id)

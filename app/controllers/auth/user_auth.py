@@ -445,6 +445,12 @@ async def authenticate_user(request: LoginSchema) -> User:
 
     if not user.verified:
         raise HTTPException(status_code=401, detail="User account not verified.")
+    
+    if user.is_blocked:
+        raise HTTPException(
+            status_code=403,
+            detail="User account is blocked.",
+        )
 
     if not verify_password(request.password, user.password_hash):
         raise HTTPException(status_code=401, detail="Invalid email or password.")

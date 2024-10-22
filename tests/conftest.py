@@ -82,7 +82,7 @@ def new_user_data():
 @pytest.fixture
 def create_user(new_user_data):
     """Fixture to create a user of a specific role using a provided session."""
-    async def _create_user(session, role_name: str, email: str = None, password: str = "password123", corporate: bool = False, corporate_id: int = None, verified: bool = True):
+    async def _create_user(session, role_name: str, email: str = None, password: str = "password123", corporate: bool = False, corporate_id: int = None, verified: bool = True, is_blocked: bool = False):
         hashed_password = hash_password(password)
 
         # Ensure the required role exists
@@ -99,7 +99,8 @@ def create_user(new_user_data):
             "email": email if email else new_user_data["email"],
             "password_hash": hashed_password,
             "role_id": role,
-            "verified": verified
+            "verified": verified,
+            "is_blocked": is_blocked
         })
 
         if corporate:
@@ -110,8 +111,8 @@ def create_user(new_user_data):
         # Insert the user into the database
         # Remove corporate_id from the data if it is not needed (e.g., for non-corporate users)
         insert_query = """
-            INSERT INTO users (fname, lname, email, password_hash, role_id, verified{corporate_field})
-            VALUES (:fname, :lname, :email, :password_hash, :role_id, :verified{corporate_value})
+            INSERT INTO users (fname, lname, email, password_hash, role_id, verified{corporate_field}, is_blocked)
+            VALUES (:fname, :lname, :email, :password_hash, :role_id, :verified{corporate_value}, :is_blocked)
         """
 
         if corporate:

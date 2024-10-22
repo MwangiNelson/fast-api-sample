@@ -263,3 +263,27 @@ async def test_login_database_error(session, mocker, role_name, corporate):
         assert response.status_code == 500, f"Expected 500, got {response.status_code}"
         response_json = response.json()
         assert response_json["message"] == "An unexpected error occurred during login.", f"Expected 'An unexpected error occurred during login.', got {response_json['message']}"
+
+@pytest.mark.asyncio(loop_scope='session')
+async def test_login_blocked_user(session, create_user, mocker):
+    async for session_instance in session:
+        mocker.patch('app.utils.seeders.role_seeder.db.session', session_instance)
+        await seed_roles(session_instance)
+        mocker.patch('app.repositories.user_repository.db.session', session_instance)
+
+        # Create a blocked user
+        new_user = await create_user(
+            session_instance,
+            role_name="RegularUser",
+            email="blocked_user_" + str(uuid.uuid4()) + "@example.com",
+            is_blocked=True,
+            verified=True
+        )
+
+        login_data = {"email": new_user["email"], "password": "password123"}
+
+        async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as ac:
+            response = await ac.post("/auth/login", json=login_data)
+
+        assert response.status_code == 403, f"Expected 403, got {response.status_code}"
+        assert response.json()["message"] == "User account is blocked."
