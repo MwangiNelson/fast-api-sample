@@ -324,7 +324,7 @@ async def delete_user_route(response: Response, user_id: int, token: str = Depen
 
 #delete kycdoc
 @router.delete('/corporates/kyc_document/{document_id}',
-    status_code=status.HTTP_200_OK,
+    status_code=status.HTTP_204_NO_CONTENT,
     responses=kyc_delete_responses,
     dependencies=[Depends(admin_role_required)]
 )
