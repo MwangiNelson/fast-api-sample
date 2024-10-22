@@ -141,7 +141,7 @@ async def login(user: Annotated[LoginSchema, Body(...)], response: Response):
         logger.error(f"An HTTPException occurred: {e}")
         if e.status_code == 401 and isinstance(e.detail, dict):
             return ApiResponse.create_response(
-                data={"user_role": e.detail["user_role"]},
+                data={"type": e.detail["role_type"]},
                 message=e.detail["message"],
                 status="error"
             )

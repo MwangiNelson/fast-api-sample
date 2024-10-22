@@ -444,12 +444,20 @@ async def authenticate_user(request: LoginSchema) -> User:
         raise HTTPException(status_code=404, detail="User not found.")
 
     if not user.verified:
-        logger.error(f"User {user} is not verified. His role is {user.role.role_name}")
+        # Determines role type based on user's role and corporate status
+        if user.role.role_name == UserRole.CORPORATE_ADMIN.value and user.corporate_id:
+            role_type = "individual"  # Corporate Admins will get individual verification
+        else:
+            role_type = "corporate" if user.corporate_id else "individual"
+
+        logger.error(f"User {user} is not verified. Role type: {role_type}")
+
+        # Raises HTTPException with the role type instead of specific role
         raise HTTPException(
-            status_code=401, 
+            status_code=401,
             detail={
                 "message": "User account not verified.",
-                "user_role": user.role.role_name
+                "role_type": role_type
             }
         )
 
