@@ -36,7 +36,7 @@ async def test_download_kyc_document(mock_jwt_bearer, mocker, session):
         # Perform the request
         async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as ac:
             response = await ac.get(
-                "/admin/download_kyc_document",
+                "/admin/kyc_documents/download",
                 params={"file_url": mock_file_url},
                 headers={"Authorization": "Bearer valid_token"}  # Assuming a valid JWT token
             )
@@ -59,7 +59,7 @@ async def test_download_kyc_document_missing_file_url(mock_jwt_bearer, mocker, s
         # Perform the request without providing a file URL
         async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as ac:
             response = await ac.get(
-                "/admin/download_kyc_document",
+                "/admin/kyc_documents/download",
                 headers={"Authorization": "Bearer valid_token"}  # Assuming a valid JWT token
             )
 
@@ -84,7 +84,7 @@ async def test_download_kyc_document_unauthorized(mocker, session):
         # Perform the request without providing a JWT token
         async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as ac:
             response = await ac.get(
-                "/admin/download_kyc_document",
+                "/admin/kyc_documents/download",
                 params={"file_url": mock_file_url}
             )
 
@@ -116,7 +116,7 @@ async def test_download_kyc_document_unexpected_error(mock_jwt_bearer, mocker, s
         # Perform the request
         async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as ac:
             response = await ac.get(
-                "/admin/download_kyc_document",
+                "/admin/kyc_documents/download",
                 params={"file_url": mock_file_url},
                 headers={"Authorization": "Bearer valid_token"}  # Assuming a valid JWT token
             )
