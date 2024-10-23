@@ -56,7 +56,7 @@ async def test_update_kyc_document_status_success(mock_jwt_bearer, create_corpor
         # Loop through and approve KYC documents one by one
         async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as ac:
             for i, kyc_document in enumerate(created_kyc_documents):
-                response = await ac.patch(f"/admin/kyc_document/{kyc_document.id}/update_status", 
+                response = await ac.patch(f"/admin/kyc_documents/{kyc_document.id}/update_status", 
                                           params={"new_status": DocumentStatus.APPROVED.value})
                 response_json = response.json()
 
@@ -109,7 +109,7 @@ async def test_update_kyc_document_status_unauthorized(create_corporate, create_
 
         async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as ac:
             response = await ac.patch(
-                f"/admin/kyc_document/1/update_status",
+                f"/admin/kyc_documents/1/update_status",
                 params={"new_status": DocumentStatus.REJECTED.value}
             )
 
@@ -140,7 +140,7 @@ async def test_update_kyc_document_status_invalid_status(mock_jwt_bearer, create
 
         async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as ac:
             response = await ac.patch(
-                f"/admin/kyc_document/{kyc_document.id}/update_status",
+                f"/admin/kyc_documents/{kyc_document.id}/update_status",
                 params={"new_status": "INVALID_STATUS"}  # Invalid status to trigger error
             )
 
@@ -167,7 +167,7 @@ async def test_update_non_existent_kyc_document(mock_jwt_bearer, create_corporat
 
         async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as ac:
             response = await ac.patch(
-                "/admin/kyc_document/999/update_status",
+                "/admin/kyc_documents/999/update_status",
                 params={"new_status": DocumentStatus.REJECTED.value}  # Attempt to update a non-existent document
             )
 
@@ -199,7 +199,7 @@ async def test_update_kyc_document_corporate_not_found(mock_jwt_bearer, create_c
 
         async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as ac:
             response = await ac.patch(
-                f"/admin/kyc_document/{kyc_document.id}/update_status",
+                f"/admin/kyc_documents/{kyc_document.id}/update_status",
                 params={"new_status": DocumentStatus.APPROVED.value}
             )
 
@@ -239,7 +239,7 @@ async def test_partial_document_approval(mock_jwt_bearer, create_corporate, crea
 
         # Patch one document to APPROVED and check corporate status remains PENDING
         async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as ac:
-            response = await ac.patch(f"/admin/kyc_document/{kyc_documents[1].id}/update_status", 
+            response = await ac.patch(f"/admin/kyc_documents/{kyc_documents[1].id}/update_status", 
                                       params={"new_status": DocumentStatus.APPROVED.value})
             assert response.status_code == 200, f"Expected 200 OK, got {response.status_code}"
 
@@ -273,7 +273,7 @@ async def test_document_already_in_desired_status(mock_jwt_bearer, create_corpor
         # Try updating to the same status (APPROVED)
         async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as ac:
             response = await ac.patch(
-                f"/admin/kyc_document/{kyc_document.id}/update_status",
+                f"/admin/kyc_documents/{kyc_document.id}/update_status",
                 params={"new_status": DocumentStatus.APPROVED.value}
             )
 
@@ -306,7 +306,7 @@ async def test_rejected_documents_lead_to_corporate_rejection(mock_jwt_bearer, c
         # Reject the KYC document
         async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as ac:
             response = await ac.patch(
-                f"/admin/kyc_document/{kyc_document.id}/update_status",
+                f"/admin/kyc_documents/{kyc_document.id}/update_status",
                 params={"new_status": DocumentStatus.REJECTED.value}
             )
 
@@ -352,7 +352,7 @@ async def test_update_after_corporate_approved(mock_jwt_bearer, create_corporate
         # Try to reject one of the documents after approval
         async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as ac:
             response = await ac.patch(
-                f"/admin/kyc_document/{kyc_documents[0].id}/update_status",
+                f"/admin/kyc_documents/{kyc_documents[0].id}/update_status",
                 params={"new_status": DocumentStatus.REJECTED.value}
             )
 
@@ -385,7 +385,7 @@ async def test_multiple_updates_same_document(mock_jwt_bearer, create_corporate,
         # Update the same document to APPROVED
         async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as ac:
             response = await ac.patch(
-                f"/admin/kyc_document/{kyc_document.id}/update_status",
+                f"/admin/kyc_documents/{kyc_document.id}/update_status",
                 params={"new_status": DocumentStatus.APPROVED.value}
             )
             assert response.status_code == 200
@@ -393,7 +393,7 @@ async def test_multiple_updates_same_document(mock_jwt_bearer, create_corporate,
         # Attempt to update it again to REJECTED
         async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as ac:
             response = await ac.patch(
-                f"/admin/kyc_document/{kyc_document.id}/update_status",
+                f"/admin/kyc_documents/{kyc_document.id}/update_status",
                 params={"new_status": DocumentStatus.REJECTED.value}
             )
             assert response.status_code == 200

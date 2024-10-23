@@ -29,7 +29,7 @@ async def test_get_corporates_kycdoc_success(mock_jwt_bearer,  mocker, session):
         try:
             # Perform the request
             async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as ac:
-                response = await ac.get(f"/admin/corporate/{corporate_id}/kyc_documents")
+                response = await ac.get(f"/admin/corporates/{corporate_id}/kyc_documents")
 
 
             # Assertions
@@ -58,7 +58,7 @@ async def test_get_corporates_kycdoc_no_docs(mock_jwt_bearer,  mocker, session):
         try:
             # Perform the request
             async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as ac:
-                response = await ac.get(f"/admin/corporate/{corporate_id}/kyc_documents")
+                response = await ac.get(f"/admin/corporates/{corporate_id}/kyc_documents")
 
             # Assertions
             response_json = response.json()
@@ -84,7 +84,7 @@ async def test_get_corporates_kycdoc_invalid_corporate_id(mock_jwt_bearer,  mock
         try:
             # Perform the request
             async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as ac:
-                response = await ac.get(f"/admin/corporate/{corporate_id}/kyc_documents")
+                response = await ac.get(f"/admin/corporates/{corporate_id}/kyc_documents")
 
             # Assertions
             response_json = response.json()
@@ -110,7 +110,7 @@ async def test_get_corporates_kycdoc_non_admin_user(mock_jwt_bearer_with_corpora
         try:
             # Perform the request
             async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as ac:
-                response = await ac.get(f"/admin/corporate/{corporate_id}/kyc_documents")
+                response = await ac.get(f"/admin/corporates/{corporate_id}/kyc_documents")
 
             # Assertions
             response_json = response.json()
@@ -140,7 +140,7 @@ async def test_get_corporates_kycdoc_error(mock_jwt_bearer,  mocker, session):
         try:
             # Perform the request
             async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as ac:
-                response = await ac.get(f"/admin/corporate/{corporate_id}/kyc_documents")
+                response = await ac.get(f"/admin/corporates/{corporate_id}/kyc_documents")
 
             # Assertions
             response_json = response.json()

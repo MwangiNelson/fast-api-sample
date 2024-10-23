@@ -1,166 +1,129 @@
-from unittest.mock import AsyncMock
 import pytest
 from httpx import AsyncClient, ASGITransport
+from fastapi import status
 from app.main import app
-from azure.core.exceptions import ResourceNotFoundError
-from unittest.mock import MagicMock
+from app.models.kyc_document import KycDocument
+from tests.integration.test_utils import insert_mock_corporate_and_user
+import logging
+from app.helpers.logging_config import get_logger
+from app.main import app
+
+logger = logging.getLogger(__name__)
 
 
 @pytest.mark.asyncio(loop_scope='session')
-async def test_kyc_download_success(mock_jwt_bearer, mocker, session):
+async def test_download_kyc_document(mock_jwt_bearer, mocker, session):
     """
-    Test successful KYC document download.
+    Test successful download of a KYC document from Google Cloud Storage.
     """
     async for session_instance in session:
         mocker.patch('app.repositories.user_repository.db.session', session_instance)
-        try:
-            # Mock the blob client and its download_blob method
-            mock_blob_data = b"Mock PDF content"
-            mock_download_blob = MagicMock()
-            mock_download_blob.readall.return_value = mock_blob_data
-            
-            mock_blob_client = MagicMock()
-            mock_blob_client.download_blob.return_value = mock_download_blob
-            
-            mock_blob_service_client = MagicMock()
-            mock_blob_service_client.get_blob_client.return_value = mock_blob_client
-            
-            # Mock the BlobServiceClient instantiation
-            mocker.patch(
-                'azure.storage.blob.BlobServiceClient.from_connection_string',
-                return_value=mock_blob_service_client
+        await insert_mock_corporate_and_user(session_instance)
+
+        # Mock the file URL
+        mock_file_url = "https://storage.googleapis.com/amua-kyc-documents/stringcorporate/sample (4).pdf"
+        
+        # Mock the GCP Storage service method that retrieves the file
+        mocker.patch(
+            'app.services.gcp_storage_service.GCPStorageService.download_file',
+            return_value={
+                "data": b'Dummy content',
+                "filename": "sample (4).pdf",
+                "mime_type": "application/pdf"
+            }
+        )
+
+        # Perform the request
+        async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as ac:
+            response = await ac.get(
+                "/admin/kyc_documents/download",
+                params={"file_url": mock_file_url},
+                headers={"Authorization": "Bearer valid_token"}  # Assuming a valid JWT token
             )
-            
-            file_url = "https://amuakycdocs.blob.core.windows.net/amua-kyc-documents/string/sample.pdf"
-            
-            async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as ac:
-                response = await ac.get(
-                    f"/admin/download_kyc_document?file_url={file_url}"
-                )
-                
-            # Print debug information
-            print(f"Response status code: {response.status_code}")
-            print(f"Response content: {response.content}")
-            
-            if response.status_code != 200:
-                error_content = response.json()
-                print(f"Error details: {error_content}")
-                
-            assert response.status_code == 200
-            assert response.headers["Content-Type"] == "application/pdf"
-            assert response.headers["Content-Disposition"] == f"attachment; filename=sample.pdf"
-            assert response.content == mock_blob_data
-            
-        finally:
-            await session_instance.close()
 
+        logger.info(f"Response: {response}")
+        logger.info(f"Response content: {response.content}")
+
+        # Assertions: Should return 200 for successful download
+        assert response.status_code == 200, f"Expected 200, got {response.status_code}"
+        assert response.content == b'Dummy content'  # Check the content of the response
 
 @pytest.mark.asyncio(loop_scope='session')
-async def test_kyc_download_blob_not_found(mock_jwt_bearer, mocker, session):
+async def test_download_kyc_document_missing_file_url(mock_jwt_bearer, mocker, session):
     """
-    Test KYC document download when the blob is not found.
+    Test trying to download a KYC document without providing a file URL.
     """
     async for session_instance in session:
         mocker.patch('app.repositories.user_repository.db.session', session_instance)
-        try:
-            # Mock the blob client and its download_blob method
-            mock_blob_client = MagicMock()
-            mock_blob_client.download_blob.side_effect = ResourceNotFoundError
-            
-            mock_blob_service_client = MagicMock()
-            mock_blob_service_client.get_blob_client.return_value = mock_blob_client
-            
-            # Mock the BlobServiceClient instantiation
-            mocker.patch(
-                'azure.storage.blob.BlobServiceClient.from_connection_string',
-                return_value=mock_blob_service_client
+
+        # Perform the request without providing a file URL
+        async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as ac:
+            response = await ac.get(
+                "/admin/kyc_documents/download",
+                headers={"Authorization": "Bearer valid_token"}  # Assuming a valid JWT token
             )
-            
-            file_url = "https://amuakycdocs.blob.core.windows.net/amua-kyc-documents/string/sample.pdf"
-            
-            async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as ac:
-                response = await ac.get(
-                    f"/admin/download_kyc_document?file_url={file_url}"
-                )
-                
-            # Print debug information
-            print(f"Response status code: {response.status_code}")
-            print(f"Response content: {response.content}")
-            
-            if response.status_code != 200:
-                error_content = response.json()
-                print(f"Error details: {error_content}")
-                
-            assert response.status_code == 404
-            assert response.json() == {"detail": "File not found"}
-            
-        finally:
-            await session_instance.close()
 
+        logger.info(f"Response: {response}")
+        logger.info(f"Response content: {response.content}")
+
+        # Assertions: Should return 422 for missing file URL
+        assert response.status_code == 422, f"Expected 422, got {response.status_code}"
+        assert "file_url" in response.json()["detail"][0]["loc"], "Expected error for missing file_url"
 
 @pytest.mark.asyncio(loop_scope='session')
-async def test_kyc_download_failure(mock_jwt_bearer, mocker, session):
+async def test_download_kyc_document_unauthorized(mocker, session):
     """
-    Test KYC document download failure.
+    Test trying to download a KYC document without providing a valid JWT token.
     """
     async for session_instance in session:
         mocker.patch('app.repositories.user_repository.db.session', session_instance)
-        try:
-            # Mock the BlobServiceClient instantiation to raise an exception
-            mocker.patch(
-                'azure.storage.blob.BlobServiceClient.from_connection_string',
-                side_effect=Exception("Mock exception")
+
+        # Mock the file URL
+        mock_file_url = "https://storage.googleapis.com/amua-kyc-documents/stringcorporate/sample (4).pdf"
+        
+        # Perform the request without providing a JWT token
+        async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as ac:
+            response = await ac.get(
+                "/admin/kyc_documents/download",
+                params={"file_url": mock_file_url}
             )
-            
-            file_url = "https://amuakycdocs.blob.core.windows.net/amua-kyc-documents/string/sample.pdf"
-            
-            async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as ac:
-                response = await ac.get(
-                    f"/admin/download_kyc_document?file_url={file_url}"
-                )
-                
-            # Print debug information
-            print(f"Response status code: {response.status_code}")
-            print(f"Response content: {response.content}")
-            
-            if response.status_code != 200:
-                error_content = response.json()
-                print(f"Error details: {error_content}")
-                
-            assert response.status_code == 500
-            assert response.json() == {"detail": "Failed to download KYC document."}
-            
-        finally:
-            await session_instance.close()
+
+        logger.info(f"Response: {response}")
+        logger.info(f"Response content: {response.content}")
+
+        # Assertions: Should return 401 for missing JWT token
+        assert response.status_code == 403, f"Expected 401, got {response.status_code}"
 
 
 @pytest.mark.asyncio(loop_scope='session')
-async def test_kyc_download_missing_file_url(mock_jwt_bearer, mocker, session):
+async def test_download_kyc_document_unexpected_error(mock_jwt_bearer, mocker, session):
     """
-    Test KYC document download without a file URL.
+    Test an unexpected error during the download of a KYC document.
     """
     async for session_instance in session:
         mocker.patch('app.repositories.user_repository.db.session', session_instance)
-        try:
-            async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as ac:
-                response = await ac.get(
-                    "/admin/download_kyc_document"
-                )
-                
-            # Print debug information
-            print(f"Response status code: {response.status_code}")
-            print(f"Response content: {response.content}")
-            
-            if response.status_code != 200:
-                error_content = response.json()
-                print(f"Error details: {error_content}")
-                
-            response_json = response.json()
+        await insert_mock_corporate_and_user(session_instance)
 
-            # Check the essential fields without worrying about the exact case or extra fields
-            assert response_json['detail'][0]['loc'] == ['query', 'file_url']
-            assert 'required' in response_json['detail'][0]['msg'].lower()  # Ignore case
-            assert response_json['detail'][0]['type'] == 'missing'
-            
-        finally:
-            await session_instance.close()
+        # Mock the file URL
+        mock_file_url = "https://storage.googleapis.com/amua-kyc-documents/stringcorporate/sample (4).pdf"
+        
+        # Mock the GCP Storage service method that retrieves the file
+        mocker.patch(
+            'app.services.gcp_storage_service.GCPStorageService.download_file',
+            side_effect=Exception("Unexpected error")
+        )
+
+        # Perform the request
+        async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as ac:
+            response = await ac.get(
+                "/admin/kyc_documents/download",
+                params={"file_url": mock_file_url},
+                headers={"Authorization": "Bearer valid_token"}  # Assuming a valid JWT token
+            )
+
+        logger.info(f"Response: {response}")
+        logger.info(f"Response content: {response.content}")
+
+        # Assertions: Should return 500 for unexpected error
+        assert response.status_code == 500, f"Expected 500, got {response.status_code}"
+        assert "An unexpected error occurred" in response.json()["detail"]

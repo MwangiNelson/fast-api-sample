@@ -7,7 +7,7 @@ from fastapi import APIRouter, Depends, HTTPException, status, Response, Body
 
 from app.controllers.admin.admin_controller import all_users, all_corporates, update_kyc_document_status, delete_corporate, get_corporate_kyc_documents, delete_user, update_user
 from app.controllers.corporate.kyc_controller import list_kyc_documents
-from app.helpers.admin_responses import kyc_document_status_update_response, get_all_users_response, delete_corporate_response, get_corporate_kyc_documents_response, update_user_response, block_user_response, unblock_user_response
+from app.helpers.admin_responses import kyc_document_status_update_response, get_all_users_response, delete_corporate_response, get_corporate_kyc_documents_response, dowload_kyc_document_response, update_user_response, block_user_response, unblock_user_response
 from app.helpers import ApiResponse
 from app.helpers.logging_config import get_logger
 from app.helpers.responses.common_responses import common_responses
@@ -16,7 +16,9 @@ from app.models.kyc_document import DocumentStatus
 from app.repositories.auth_repository import JWTBearer, admin_permission_required, admin_role_required, get_current_user
 from app.repositories.user_repository import UserRepo
 from app.schemas import AllUsersResponseSchema, ResponseSchema, TokenDataSchema, UpdateUserSchema
-from app.utils.downloadfiles import download_kyc_document_service
+from app.services.gcp_storage_service import GCPStorageService
+
+# from app.utils.downloadfiles import download_kyc_document_service
 
 logger = get_logger(__name__)
 
@@ -97,9 +99,9 @@ async def get_all_corporates(response: Response, token: str = Depends(JWTBearer(
         return ApiResponse.create_response(message="An error occurred while fetching corporates", status="error",data=None)
 
 
-
-@router.get('/download_kyc_document',
+@router.get('/kyc_documents/download',
     status_code=status.HTTP_200_OK,
+    responses=dowload_kyc_document_response,
     dependencies=[Depends(admin_role_required)]
 )
 async def download_kyc_document(response: Response, file_url: str, token: str = Depends(JWTBearer())):
@@ -114,8 +116,11 @@ async def download_kyc_document(response: Response, file_url: str, token: str = 
         Response: The file to download.
     """
     try:
+        # Properly instantiate the GCPStorageService class
+        gcp_storage_service = GCPStorageService()
+        
         # Call the service function to get the file data
-        file_info = await download_kyc_document_service(file_url)
+        file_info = await gcp_storage_service.download_file(file_url)
 
         # Create a response with the blob data and content type
         response = Response(content=file_info["data"], media_type=file_info["mime_type"])
@@ -123,14 +128,16 @@ async def download_kyc_document(response: Response, file_url: str, token: str = 
         # Add Content-Disposition header to make the browser start a download
         response.headers["Content-Disposition"] = f"attachment; filename={file_info['filename']}"
 
+        #make the response a dict with the file data
         return response
-
-    except HTTPException as http_exc:
-        raise http_exc
+    except HTTPException as e:
+        response.status_code = e.status_code
+        return ApiResponse.create_response(message=e.detail, status="error", data=None)
     except Exception as e:
-        # Log and handle any unexpected errors
         logger.error(f"An unexpected error occurred: {e}")
-        raise HTTPException(status_code=500, detail="An unexpected error occurred.")
+        response.status_code = status.HTTP_500_INTERNAL_SERVER_ERROR
+        return ApiResponse.create_response(message="An error occurred while downloading the KYC document", status="error", data=None)
+
 
 @router.get('/kyc_documents',
             response_model=ResponseSchema,
@@ -167,7 +174,7 @@ async def list_kyc_documents_route(response: Response, current_user: TokenDataSc
         response.status_code = status.HTTP_500_INTERNAL_SERVER_ERROR
         return ApiResponse.create_response(message="An error occurred while listing KYC documents", status="error", data=None)
 
-@router.patch('/kyc_document/{document_id}/update_status',
+@router.patch('/kyc_documents/{document_id}/update_status',
               responses={**common_responses, **kyc_document_status_update_response},
               response_model=ResponseSchema,
               status_code=status.HTTP_200_OK,
@@ -235,7 +242,8 @@ async def delete_corporate_route(response: Response, corporate_id: str, token: s
         response.status_code = status.HTTP_500_INTERNAL_SERVER_ERROR
         return ApiResponse.create_response(message="An error occurred while deleting corporate", status="error",data=None)
 
-@router.get('/corporate/{corporate_id}/kyc_documents',
+
+@router.get('/corporates/{corporate_id}/kyc_documents',
     status_code=status.HTTP_200_OK,
     responses= get_corporate_kyc_documents_response,
     dependencies=[Depends(admin_role_required)]
