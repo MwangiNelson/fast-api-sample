@@ -11,7 +11,7 @@ from app.helpers.responses.common_responses import common_responses
 from app.helpers.logging_config import get_logger
 from app.helpers.responses.corporate_admin.corporate_profile import profile_response
 from app.helpers.responses.corporate_admin.payment_methods import payment_methods_response, payment_method_creation_response, payment_method_update_response, payment_method_not_found_response, payment_method_deletion_response
-from app.helpers.responses.corporate_admin.kyc_responses import kyc_upload_responses, kyc_replace_responses, kyc_delete_responses
+from app.helpers.responses.corporate_admin.kyc_responses import kyc_upload_responses, kyc_replace_responses, kyc_delete_responses, kyc_download_responses
 from app.helpers.responses.corporate_admin.delete_user import not_found_response
 from app.models.kyc_document import DocumentType
 from app.repositories.auth_repository import corporate_admin_permission_required, get_current_user
@@ -567,7 +567,7 @@ async def list_kyc_documents_route(response: Response, current_user: TokenDataSc
 
 
 @router.get('/kyc_documents/download',
-            responses={**common_responses},
+            responses={**common_responses, **kyc_download_responses},
             response_model=ResponseSchema,
             status_code=status.HTTP_200_OK,
             summary="Download KYC document")
