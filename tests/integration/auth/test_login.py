@@ -109,13 +109,12 @@ async def test_login_successful(session, create_user, create_corporate, mocker, 
             await session_instance.close()
 
 @pytest.mark.asyncio(loop_scope='session')
-@pytest.mark.parametrize("role_name, corporate, expected_role_name", [
-    ("CorporateAdmin", True, "CorporateAdmin"),
-    ("Admin", False, "Admin"),
-    ("CorporateUser", True, "CorporateUser"),
-    ("RegularUser", False, "RegularUser"),
+@pytest.mark.parametrize("role_name, corporate, expected_role_type", [
+    ("CorporateAdmin", True, "individual"),  # Corporate Admin gets 'individual' verification
+    ("CorporateUser", True, "corporate"),    # Corporate User stays 'corporate'
+    ("RegularUser", False, "individual"),    # Regular user stays 'individual'
 ])
-async def test_login_unverified_user(session, create_user, create_corporate, mocker, role_name, corporate, expected_role_name):
+async def test_login_unverified_user(session, create_user, create_corporate, mocker, role_name, corporate, expected_role_type):
     # Use the provided session directly
     async for session_instance in session:
         mocker.patch('app.utils.seeders.role_seeder.db.session', session_instance)
@@ -130,7 +129,14 @@ async def test_login_unverified_user(session, create_user, create_corporate, moc
                 corporate_id = await create_corporate(session_instance)
 
             # Create an unverified user using the fixture function
-            new_user = await create_user(session_instance, role_name=role_name, email=email, corporate=corporate, corporate_id=corporate_id, verified=False)
+            new_user = await create_user(
+                session_instance,
+                role_name=role_name,
+                email=email,
+                corporate=corporate,
+                corporate_id=corporate_id,
+                verified=False  # Unverified user
+            )
 
             # Perform login request for unverified user
             login_data = {
@@ -147,11 +153,26 @@ async def test_login_unverified_user(session, create_user, create_corporate, moc
             # Assertions
             assert response.status_code == 401, f"Expected 401, got {response.status_code}"
             response_json = response.json()
-            assert response_json["message"] == "User account not verified.", f"Expected 'User account not verified.', got {response_json['message']}"
 
+            # Validate the response structure and content
+            assert "message" in response_json, "Expected 'message' field in response."
+            assert response_json["message"] == "User account not verified.", (
+                f"Expected 'User account not verified.', got {response_json['message']}"
+            )
+
+            assert "data" in response_json, "Expected 'data' field in response."
+            logger.debug(response_json)
+            data = response_json["data"]
+
+            # Validate role type in response data (now 'type' instead of 'role_type')
+            assert "type" in data, "Expected 'type' in response data."
+            assert data["type"] == expected_role_type, (
+                f"Expected type '{expected_role_type}', got '{data['type']}'"
+            )
         finally:
             # Ensure session is closed properly
             await session_instance.close()
+
 
 @pytest.mark.asyncio(loop_scope='session')
 @pytest.mark.parametrize("role_name, corporate, expected_role_name", [

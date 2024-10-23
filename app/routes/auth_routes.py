@@ -139,6 +139,12 @@ async def login(user: Annotated[LoginSchema, Body(...)], response: Response):
     except HTTPException as e:
         response.status_code = e.status_code
         logger.error(f"An HTTPException occurred: {e}")
+        if e.status_code == 401 and isinstance(e.detail, dict):
+            return ApiResponse.create_response(
+                data={"type": e.detail["role_type"]},
+                message=e.detail["message"],
+                status="error"
+            )
         return ApiResponse.create_response(message=e.detail, status="error", data=None)
     except Exception as e:
         response.status_code = 500  # Correct way to set the status code

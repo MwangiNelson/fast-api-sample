@@ -444,7 +444,22 @@ async def authenticate_user(request: LoginSchema) -> User:
         raise HTTPException(status_code=404, detail="User not found.")
 
     if not user.verified:
-        raise HTTPException(status_code=401, detail="User account not verified.")
+        # Determines role type based on user's role and corporate status
+        if user.role.role_name == UserRole.CORPORATE_ADMIN.value and user.corporate_id:
+            role_type = "individual"  # Corporate Admins will get individual verification
+        else:
+            role_type = "corporate" if user.corporate_id else "individual"
+
+        logger.error(f"User {user} is not verified. Role type: {role_type}")
+
+        # Raises HTTPException with the role type instead of specific role
+        raise HTTPException(
+            status_code=401,
+            detail={
+                "message": "User account not verified.",
+                "role_type": role_type
+            }
+        )
 
     if not verify_password(request.password, user.password_hash):
         raise HTTPException(status_code=401, detail="Invalid email or password.")
@@ -465,7 +480,8 @@ def generate_token(user: User, user_role: Role) -> str:
     return JWTRepository(data={
         'email': user.email, 
         'user_id': user.id, 
-        'user_role': user_role.role_name
+        'user_role': user_role.role_name,
+        "corporate_id": user.corporate_id
     }).generate_token()
 
 async def fetch_active_subscriptions(user_id: int) -> list:
