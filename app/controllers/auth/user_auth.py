@@ -109,6 +109,7 @@ async def register_user(
             email=new_user.email,
             created_at=new_user.created_at,
             updated_at=new_user.updated_at,
+            is_blocked=new_user.is_blocked,
             verified=new_user.verified,
             role=UserRole.CORPORATE_ADMIN.value if is_corporate_admin else UserRole.REGULAR_USER.value,
             corporate_id=new_user.corporate_id,
