@@ -401,7 +401,7 @@ async def insert_mock_corporate_and_user(session_instance):
         "password_hash": hash_password("securepassword123"),
         "role_id": role_id,
         "verified": True,
-        "corporate_id": 1
+        "corporate_id": 13
     }
 
     insert_user_query = text("""
