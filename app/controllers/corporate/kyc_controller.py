@@ -157,7 +157,7 @@ async def delete_kyc_document( document_id: int, current_user):
             raise HTTPException(status_code=404, detail="KYC document not found.")
         
         # Ensure the document is not approved
-        if existing_document.status == DocumentType.APPROVED:
+        if existing_document.status == DocumentStatus.APPROVED:
             raise HTTPException(
                 status_code=403, 
                 detail="Approved KYC documents cannot be deleted."

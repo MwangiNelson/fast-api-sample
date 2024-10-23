@@ -143,7 +143,7 @@ async def replace_kyc_document(
         )
     
 @router.delete(
-    "/kyc/delete/{document_id}",
+    "/kyc/{document_id}",
     responses={**common_responses, **kyc_delete_responses},
     status_code=200,
     summary="Delete KYC document"
