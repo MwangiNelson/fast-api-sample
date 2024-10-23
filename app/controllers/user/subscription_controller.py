@@ -1,3 +1,4 @@
+import json
 from typing import List
 from fastapi import HTTPException
 from sqlalchemy.exc import SQLAlchemyError
@@ -23,10 +24,14 @@ async def get_all_subscription_types(is_corporate: Optional[bool] = None) -> dic
         subscription_types = await SubscriptionRepo.get_subscription_types(is_corporate=False)
         
         # Convert SQLAlchemy objects to Pydantic schema format
-        subscription_types_data = [
-            SubscriptionTypeSchema.from_orm(subscription_type)
-            for subscription_type in subscription_types
-        ]
+        subscription_types_data = []
+        for subscription_type in subscription_types:
+            # Convert the features field from a string to a list (assuming it's a JSON string)
+            if isinstance(subscription_type.features, str):
+                subscription_type.features = json.loads(subscription_type.features)
+            
+            subscription_types_data.append(SubscriptionTypeSchema.from_orm(subscription_type))
+        
         return {"subscription_types": subscription_types_data}
     
     except SQLAlchemyError as e:
