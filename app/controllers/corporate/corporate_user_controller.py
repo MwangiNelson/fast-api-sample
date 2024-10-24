@@ -161,6 +161,7 @@ async def list_corporate_users(current_user: TokenDataSchema, verified: Optional
             created_at=user.created_at,
             updated_at=user.updated_at,
             verified=user.verified,
+            is_blocked=user.is_blocked,
             role=user.role.role_name if user.role else None,
             corporate_id=user.corporate_id
         ).dict(exclude_none=True)

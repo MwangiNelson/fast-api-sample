@@ -97,6 +97,7 @@ class BaseUserDataSchema(BaseModel):
     email: str
     created_at: datetime
     updated_at: datetime
+    is_blocked: bool
     verified: bool
     role: Optional[str] = None
     corporate_id: Optional[int] = None

@@ -343,3 +343,43 @@ update_user_response = {
     },
     **common_responses
 }
+
+block_user_response = {
+    200: {
+        "description": "User blocked successfully.",
+        "content": {
+            "application/json": {
+                "example": {
+                    "status": "success",
+                    "message": "User blocked successfully.",
+                    "data": {
+                        "user_id": 1,
+                        "email": "user@example.com",
+                        "is_blocked": True
+                    }
+                }
+            }
+        }
+    },
+    **common_responses
+}
+
+unblock_user_response = {	
+    200: {
+        "description": "User unblocked successfully.",
+        "content": {
+            "application/json": {
+                "example": {
+                    "status": "success",
+                    "message": "User unblocked successfully.",
+                    "data": {
+                        "user_id": 1,
+                        "email": "user@example.com",
+                        "is_blocked": False
+                    }
+                }
+            }
+        }
+    },  
+    **common_responses
+}
