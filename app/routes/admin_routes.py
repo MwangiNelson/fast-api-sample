@@ -5,9 +5,9 @@ from urllib.parse import unquote
 from decouple import config
 from fastapi import APIRouter, Depends, HTTPException, status, Response, Body
 
-from app.controllers.admin.admin_controller import all_users, all_corporates, update_kyc_document_status, delete_corporate, get_corporate_kyc_documents, delete_user, update_user
+from app.controllers.admin.admin_controller import all_users, all_corporates, update_kyc_document_status, delete_corporate, get_corporate_kyc_documents, delete_user, update_user, delete_kyc_document
 from app.controllers.corporate.kyc_controller import list_kyc_documents
-from app.helpers.admin_responses import kyc_document_status_update_response, get_all_users_response, delete_corporate_response, get_corporate_kyc_documents_response, dowload_kyc_document_response, update_user_response, block_user_response, unblock_user_response
+from app.helpers.admin_responses import kyc_document_status_update_response, get_all_users_response, delete_corporate_response, get_corporate_kyc_documents_response, dowload_kyc_document_response, update_user_response, kyc_delete_responses, block_user_response, unblock_user_response
 from app.helpers import ApiResponse
 from app.helpers.logging_config import get_logger
 from app.helpers.responses.common_responses import common_responses
@@ -18,7 +18,6 @@ from app.repositories.user_repository import UserRepo
 from app.schemas import AllUsersResponseSchema, ResponseSchema, TokenDataSchema, UpdateUserSchema
 from app.services.gcp_storage_service import GCPStorageService
 
-# from app.utils.downloadfiles import download_kyc_document_service
 
 logger = get_logger(__name__)
 
@@ -383,3 +382,35 @@ async def unblock_user(
         logger.error(f"An unexpected error occurred: {str(e)}")
         response.status_code = status.HTTP_500_INTERNAL_SERVER_ERROR
         return ApiResponse.create_response(message="An error occurred while unblocking the user", status="error", data=None)
+
+@router.delete('/corporates/kyc_document/{document_id}',
+    status_code=status.HTTP_204_NO_CONTENT,
+    responses=kyc_delete_responses,
+    dependencies=[Depends(admin_role_required)]
+)
+async def delete_kyc_document_route(response: Response, document_id: int, token: str = Depends(JWTBearer())):
+    """
+    This route deletes a kyc document from the database.
+    only users with admin privileges can access this route
+
+    Args:
+        response (Response): The response object to return the users.
+        document_id (int): The id of the kyc document to delete.
+        token (str): The token to verify the user's role.
+
+    Returns:
+    ResponseSchema: Includes the status, message, and response data.
+    """
+    try:
+        # Call the service function to delete the kyc document
+        data = await delete_kyc_document(document_id)
+        
+        # Return the response
+        return ApiResponse.create_response(data=data, message=data['message'], status=data['status'])
+    except HTTPException as e:
+        response.status_code = e.status_code
+        return ApiResponse.create_response(message=e.detail, status="error",data=None)
+    except Exception as e:
+        logger.error(f"THe following error occurred: {e}")
+        response.status_code = status.HTTP_500_INTERNAL_SERVER_ERROR
+        return ApiResponse.create_response(message="An error occurred while deleting kyc document", status="error",data=None)

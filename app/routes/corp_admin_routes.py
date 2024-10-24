@@ -1,16 +1,17 @@
 from typing import Optional
+from app.services.gcp_storage_service import GCPStorageService
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query, UploadFile, File, Response, Form, status
 
 from app.controllers.corporate.corporate_user_controller import create_corporate_user, delete_corporate_user, list_corporate_users
 from app.controllers.corporate.profile_controller import get_corporate_profile
-from app.controllers.corporate.kyc_controller import delete_kyc_document, list_kyc_documents, upload_or_replace_kyc_document
+from app.controllers.corporate.kyc_controller import delete_kyc_document, list_kyc_documents, upload_or_replace_kyc_document, confirm_file_belongs_to_corporate
 from app.controllers.corporate.payment_method_controller import add_payment_method, delete_existing_payment_method, get_payment_methods, update_existing_payment_method
 from app.helpers import ApiResponse
 from app.helpers.responses.common_responses import common_responses
 from app.helpers.logging_config import get_logger
 from app.helpers.responses.corporate_admin.corporate_profile import profile_response
 from app.helpers.responses.corporate_admin.payment_methods import payment_methods_response, payment_method_creation_response, payment_method_update_response, payment_method_not_found_response, payment_method_deletion_response
-from app.helpers.responses.corporate_admin.kyc_responses import kyc_upload_responses, kyc_replace_responses, kyc_delete_responses
+from app.helpers.responses.corporate_admin.kyc_responses import kyc_upload_responses, kyc_replace_responses, kyc_delete_responses, kyc_download_responses
 from app.helpers.responses.corporate_admin.delete_user import not_found_response
 from app.models.kyc_document import DocumentType
 from app.repositories.auth_repository import corporate_admin_permission_required, get_current_user
@@ -562,3 +563,47 @@ async def list_kyc_documents_route(response: Response, current_user: TokenDataSc
         logger.error(f"Unexpected error occurred while listing KYC documents: {str(e)}")
         response.status_code = status.HTTP_500_INTERNAL_SERVER_ERROR
         return ApiResponse.create_response(message="An error occurred while listing KYC documents", status="error", data=None)
+    
+
+
+@router.get('/kyc_documents/download',
+            responses={**common_responses, **kyc_download_responses},
+            response_model=ResponseSchema,
+            status_code=status.HTTP_200_OK,
+            summary="Download KYC document")
+@corporate_admin_permission_required("corporate_documents", "view_own")
+async def download_kyc_document(response: Response, file_url: str, current_user: TokenDataSchema = Depends(get_current_user)):
+    """
+    Downloads the KYC document from Azure Blob Storage and returns it as a file download.
+    
+    Args:
+        file_url (str): The URL of the file to download.
+        
+    Returns:
+        Response: The file to download.
+    """
+    try:
+        #ensure file belongs to the corporate
+        await confirm_file_belongs_to_corporate(file_url, current_user)
+        
+        # Properly instantiate the GCPStorageService class
+        gcp_storage_service = GCPStorageService()
+        
+        # Call the service function to get the file data
+        file_info = await gcp_storage_service.download_file(file_url)
+
+        # Create a response with the blob data and content type
+        response = Response(content=file_info["data"], media_type=file_info["mime_type"])
+
+        # Add Content-Disposition header to make the browser start a download
+        response.headers["Content-Disposition"] = f"attachment; filename={file_info['filename']}"
+
+        #make the response a dict with the file data
+        return response
+    except HTTPException as e:
+        response.status_code = e.status_code
+        return ApiResponse.create_response(message=e.detail, status="error", data=None)
+    except Exception as e:
+        logger.error(f"An unexpected error occurred: {e}")
+        response.status_code = status.HTTP_500_INTERNAL_SERVER_ERROR
+        return ApiResponse.create_response(message="An error occurred while downloading the KYC document", status="error", data=None)
