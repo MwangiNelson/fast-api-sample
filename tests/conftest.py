@@ -1,5 +1,6 @@
 # tests/conftest.py
 
+import uuid
 from sqlalchemy import text
 from app.main import app
 from app.repositories.auth_repository import get_current_user
@@ -142,27 +143,34 @@ def create_user(new_user_data):
 
 @pytest.fixture
 def create_corporate():
-    async def _setup_corporate(session):
+    async def _setup_corporate(session, corporate_name: str = None):
         """Fixture to seed a corporate entity and return its ID."""
+        # Use the provided name or fall back to a default
+        name = corporate_name or f"Test Corporate {uuid.uuid4()}"
+
         corporate_data = {
-            "corporate_name": "Test Corporate",
+            "corporate_name": name,
             "corporate_address": "123 Corporate Lane",
             "verification_status": "approved"
         }
+
+        # Insert the corporate entity
         insert_query = text("""
             INSERT INTO corporates (corporate_name, corporate_address, verification_status)
             VALUES (:corporate_name, :corporate_address, :verification_status)
         """)
         await session.execute(insert_query, corporate_data)
         await session.commit()
-        
+
         # Fetch the ID of the newly created corporate
         select_query = text("SELECT id FROM corporates WHERE corporate_name = :corporate_name")
         result = await session.execute(select_query, {"corporate_name": corporate_data["corporate_name"]})
         corporate_id = result.scalar()
 
         return corporate_id
+
     return _setup_corporate
+
 
 
 
@@ -215,6 +223,7 @@ mock_token_data_corporate_admin = {
     'user_id': 12345,
     'email': 'admin@corporate.com',
     'user_role': 'CorporateAdmin',
+    'corporate_id': 1,
 }
 
 @pytest.fixture

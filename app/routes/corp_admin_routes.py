@@ -7,6 +7,7 @@ from app.controllers.corporate.profile_controller import get_corporate_profile
 from app.controllers.corporate.kyc_controller import delete_kyc_document, list_kyc_documents, upload_or_replace_kyc_document, confirm_file_belongs_to_corporate
 from app.controllers.corporate.payment_method_controller import add_payment_method, delete_existing_payment_method, get_payment_methods, update_existing_payment_method
 from app.helpers import ApiResponse
+from app.helpers.admin_responses import block_user_response, unblock_user_response
 from app.helpers.responses.common_responses import common_responses
 from app.helpers.logging_config import get_logger
 from app.helpers.responses.corporate_admin.corporate_profile import profile_response
@@ -16,6 +17,7 @@ from app.helpers.responses.corporate_admin.delete_user import not_found_response
 from app.models.kyc_document import DocumentType
 from app.repositories.auth_repository import corporate_admin_permission_required, get_current_user
 from app.repositories.kyc_repository import KycRepo
+from app.repositories.user_repository import UserRepo
 from app.schemas import CorporateUserCreateSchema, PaymentMethodCreateSchema, ResponseSchema, TokenDataSchema
 
 logger = get_logger(__name__)
@@ -486,6 +488,69 @@ async def get_corporate_users(
             status="error",
             data=None
         )
+    
+@router.patch('/corporate-users/{user_id}/block', 
+              response_model=ResponseSchema, 
+              status_code=status.HTTP_200_OK, 
+              responses={**block_user_response, **common_responses}, 
+              summary="Block a corporate user")
+@corporate_admin_permission_required("user_management", "update_own")
+async def block_corporate_user(
+    user_id: int,
+    response: Response,
+    current_user: TokenDataSchema = Depends(get_current_user),
+):
+    """
+    Corporate admin route to block a user within the same corporate entity.
+    """
+    try:
+        user = await UserRepo.get_by_id(user_id)
+        if not user or user.corporate_id != current_user.corporate_id:
+            raise HTTPException(status_code=404, detail="User not found.")
+        user = await UserRepo.block_user(user_id)
+        return ApiResponse.create_response(
+            data={"user_id": user.id, "email": user.email, "is_blocked": user.is_blocked},
+            message=f"User {user.email} has been blocked.",
+            status="success"
+        )
+    except HTTPException as e:
+        response.status_code = e.status_code
+        return ApiResponse.create_response(message=e.detail, status="error", data=None)
+    except Exception as e:
+        response.status_code = status.HTTP_500_INTERNAL_SERVER_ERROR
+        return ApiResponse.create_response(message="An error occurred while blocking the user", status="error", data=None)
+
+
+@router.patch('/corporate-users/{user_id}/unblock', 
+              response_model=ResponseSchema, 
+              status_code=status.HTTP_200_OK, 
+              responses={**unblock_user_response, **common_responses}, 
+              summary="Unblock a corporate user")
+@corporate_admin_permission_required("user_management", "update_own")
+async def unblock_corporate_user(
+    user_id: int,
+    response: Response,
+    current_user: TokenDataSchema = Depends(get_current_user),
+):
+    """
+    Corporate admin route to unblock a user within the same corporate entity.
+    """
+    try:
+        user = await UserRepo.get_by_id(user_id)
+        if not user or user.corporate_id != current_user.corporate_id:
+            raise HTTPException(status_code=404, detail="User not found.")
+        user = await UserRepo.unblock_user(user_id)
+        return ApiResponse.create_response(
+            data={"user_id": user.id, "email": user.email, "is_blocked": user.is_blocked},
+            message=f"User {user.email} has been unblocked.",
+            status="success"
+        )
+    except HTTPException as e:
+        response.status_code = e.status_code
+        return ApiResponse.create_response(message=e.detail, status="error", data=None)
+    except Exception as e:
+        response.status_code = status.HTTP_500_INTERNAL_SERVER_ERROR
+        return ApiResponse.create_response(message="An error occurred while unblocking the user", status="error", data=None)
 
 @router.delete(
     "/corporate-users/{user_id}",
