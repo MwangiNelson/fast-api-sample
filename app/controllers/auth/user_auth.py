@@ -109,6 +109,7 @@ async def register_user(
             email=new_user.email,
             created_at=new_user.created_at,
             updated_at=new_user.updated_at,
+            is_blocked=new_user.is_blocked,
             verified=new_user.verified,
             role=UserRole.CORPORATE_ADMIN.value if is_corporate_admin else UserRole.REGULAR_USER.value,
             corporate_id=new_user.corporate_id,
@@ -442,13 +443,19 @@ async def authenticate_user(request: LoginSchema) -> User:
     user = await UserRepo.get_by_email(request.email)
     if not user:
         raise HTTPException(status_code=404, detail="User not found.")
+        
+    if user.is_blocked:
+        raise HTTPException(
+            status_code=403,
+            detail="User account is blocked.",
 
     if not user.verified:
-        # Determines role type based on user's role and corporate status
+        # Determines role type based on user's role and corporate status 
+        # To inform the client on which verification process the user requires
         if user.role.role_name == UserRole.CORPORATE_ADMIN.value and user.corporate_id:
-            role_type = "individual"  # Corporate Admins will get individual verification
+            role_type = "IND"  # Corporate Admins will get individual verification
         else:
-            role_type = "corporate" if user.corporate_id else "individual"
+            role_type = "CRP" if user.corporate_id else "IND"
 
         logger.error(f"User {user} is not verified. Role type: {role_type}")
 

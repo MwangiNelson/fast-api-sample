@@ -170,6 +170,18 @@ login_responses = {
             }
         }
     },
+    403: {
+        "description": "Forbidden - User account is blocked.",
+        "content": {
+            "application/json": {
+                "example": {
+                    "status": "error",
+                    "message": "User account is blocked.",
+                    "data": None
+                }
+            }
+        }
+    },
     **not_found_response,
     **common_responses,
 }

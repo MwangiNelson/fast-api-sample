@@ -216,3 +216,31 @@ def get_existing_document_or_raise(
 
     return existing_document
 
+
+#confirm file belongs to the user corporate entity
+async def confirm_file_belongs_to_corporate(file_path: str, current_user: TokenDataSchema):
+    """
+    Confirm that a file belongs to the corporate entity of the current user.
+
+    Args:
+        file_path (str): The file path to check.
+        current_user (TokenDataSchema): The current authenticated user.
+
+    Raises:
+        HTTPException: Raised with status 403 if the file does not belong to the user's corporate entity.
+    """
+    try:
+        # Fetch user and corporate details
+        user = await UserRepo.get_by_id(current_user.user_id)
+        if not user:
+            raise HTTPException(status_code=404, detail="User not found.")
+        kyc = await KycRepo.get_documents_by_corporate_id(user.corporate_id, db)
+        if not kyc or not any(doc.file_path == file_path for doc in kyc):
+            raise HTTPException(status_code=404, detail="Kyc document not found.")
+        return True
+    except HTTPException as e:
+        logger.error(f"HTTP error occurred while confirming file ownership: {e.detail}")
+        raise
+    except Exception as e:
+        logger.error(f"Error occurred while confirming file ownership: {str(e)}")
+        raise HTTPException(status_code=500, detail="An error occurred while confirming file ownership.")

@@ -38,6 +38,7 @@ async def all_users(response: Response) -> dict:
             fname=user.fname,
             lname=user.lname,
             email=user.email,
+            is_blocked=user.is_blocked,
             verified=user.verified,
             role=user.role.role_name if user.role else None,
             corporate=user.corporate.corporate_name if user.corporate else None,  # Updated this line
