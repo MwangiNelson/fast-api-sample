@@ -3,7 +3,7 @@ from enum import Enum
 from typing import Optional, Dict, Any, List
 
 from app.models.payment_methods import PaymentMethodType
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator, validator
 from app.models.corporate import VerificationStatus
 
 class UserRole(Enum):
@@ -278,3 +278,6 @@ class all_corporate_response(CorporateDataSchema):
     Schema to return all corporateobjects and their kyc documents, inheriting from CorporateDataSchema.
     """
     kyc_documents: list[str]
+    
+class SubscriptionRequest(BaseModel):
+    subscription_type_id: int = Field(..., gt=0, description="Valid subscription type ID")
