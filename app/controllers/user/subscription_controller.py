@@ -21,7 +21,7 @@ async def get_all_subscription_types(is_corporate: Optional[bool] = None) -> dic
         HTTPException: If there's an error fetching the subscription types.
     """
     try:
-        subscription_types = await SubscriptionRepo.get_subscription_types(is_corporate=False)
+        subscription_types = await SubscriptionRepo.get_subscription_types(is_corporate=is_corporate)
         
         # Convert SQLAlchemy objects to Pydantic schema format
         subscription_types_data = []

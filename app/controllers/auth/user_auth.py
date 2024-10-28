@@ -448,6 +448,7 @@ async def authenticate_user(request: LoginSchema) -> User:
         raise HTTPException(
             status_code=403,
             detail="User account is blocked.",
+        )
 
     if not user.verified:
         # Determines role type based on user's role and corporate status 
