@@ -28,7 +28,7 @@ router = APIRouter(
 )
 
 @router.post(
-    "/kyc/upload",
+    "/kyc",
     response_model=ResponseSchema,
     responses={**common_responses, **kyc_upload_responses},
     status_code=201,
@@ -81,7 +81,7 @@ async def upload_kyc(
         )
 
 @router.put(
-    "/kyc/upload/{document_id}",
+    "/kyc/{document_id}",
     response_model=ResponseSchema,
     responses={**common_responses, **kyc_replace_responses},
     status_code=200,
@@ -146,7 +146,7 @@ async def replace_kyc_document(
         )
     
 @router.delete(
-    "/kyc/delete/{document_id}",
+    "/kyc/{document_id}",
     responses={**common_responses, **kyc_delete_responses},
     status_code=200,
     summary="Delete KYC document"
@@ -594,7 +594,7 @@ async def delete_user_route(
         )
 
 
-@router.get('/kyc_documents',
+@router.get('/kyc',
             responses={**common_responses},
             response_model=ResponseSchema,
             status_code=status.HTTP_200_OK,

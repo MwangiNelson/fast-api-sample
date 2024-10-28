@@ -18,7 +18,7 @@ async def test_delete_document_success(override_get_current_user, mocker, sessio
 
         existing_document = KycDocument(
             id=1,
-            document_type="Identity Document",
+            document_type="IDENTITY_DOCUMENT",
             file_path="some/path/to/doc.pdf",
             uploaded_by_user_id=12345  # Same user as the admin user in the mock
         )
@@ -29,7 +29,7 @@ async def test_delete_document_success(override_get_current_user, mocker, sessio
 
         # Perform the DELETE request
         async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as ac:
-            response = await ac.delete(f"/corporate-admin/kyc/delete/1")
+            response = await ac.delete(f"/corporate-admin/kyc/1")
 
         # Assertions
         assert response.status_code == 200
@@ -50,7 +50,7 @@ async def test_delete_document_not_found(override_get_current_user, mocker, sess
 
         # Perform the DELETE request
         async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as ac:
-            response = await ac.delete("/corporate-admin/kyc/delete/999")
+            response = await ac.delete("/corporate-admin/kyc/999")
 
         # Assertions
         assert response.status_code == 404
@@ -70,7 +70,7 @@ async def test_delete_document_permission_denied(override_get_current_user, mock
         # Mock a document uploaded by a different user
         existing_document = KycDocument(
             id=1,
-            document_type="Identity Document",
+            document_type="IDENTITY_DOCUMENT",
             file_path="some/path/to/doc.pdf",
             uploaded_by_user_id=999  # Different user ID
         )
@@ -78,7 +78,7 @@ async def test_delete_document_permission_denied(override_get_current_user, mock
 
         # Perform the DELETE request
         async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as ac:
-            response = await ac.delete("/corporate-admin/kyc/delete/1")
+            response = await ac.delete("/corporate-admin/kyc/1")
 
         # Assertions
         assert response.status_code == 403
@@ -98,7 +98,7 @@ async def test_delete_document_file_deletion_failure(override_get_current_user, 
         # Mock the existing document
         existing_document = KycDocument(
             id=1,
-            document_type="Identity Document",
+            document_type="IDENTITY_DOCUMENT",
             file_path="some/path/to/doc.pdf",
             uploaded_by_user_id=12345
         )
@@ -109,7 +109,7 @@ async def test_delete_document_file_deletion_failure(override_get_current_user, 
 
         # Perform the DELETE request
         async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as ac:
-            response = await ac.delete("/corporate-admin/kyc/delete/1")
+            response = await ac.delete("/corporate-admin/kyc/1")
 
         # Assertions
         assert response.status_code == 500
