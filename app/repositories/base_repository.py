@@ -1,3 +1,4 @@
+from http.client import HTTPException
 from typing import Generic, TypeVar
 
 from sqlalchemy import select, update, delete
@@ -25,25 +26,32 @@ class BaseRepo:
     """
     model = Generic[T]
 
+
+    # model: Type[T]
+
     @classmethod
-    async def create(cls, **kwargs):
+    # @db_error_handler
+    async def create(cls, instance: T) -> T:
         """
-        method to create a new record in the database
-        args:
-            kwargs: the fields and values to be created
-            cls: the class to be used
-        returns:
-            the created model
+        Creates a new record in the database.
+
+        Args:
+            instance (T): The model instance to be created.
+
+        Returns:
+            T: The created model instance with refreshed fields.
+        """
+        try:
+            db.add(instance)
+
+            # Commit and refresh instance to get updated fields
+            await commit_rollback()
+            await db.refresh(instance)
+            return instance
+        except Exception as e:
+            print(f"The following error occurred: {e}")
+            raise HTTPException(status_code=500, detail="An unexpected error occurred.")
         
-        """
-        model = cls.model(**kwargs)
-
-        db.add(model)
-
-        await commit_rollback()
-        await db.refresh(model)
-
-        return model
 
     @classmethod
     async def get_all(cls):
