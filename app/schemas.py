@@ -278,6 +278,3 @@ class all_corporate_response(CorporateDataSchema):
     Schema to return all corporateobjects and their kyc documents, inheriting from CorporateDataSchema.
     """
     kyc_documents: list[str]
-    
-class SubscriptionRequest(BaseModel):
-    subscription_type_id: int = Field(..., gt=0, description="Valid subscription type ID")

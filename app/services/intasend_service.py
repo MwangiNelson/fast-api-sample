@@ -1,4 +1,5 @@
 from decouple import config
+from fastapi import HTTPException
 from intasend import APIService
 from app.helpers.logging_config import get_logger
 
@@ -25,7 +26,10 @@ def initiate_payment(email, amount, currency="KES", comment="Subscription Paymen
         logger.info(f"Payment response: {response}")
 
         return {"url": checkout_url, "token": payment_token}
-
+    
+    except HTTPException as e:
+        logger.error(f"Failed to initiate card payment: {str(e)}")
+        raise
     except Exception as e:
         logger.error(f"Failed to initiate card payment: {str(e)}")
-        raise RuntimeError(f"Failed to initiate payment: {str(e)}")
+        raise

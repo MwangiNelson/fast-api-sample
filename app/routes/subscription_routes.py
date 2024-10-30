@@ -1,40 +1,42 @@
-from fastapi import APIRouter, Depends, HTTPException, status, Body, Response
+from fastapi import APIRouter, Depends, HTTPException, Response
+from app.controllers.subscription.subscription_controller import create_subscription_payment
+from app.helpers.logging_config import get_logger
 from app.helpers import ApiResponse
 from app.repositories.auth_repository import get_current_user
-from app.repositories.subscription_type_repo import SubscriptionTypeRepo
-from app.schemas import SubscriptionRequest, TokenDataSchema
-from app.services.intasend_service import initiate_payment, initiate_mpesa_payment
 
 router = APIRouter(prefix="/subscriptions", tags=["subscriptions"])
 
-@router.post("/")
+logger = get_logger(__name__)
+
+@router.post("/{subscription_type_id}/pay")
 async def create_subscription_with_payment(
+    subscription_type_id: int,
     response: Response,
-    request: SubscriptionRequest,
     current_user = Depends(get_current_user),
 ):
+    """
+    Route to initiate a payment for a subscription.
+    """
     try:
-        
-        # Fetch amount and plan from DB
-        subscription = await SubscriptionTypeRepo.get_by_id(request.subscription_type_id)
-        amount = subscription.amount
-
-        # TODO: Implement transaction creation logic in the repo
-        # Create a PENDING transaction entry in the DB
-        # transaction = await create_transaction(
-        #     user_id=current_user.id,
-        #     amount=amount,
-        #     status="PENDING"
-        # )
-
-        # Initiate payment via IntaSend
-        email = current_user.email
-        payment_url = initiate_payment(email, amount)
-
+        payment_data = await create_subscription_payment(
+            subscription_type_id, current_user
+        )
         return ApiResponse.create_response(
-            message="MPESA payment initiated successfully.",
+            message="Payment initiated successfully.",
             status="success",
-            data={"payment_url": payment_url}
+            data={"payment_data": payment_data}
+        )
+    except HTTPException as e:
+        response.status_code = e.status_code
+        logger.error(f"HTTP error: {e}")
+        return ApiResponse.create_response(
+            message=e.detail,
+            status="error"
         )
     except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+        response.status_code = 500
+        logger.error(f"An error occurred while creating subscription payment: {e}")
+        return ApiResponse.create_response(
+            message="An error occurred while creating subscription payment.",
+            status="error"
+        )
