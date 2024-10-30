@@ -30,27 +30,37 @@ class BaseRepo:
     # model: Type[T]
 
     @classmethod
+    async def create(cls, instance: T = None, **kwargs) -> T:
+        if instance:
+            model = instance
+        else:
+            model = cls.model(**kwargs)
+
+        db.add(model)
+        await commit_rollback()
+        await db.refresh(model)
+        return model
     # @db_error_handler
-    async def create(cls, instance: T) -> T:
-        """
-        Creates a new record in the database.
+    # async def create(cls, instance: T) -> T:
+    #     """
+    #     Creates a new record in the database.
 
-        Args:
-            instance (T): The model instance to be created.
+    #     Args:
+    #         instance (T): The model instance to be created.
 
-        Returns:
-            T: The created model instance with refreshed fields.
-        """
-        try:
-            db.add(instance)
+    #     Returns:
+    #         T: The created model instance with refreshed fields.
+    #     """
+    #     try:
+    #         db.add(instance)
 
-            # Commit and refresh instance to get updated fields
-            await commit_rollback()
-            await db.refresh(instance)
-            return instance
-        except Exception as e:
-            print(f"The following error occurred: {e}")
-            raise HTTPException(status_code=500, detail="An unexpected error occurred.")
+    #         # Commit and refresh instance to get updated fields
+    #         await commit_rollback()
+    #         await db.refresh(instance)
+    #         return instance
+    #     except Exception as e:
+    #         print(f"The following error occurred: {e}")
+    #         raise HTTPException(status_code=500, detail="An unexpected error occurred.")
         
 
     @classmethod
