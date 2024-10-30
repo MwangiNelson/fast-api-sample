@@ -40,28 +40,6 @@ class BaseRepo:
         await commit_rollback()
         await db.refresh(model)
         return model
-    # @db_error_handler
-    # async def create(cls, instance: T) -> T:
-    #     """
-    #     Creates a new record in the database.
-
-    #     Args:
-    #         instance (T): The model instance to be created.
-
-    #     Returns:
-    #         T: The created model instance with refreshed fields.
-    #     """
-    #     try:
-    #         db.add(instance)
-
-    #         # Commit and refresh instance to get updated fields
-    #         await commit_rollback()
-    #         await db.refresh(instance)
-    #         return instance
-    #     except Exception as e:
-    #         print(f"The following error occurred: {e}")
-    #         raise HTTPException(status_code=500, detail="An unexpected error occurred.")
-        
 
     @classmethod
     async def get_all(cls):
