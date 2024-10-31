@@ -88,7 +88,7 @@ async def register_user(
         if not role:
             raise HTTPException(status_code=400, detail="User role not found. Please seed the roles.")
 
-        # Create the new user with the associated corporate ID if applicable
+                # Create the new user with the associated corporate ID if applicable
         new_user = create_new_user(
             fname=request.fname,
             lname=request.lname,

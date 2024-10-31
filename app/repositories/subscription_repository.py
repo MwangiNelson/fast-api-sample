@@ -56,33 +56,8 @@ class SubscriptionRepo(BaseRepo):
         except SQLAlchemyError as e:
             print(f"The following error occurred: {e}")
             raise HTTPException(status_code=500, detail="An unexpected error occurred.")
-    
-
-    @classmethod
-    @db_error_handler
-    async def create(cls, subscription: Subscription) -> Subscription:
-        """
-        Creates a new subscription record in the database.
-
-        Args:
-            subscription (Subscription): The subscription object to be created.
-
-        Returns:
-            Subscription: The created subscription with refreshed fields (e.g., id, name, email).
-        """
-        # Add the subscription to the session
-        try:
-            db.add(subscription)
-            
-            # Commit and refresh subscription to get updated fields
-            await commit_rollback()
-            await db.refresh(subscription, ['id', 'user_id', 'subscription_type_id', 'start_date', 'end_date', 'status', 'created_at'])
-            return subscription
-        except SQLAlchemyError as e:
-            print(f"The following sqlalchemy error occurred on subscription repo create: {e}")
-            raise HTTPException(status_code=500, detail="An unexpected error occurred.")
         except Exception as e:
-            print(f"The following exception error occured on subscription repo create: {e}")
+            print(f"The following error occurred: {e}")
             raise HTTPException(status_code=500, detail="An unexpected error occurred.")
         
 

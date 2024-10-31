@@ -1,8 +1,10 @@
+from http.client import HTTPException
 from typing import Generic, TypeVar
 
 from sqlalchemy import select, update, delete
 
 from app.config import db, commit_rollback
+from app.utils.error_handlers import db_error_handler
 
 T = TypeVar('T')
 
@@ -25,27 +27,24 @@ class BaseRepo:
     """
     model = Generic[T]
 
+
+    # model: Type[T]
+
     @classmethod
-    async def create(cls, **kwargs):
-        """
-        method to create a new record in the database
-        args:
-            kwargs: the fields and values to be created
-            cls: the class to be used
-        returns:
-            the created model
-        
-        """
-        model = cls.model(**kwargs)
+    @db_error_handler
+    async def create(cls, instance: T = None, **kwargs) -> T:
+        if instance:
+            model = instance
+        else:
+            model = cls.model(**kwargs)
 
         db.add(model)
-
         await commit_rollback()
         await db.refresh(model)
-
         return model
 
     @classmethod
+    @db_error_handler
     async def get_all(cls):
         """
         method to fetch all records from the database
@@ -64,6 +63,7 @@ class BaseRepo:
         return (await db.execute(qry)).scalars().all()
 
     @classmethod
+    @db_error_handler
     async def get_by_id(cls, id: int):
         """
         method to fetch a single record from the database by id
@@ -78,6 +78,7 @@ class BaseRepo:
         return (await db.execute(qry)).scalars().one_or_none()
 
     @classmethod
+    @db_error_handler
     async def update(cls, id: int, **kwargs):
         """
         method to update a record in the database
@@ -95,6 +96,7 @@ class BaseRepo:
         await commit_rollback()
 
     @classmethod
+    @db_error_handler
     async def delete(cls, id: int):
         """
         method to delete a record from the database
