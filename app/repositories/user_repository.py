@@ -28,25 +28,6 @@ class UserRepo(BaseRepo):
     
     model = User
 
-    @classmethod
-    @db_error_handler
-    async def create(cls, user: User) -> User:
-        """
-        Creates a new user record in the database.
-
-        Args:
-            user (User): The user object to be created.
-
-        Returns:
-            User: The created user with refreshed fields (e.g., id, name, email).
-        """
-        # Add the user to the session
-        db.add(user)
-        
-        # Commit and refresh user to get updated fields
-        await commit_rollback()
-        await db.refresh(user, ['id', 'fname', 'lname', 'email'])
-        return user
     
     @classmethod
     @db_error_handler

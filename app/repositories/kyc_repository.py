@@ -12,23 +12,6 @@ logger = get_logger(__name__)
 
 class KycRepo(BaseRepo):
     model = KycDocument
-
-    @classmethod
-    @db_error_handler
-    async def create(cls, kyc_document: KycDocument) -> KycDocument:
-        """
-        Creates a new KYC document record in the database.
-
-        Args:
-            kyc_document (KycDocument): The KYC document object to be created.
-
-        Returns:
-            KycDocument: The created KYC document with refreshed fields.
-        """
-        db.add(kyc_document)
-        await commit_rollback()
-        await db.refresh(kyc_document)
-        return kyc_document
     
     @classmethod
     @db_error_handler
