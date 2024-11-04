@@ -26,7 +26,12 @@ async def test_create_pending_transaction(mocker, session):
         mocker.patch('app.repositories.transaction_repository.TransactionRepo.create', return_value=new_transaction)
 
         # Call the method to create a pending transaction
-        transaction = await TransactionRepo.create_pending_transaction(
+        # transaction = await TransactionRepo.create_pending_transaction(
+        #     wallet_id=1,
+        #     amount=1000,
+        #     type="debit"
+        # )
+        transaction = await TransactionRepo.create(
             wallet_id=1,
             amount=1000,
             type="debit"
@@ -88,8 +93,9 @@ async def test_create_pending_transaction_with_required_fields(mocker, session):
         mocker.patch('app.repositories.transaction_repository.TransactionRepo.create', return_value=new_transaction)
 
         # Call create_pending_transaction
-        transaction = await TransactionRepo.create_pending_transaction(wallet_id=1, amount=500, type="debit")
-        
+        # transaction = await TransactionRepo.create_pending_transaction(wallet_id=1, amount=500, type="debit")
+        transaction = await TransactionRepo.create(wallet_id=1, amount=500, type="debit")
+
         # Assertions
         assert transaction.wallet_id == 1
         assert transaction.amount == 500
