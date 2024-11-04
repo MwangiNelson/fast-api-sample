@@ -10,26 +10,27 @@ publishable_key = config("INTASEND_PUBLISHABLE_KEY")
 token = config("INTASEND_PRIVATE_KEY")
 
 service = APIService(token=token, publishable_key=publishable_key, test=True)
-def initiate_payment(email, amount, currency="KES", comment="Subscription Payment"):
+def initiate_payment(email, amount, api_ref= None, currency="KES"):
     """
     Initiates a payment and returns the checkout URL and token if available.
     """
+    redirect_url = config("REDIRECT_URL", default="")
+
     try:
         response = service.collect.checkout(
             email=email,
             amount=amount,
             currency=currency,
-            comment=comment
+            api_ref=api_ref,
+            redirect_url=redirect_url if redirect_url else None
         )
         checkout_url = response.get("url")
-        payment_token = response.get("payment_token")
-        logger.info(f"Payment response: {response}")
 
-        return {"url": checkout_url, "token": payment_token}
+        return {"url": checkout_url}
     
     except HTTPException as e:
-        logger.error(f"Failed to initiate card payment: {str(e)}")
+        logger.error(f"Failed to initiate payment: {str(e)}")
         raise
     except Exception as e:
-        logger.error(f"Failed to initiate card payment: {str(e)}")
+        logger.error(f"Failed to initiate payment: {str(e)}")
         raise

@@ -1,14 +1,39 @@
-from fastapi import APIRouter, Depends, HTTPException, Response
+from fastapi import APIRouter, Depends, HTTPException, Response, status
 from app.controllers.subscription.subscription_controller import create_subscription_payment
 from app.helpers.logging_config import get_logger
 from app.helpers import ApiResponse
+from app.helpers.responses.subscription_responses import (
+    subscription_not_found_response,
+    subscription_payment_success_response,
+    payg_not_supported_response,
+    corporate_admin_individual_plan_response,
+    individual_user_corporate_plan_response,
+    payment_initiation_error_response,
+    forbidden_access_response,
+    unexpected_server_error_response
+)
 from app.repositories.auth_repository import get_current_user
+from app.schemas import ResponseSchema
 
 router = APIRouter(prefix="/subscriptions", tags=["subscriptions"])
 
 logger = get_logger(__name__)
 
-@router.post("/{subscription_type_id}/pay")
+@router.post(
+        "/{subscription_type_id}/pay",
+        response_model=ResponseSchema,
+        responses={
+        **subscription_payment_success_response,
+        **subscription_not_found_response,
+        **forbidden_access_response,
+        **corporate_admin_individual_plan_response,
+        **individual_user_corporate_plan_response,
+        **payg_not_supported_response,
+        **payment_initiation_error_response,
+        **unexpected_server_error_response},
+        status_code=status.HTTP_200_OK,
+        summary="Initiate Subscription Payment"
+        )
 async def create_subscription_with_payment(
     subscription_type_id: int,
     response: Response,
@@ -18,13 +43,13 @@ async def create_subscription_with_payment(
     Route to initiate a payment for a subscription.
     """
     try:
-        payment_data = await create_subscription_payment(
+        payment_url = await create_subscription_payment(
             subscription_type_id, current_user
         )
         return ApiResponse.create_response(
             message="Payment initiated successfully.",
             status="success",
-            data={"payment_data": payment_data}
+            data={"payment_data": payment_url}
         )
     except HTTPException as e:
         response.status_code = e.status_code

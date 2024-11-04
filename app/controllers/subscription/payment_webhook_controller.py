@@ -19,8 +19,9 @@ async def process_intasend_webhook(request: Request):
     # Extract payment state and transaction details
     state = payload.get("state")
     transaction_id = payload.get("invoice_id")
+    api_ref = payload.get("api_ref")
 
-    logger.info(f"Payment state: {state} for transaction: {transaction_id}")
+    logger.info(f"Payment state: {state} for transaction with ID : {transaction_id} and API ref: {api_ref}")
 
     # Update transaction status based on state
     if state == "COMPLETE":
