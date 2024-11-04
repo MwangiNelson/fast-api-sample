@@ -306,20 +306,27 @@ class BillingDetailsBase(BaseModel):
     postal_code: Optional[str] = Field(None, example="00100")
     country: str = Field(..., example="Kenya")
 
-class BillingDetailsCreate(BillingDetailsBase):
-    """Schema for creating new billing details."""
-    pass
+    class Config:
+        from_attributes = True
+
 
 class BillingDetailsUpdate(BaseModel):
     """Schema for updating billing details."""
     billing_name: Optional[str] = Field(None, example="John Doe")
-    corporate_id: Optional[int] = Field(None, example=123)
-    user_id: Optional[int] = Field(None, example=456)
     street: Optional[str] = Field(None, example="123 Main St")
     city: Optional[str] = Field(None, example="Nairobi")
     state: Optional[str] = Field(None, example="Nairobi")
     postal_code: Optional[str] = Field(None, example="00100")
     country: Optional[str] = Field(None, example="Kenya")
+
+    class Config:
+        orm_mode = True
+
+class BillingDetailsCreate(BillingDetailsUpdate):
+    """Schema for creating new billing details."""
+    class Config:
+        from_attributes = True
+
 
 class BillingDetailsRead(BillingDetailsBase):
     """Schema for reading billing details."""
@@ -328,4 +335,4 @@ class BillingDetailsRead(BillingDetailsBase):
     updated_at: datetime
 
     class Config:
-        orm_mode = True
+        from_attributes = True

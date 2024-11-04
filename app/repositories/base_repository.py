@@ -110,3 +110,18 @@ class BaseRepo:
 
         await db.execute(qry)
         await commit_rollback()
+    
+    @classmethod
+    @db_error_handler
+    async def get_by_user_id(cls, user_id: int):
+        """
+        Fetches records from a table by user ID.
+
+        Args:
+            user_id (int): The ID of the user whose records are to be fetched.
+
+        Returns:
+            list: The records fetched from the table.
+        """
+        query = select(cls.model).where(cls.model.user_id == user_id)
+        return (await db.execute(query)).scalars().all()
