@@ -39,19 +39,22 @@ async def create_billing_route(
 async def get_billing_route(user_id: int, current_user: TokenDataSchema = Depends(get_current_user)) -> ResponseSchema:
     """Retrieve billing account information for a user."""
     try:
-        billing_info = await get_billing(user_id, current_user)
+        billing_info = await get_billing(user_id)
         return ApiResponse.create_response(
             data=billing_info,
             message="Billing account retrieved successfully.", 
-            status=str(status.HTTP_200_OK)
+            status='success'
         )
     except HTTPException as e:
         logger.error(f"HTTP Exception: {e.detail}")
-        raise  # Re-raise HTTPException to let FastAPI handle 404 and other HTTP errors
+        return ApiResponse.create_response(
+            status='error',
+            message="Billing account not found."
+        )
     except Exception as e:
         logger.error(f"An unexpected error occurred: {e}")
         return ApiResponse.create_response(
-            status=str(status.HTTP_500_INTERNAL_SERVER_ERROR), 
+            status='error', 
             message="An error occurred while retrieving the billing account."
         )
 

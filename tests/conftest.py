@@ -207,6 +207,25 @@ mock_token_data = {
     'user_role': 'Admin',
 }
 
+
+#override_get_current_user but with a different user role
+@pytest.fixture
+def override_get_current_user_regular_user():
+    """
+    Mocks the current user to be a regular user with valid permissions for testing.
+    """
+    def mock_get_current_user():
+        return TokenDataSchema(
+            email="regular@gmail.com",
+            user_id= 152,
+            role_name=UserRole.REGULAR_USER.value,
+            permissions=valid_user_permissions
+        )
+    app.dependency_overrides[get_current_user] = mock_get_current_user
+    yield
+    app.dependency_overrides.clear()
+
+
 @pytest.fixture
 def mock_jwt_bearer():
     """
@@ -225,6 +244,7 @@ mock_token_data_corporate_admin = {
     'user_role': 'CorporateAdmin',
     'corporate_id': 1,
 }
+
 
 @pytest.fixture
 def mock_jwt_bearer_with_corporate_admin():

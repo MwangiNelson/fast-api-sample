@@ -401,12 +401,13 @@ async def insert_mock_corporate_and_user(session_instance):
         "password_hash": hash_password("securepassword123"),
         "role_id": role_id,
         "verified": True,
+        "is_blocked": False,
         "corporate_id": 13
     }
 
     insert_user_query = text("""
-        INSERT INTO users (id, fname, lname, email, password_hash, role_id, verified, corporate_id)
-        VALUES (:id, :fname, :lname, :email, :password_hash, :role_id, :verified, :corporate_id)
+        INSERT INTO users (id, fname, lname, email, password_hash, role_id, verified, is_blocked, corporate_id)
+        VALUES (:id, :fname, :lname, :email, :password_hash, :role_id, :verified, :is_blocked, :corporate_id)
     """)
     await session_instance.execute(insert_user_query, new_user)
     await session_instance.commit()

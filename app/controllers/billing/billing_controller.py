@@ -34,7 +34,7 @@ async def create_billing(billing: BillingDetailsCreate, current_user: TokenDataS
     return BillingDetailsCreate.from_orm(new_billing).dict()
 
 
-async def get_billing(user_id: int, current_user: TokenDataSchema) -> dict:
+async def get_billing(user_id: int) -> dict:
     """Retrieve billing account(s) for a user."""
     billing_accounts = await BillingRepo.get_by_user_id(user_id)
     
