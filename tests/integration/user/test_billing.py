@@ -204,55 +204,8 @@ async def test_create_billing_conflict(mock_jwt_bearer, mocker, session):
 
 
 
-# @pytest.mark.asyncio(loop_scope='session')
-# async def test_update_billing_success(mock_jwt_bearer, mocker, session):
-#     """
-#     Test updating billing details with a successful response.
-#     """
-#     async for session_instance in session:
-#         # Mock the database session and setup test data
-#         mocker.patch('app.repositories.user_repository.db.session', session_instance)
-#         await seed_roles_locally(session_instance)
-#         await create_admin_locally(session_instance)
-        
-#         # send two requests to create a billing account and update it
-#         try:
-#             # Perform the request
-#             async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as ac:
-#                 response1 = await ac.post("/billing/", json={
-#                     "billing_name": "Test Billing",
-#                     "street": "123 Test St",
-#                     "user_id": 1,
-#                     "city": "Test City",
-#                     "state": "Test State",
-#                     "postal_code": "12345",
-#                     "country": "Test Country"
-#                 })
 
-#                 response = await ac.put("/billing/1", json={
-#                     "billing_name": "UpdatedCountry"
-#                 })
 
-#                 logger.info(f"*********************************")
-#                 logger.info(f"Response: {response.json()}")
-#                 logger.info(f"*********************************")
-
-#             # Assertions
-#             assert response.status_code == 200, f"Expected 200, got {response.status_code}"
-#             response_json = response.json()
-#             assert response_json["status"] == "success"
-#             assert response_json["message"] == "Billing account updated successfully."
-            
-#             # Verify billing data
-#             billing_data = response_json["data"]
-#             assert billing_data["billing_name"] == "Updated Billing"
-#             assert billing_data["street"] == "123 Updated St"
-#             assert billing_data["city"] == "Updated City"
-
-#         except Exception as e:
-#             pytest.fail(f"Test failed: {str(e)}")
-#         finally:
-#             await session_instance.close()
 
 
 @pytest.mark.asyncio(loop_scope='session')
@@ -284,6 +237,127 @@ async def test_update_billing_not_found(mock_jwt_bearer, mocker, session):
             assert response.status_code == 404, f"Expected 404, got {response.status_code}"
             response_json = response.json()
             # assert response_json["status"] == "error"
+
+        except Exception as e:
+            pytest.fail(f"Test failed: {str(e)}")
+        finally:
+            await session_instance.close()
+
+
+@pytest.mark.asyncio(loop_scope='session')
+async def test_update_billing_invalid_data(mock_jwt_bearer, mocker, session):
+    """
+    Test updating billing details with invalid data.
+    """
+    async for session_instance in session:
+        # Mock the database session and setup test data
+        mocker.patch('app.repositories.user_repository.db.session', session_instance)
+        await seed_roles_locally(session_instance)
+        await create_admin_locally(session_instance)
+        
+        # send two requests to create a billing account and update it
+        try:
+            # Perform the request
+            async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as ac:
+
+                response1 = await ac.post("/billing/", json={
+                    "billing_name": "Test Billing",
+                    "user_id": 1,
+                    "street": "123 Test St",
+                    "city": "Test City",
+                    "state": "Test State",
+                    "postal_code": "12345",
+                    "country": "Test Country"
+                })
+
+
+                response = await ac.put("/billing/1")
+
+                logger.info(f"*********************************")
+                logger.info(f"Response: {response.json()}")
+                logger.info(f"*********************************")
+
+            # Assertions
+            assert response.status_code == 422, f"Expected 422, got {response.status_code}"
+            response_json = response.json()
+            # assert response_json["status"] == "error"
+
+        except Exception as e:
+            pytest.fail(f"Test failed: {str(e)}")
+        finally:
+            await session_instance.close()
+
+
+@pytest.mark.asyncio(loop_scope='session')
+async def test_delete_billing_success(mock_jwt_bearer, mocker, session):
+    """
+    Test deleting billing details with a successful response.
+    """
+    async for session_instance in session:
+        # Mock the database session and setup test data
+        mocker.patch('app.repositories.user_repository.db.session', session_instance)
+        await seed_roles_locally(session_instance)
+        await create_admin_locally(session_instance)
+        
+        # send two requests to create a billing account and update it
+        try:
+            # Perform the request
+            async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as ac:
+
+                response1 = await ac.post("/billing/", json={
+                    "billing_name": "Test Billing",
+                    "user_id": 1,
+                    "street": "123 Test St",
+                    "city": "Test City",
+                    "state": "Test State",
+                    "postal_code": "12345",
+                    "country": "Test Country"
+                })
+
+                response = await ac.delete("/billing/1")
+
+                logger.info(f"*********************************")
+                logger.info(f"Response: {response.json()}")
+                logger.info(f"*********************************")
+
+            # Assertions
+            assert response.status_code == 200, f"Expected 200, got {response.status_code}"
+            response_json = response.json()
+            assert response_json["status"] == "success"
+            assert response_json["message"] == "Billing account deleted successfully."
+
+        except Exception as e:
+            pytest.fail(f"Test failed: {str(e)}")
+        finally:
+            await session_instance.close()
+
+
+@pytest.mark.asyncio(loop_scope='session')
+async def test_delete_billing_not_found(mock_jwt_bearer, mocker, session):
+    """
+    Test deleting billing details when no billing details are found.
+    """
+    async for session_instance in session:
+        # Mock the database session and setup test data
+        mocker.patch('app.repositories.user_repository.db.session', session_instance)
+        await seed_roles_locally(session_instance)
+        await create_admin_locally(session_instance)
+        
+        # send two requests to create a billing account and update it
+        try:
+            # Perform the request
+            async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as ac:
+
+                response = await ac.delete("/billing/12212")
+
+                logger.info(f"*********************************")
+                logger.info(f"Response: {response.json()}")
+                logger.info(f"*********************************")
+
+            # Assertions
+            assert response.status_code == 404, f"Expected 404, got {response.status_code}"
+            response_json = response.json()
+            assert response_json["status"] == "error"
 
         except Exception as e:
             pytest.fail(f"Test failed: {str(e)}")
