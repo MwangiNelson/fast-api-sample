@@ -68,7 +68,22 @@ class JWTRepository:
         # encode the data and return the token
         # using the secret key and algorithm from the config file
         return jwt.encode(to_encode, SECRET_KEY, algorithm=ALGORITHM)
+    
 
+    def generate_refresh_token(self, expires_at: Optional[timedelta] = None):
+        to_encode = self.data.copy()
+
+        if expires_at:
+            expires_at = datetime.utcnow() + expires_at
+        else:
+            # Set a longer validity period for refresh tokens
+            expires_at = datetime.utcnow() + timedelta(days=7)
+
+        to_encode.update({"exp": expires_at, "type": "refresh"})
+
+        return jwt.encode(to_encode, SECRET_KEY, algorithm=ALGORITHM)
+    
+    
     def decode_token(self):
         """
         method to decode the token

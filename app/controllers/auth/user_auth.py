@@ -158,10 +158,13 @@ async def login_user(request: LoginSchema) -> LoginResponseSchema:
         # Generate user token
         user_role = await UserRepo.get_role_by_id(user.role_id)
         token = generate_token(user, user_role)
+        refresh_token = generate_refresh_token(user, user_role)
+
         if user_role.role_name == UserRole.ADMIN.value:
             subscription_details = []
             return LoginResponseSchema(
                 token=token,
+                refresh_token=refresh_token,
                 user_role=user_role.role_name,
                 corporate_id=user.corporate_id if user.corporate_id else None,
                 subscriptions=subscription_details,
@@ -177,6 +180,7 @@ async def login_user(request: LoginSchema) -> LoginResponseSchema:
         # Prepare response
         return LoginResponseSchema(
             token=token,
+            refresh_token=refresh_token,
             user_role=user_role.role_name,
             corporate_id=user.corporate_id if user.corporate_id else None,
             subscriptions=subscription_details,
@@ -191,6 +195,38 @@ async def login_user(request: LoginSchema) -> LoginResponseSchema:
         logger.error(f"Unexpected error during login: {e}")
         raise HTTPException(status_code=500, detail="An unexpected error occurred during login.")
 
+
+async def refresh_token(refresh_token: str) -> dict:
+    """
+    Refreshes the user's JWT token using the refresh token.
+
+    Args:
+        refresh_token (str): The user's refresh token.
+
+    Returns:
+        dict: A dictionary containing the new JWT token.
+    """
+    try:
+        # Decode the refresh token
+        decoded_token = JWTRepository().decode_token(refresh_token)
+        if not decoded_token:
+            raise HTTPException(status_code=401, detail="Invalid refresh token.")
+        
+        # Fetch the user by email
+        user = await UserRepo.get_by_email(decoded_token["email"])
+        if not user:
+            raise HTTPException(status_code=404, detail="User not found.")
+        
+        # Generate a new token
+        user_role = await UserRepo.get_role_by_id(user.role_id)
+        token = generate_token(user, user_role)
+        return {"token": token}
+    except HTTPException as e:
+        logger.error(f"HTTP error occurred during token refresh: {e.detail}")
+        raise HTTPException(status_code=e.status_code, detail=e.detail)
+    except Exception as e:
+        logger.error(f"Unexpected error during token refresh: {e}")
+        raise HTTPException(status_code=500, detail="An unexpected error occurred during token refresh.")
 async def reset_code(request: ResetCodeSchema) -> dict:
     """
     Reset code route to send a reset code to the user's email.
@@ -491,6 +527,26 @@ def generate_token(user: User, user_role: Role) -> str:
         'user_role': user_role.role_name,
         "corporate_id": user.corporate_id
     }).generate_token()
+
+
+def generate_refresh_token(user: User, user_role: Role) -> str:
+    """
+    Generates a refresh token for the authenticated user.
+
+    Args:
+        user (User): The authenticated user.
+        user_role (Role): The role of the user.
+
+    Returns:
+        str: The generated refresh token.
+    """
+    return JWTRepository(data={
+        'email': user.email, 
+        'user_id': user.id, 
+        'user_role': user_role.role_name,
+        "corporate_id": user.corporate_id
+    }).generate_refresh_token()
+
 
 async def fetch_active_subscriptions(user_id: int) -> list:
     """

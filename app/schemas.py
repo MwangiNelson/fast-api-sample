@@ -162,6 +162,7 @@ class LoginResponseSchema(BaseModel):
     Includes user details and a JWT token.
     """
     token: str
+    refresh_token: str
     user_role: str
     corporate_id: Optional[int] = None
     subscriptions: List[Dict[str, Any]] = []

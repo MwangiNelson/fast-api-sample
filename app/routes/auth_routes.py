@@ -152,6 +152,27 @@ async def login(user: Annotated[LoginSchema, Body(...)], response: Response):
         return ApiResponse.create_response(message="An unexpected error occurred during login.", status="error", data=None)
 
 
+@router.post('/refresh-token', response_model=ResponseSchema)
+async def refresh_token(refresh_token: str, response: Response):
+    """
+    Refreshes the user's JWT token using the provided refresh token.
+
+    Args:
+        refresh_token (str): The refresh token to generate a new JWT token.
+        response (Response): FastAPI response object for managing status codes.
+
+    Returns:
+        ResponseSchema: A response with a new JWT token and refresh token.
+    """
+    try:
+        data = await user_auth.refresh_token(refresh_token)
+        return ApiResponse.create_response(data=data, message="Token refreshed successfully", status="success")
+    except HTTPException as e:
+        response.status_code = e.status_code
+        return ApiResponse.create_response(message=e.detail, status="error", data=None)
+    except Exception as e:
+        response.status_code = 500
+        return ApiResponse.create_response(message="An unexpected error occurred during token refresh.", status="error", data=None)
 @router.post('/reset-code',
                 response_model=ResponseSchema,
                 responses=forgot_password_responses)
