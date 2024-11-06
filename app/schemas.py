@@ -21,6 +21,7 @@ class SubscriptionTypeEnum(Enum):
     CORPORATE_BASIC = "corporate_basic"
     CORPORATE_PREMIUM = "corporate_premium"
     PAY_AS_YOU_GO = "pay_as_you_go"
+    CORPORATE_PAYG = "corporate_payg"
 
 class ResponseSchema(BaseModel):
     """
