@@ -36,13 +36,17 @@ async def create_subscription_payment(subscription_type_id: int, current_user:To
         
         logger.info(f"Processing payment for user: {current_user.email}")
         
-        # TODO: Fetch and validate billing information for user, Implement the logic in the BillingRepo
-        
-        # TODO: Raise appropriate exception if billing info is missing
+        # TODO: Fetch and validate billing information for the user
+        # Check if billing details are available and valid for the current user.
+        # If not, raise an appropriate exception, such as missing billing info.
 
-        api_ref = str(uuid.uuid4())
+        # Generate a unique reference for tracking the transaction
+        api_ref = f"SUB_{uuid.uuid4()}"  # 'SUB_' prefix indicates this is a subscription payment
 
-        # TODO: Create a pending transaction in the DB (to be implemented in repo)        
+        # TODO: Create a pending transaction in the database
+        # This should include fields like `billing_details_id`, `amount`, `type` (credit or debit),
+        #  and `api_ref` for tracking. `status` is already included by default.
+        # The pending status will later be updated by the webhook upon completion.        
 
         # Initiate payment with IntaSend
         payment_url = initiate_payment(current_user.email, amount, api_ref)

@@ -14,16 +14,26 @@ CHALLENGE_STRING = config("INTASEND_CHALLENGE_STRING")
 
 @router.post("/intasend/transaction")
 async def intasend_webhook(request: Request):
+    """
+    Endpoint to receive and process IntaSend webhook events.
+    
+    Possible Errors (logged internally):
+    - Missing or invalid `challenge` key in webhook payload.
+    - Internal processing issues (e.g., missing transaction, wallet, or subscription records).
+    """
     try:
         await process_intasend_webhook(request)
+        # Responds with success regardless of internal processing outcome
         return ApiResponse.create_response(
             message="Webhook received and processed.",
             status="success",
             data=None
         )
-    except HTTPException as e:
-        logger.error(f"HTTP error: {e}")
-        raise HTTPException(status_code=e.status_code, detail=e.detail)
     except Exception as e:
+        # Logs the error but doesn't raise, to ensure the webhook acknowledges receipt
         logger.error(f"Error processing webhook: {str(e)}")
-        raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=str(e))
+        return ApiResponse.create_response(
+            message="Webhook received with processing errors.",
+            status="error",
+            data=None
+        )
