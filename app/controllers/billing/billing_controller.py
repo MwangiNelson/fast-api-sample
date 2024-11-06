@@ -17,7 +17,7 @@ async def create_billing(billing: BillingDetailsCreate, current_user: TokenDataS
     
     if existing_billing_account:
         logger.error("Billing account already exists for user ID %s", user_id)
-        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Billing account already exists for this user.")
+        raise HTTPException(status_code=409, detail="Billing account already exists.")
 
     new_billing = BillingDetails(
         billing_name=billing.billing_name,
@@ -56,7 +56,7 @@ async def update_billing(user_id: int, billing: BillingDetailsUpdate, current_us
 
     if not existing_billing_accounts:
         logger.error("No billing account found for user ID %s", user_id)
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Billing account not found.")
+        raise HTTPException(status_code=404, detail="Billing account not found")
 
     # Assuming you want to update the first billing account in the list
     existing_billing_account = existing_billing_accounts[0]
