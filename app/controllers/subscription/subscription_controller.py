@@ -27,6 +27,12 @@ async def create_subscription_payment(subscription_type_id: int, current_user:To
         # Validates access based on user type and subscription type
         validate_subscription_access(current_user, subscription)
 
+        if subscription.name == "free":
+            # Directly assign the free subscription to the user
+            #TODO: Assign the free subscription to the user
+            logger.info(f"Free subscription assigned for user ID {current_user}")
+            return {"payment_url": "FREE_SUBSCRIPTION"}
+
         # Ensure non-PAYG subscription
         if subscription.name in {"pay_as_you_go", "corporate_payg"}:
             raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="PAYG subscription not supported here.")

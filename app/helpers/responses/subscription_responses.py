@@ -18,6 +18,38 @@ subscription_payment_success_response = {
     }
 }
 
+# Free subscription success response
+free_subscription_success_response = {
+    200: {
+        "description": "Free Subscription Activated",
+        "content": {
+            "application/json": {
+                "example": {
+                    "status": "success",
+                    "message": "Free subscription activated successfully.",
+                    "data": None
+                }
+            }
+        }
+    }
+}
+
+# Missing or invalid billing information error response
+billing_info_missing_response = {
+    400: {
+        "description": "Billing Information Missing or Invalid",
+        "content": {
+            "application/json": {
+                "example": {
+                    "status": "error",
+                    "message": "Billing information is missing or invalid.",
+                    "data": None
+                }
+            }
+        }
+    }
+}
+
 # Subscription not found error
 subscription_not_found_response = {
     404: {
@@ -85,12 +117,12 @@ individual_user_corporate_plan_response = {
 # PAYG subscriptions are not supported in this endpoint
 payg_not_supported_response = {
     400: {
-        "description": "PAYG Subscription Not Supported",
+        "description": "PAYG Subscription Requires Wallet Deposit",
         "content": {
             "application/json": {
                 "example": {
                     "status": "error",
-                    "message": "PAYG subscription not supported here.",
+                    "message": "PAYG subscription requires wallet deposit and is not processed directly through this endpoint.",
                     "data": None
                 }
             }

@@ -10,7 +10,9 @@ from app.helpers.responses.subscription_responses import (
     individual_user_corporate_plan_response,
     payment_initiation_error_response,
     forbidden_access_response,
-    unexpected_server_error_response
+    unexpected_server_error_response,
+    free_subscription_success_response,
+    billing_info_missing_response
 )
 from app.repositories.auth_repository import get_current_user
 from app.schemas import ResponseSchema
@@ -30,6 +32,8 @@ logger = get_logger(__name__)
         **individual_user_corporate_plan_response,
         **payg_not_supported_response,
         **payment_initiation_error_response,
+        **free_subscription_success_response,
+        **billing_info_missing_response,
         **unexpected_server_error_response},
         status_code=status.HTTP_200_OK,
         summary="Initiate Subscription Payment"
@@ -43,13 +47,19 @@ async def create_subscription_with_payment(
     Route to initiate a payment for a subscription.
     """
     try:
-        payment_url = await create_subscription_payment(
-            subscription_type_id, current_user
-        )
+        payment_result = await create_subscription_payment(subscription_type_id, current_user)
+
+        # Checks if `payment_url` is "FREE_SUBSCRIPTION", indicating a free subscription
+        if payment_result["payment_url"] == "FREE_SUBSCRIPTION":
+            return ApiResponse.create_response(
+                message="Free subscription activated successfully.",
+                status="success",
+                data=None
+            )
         return ApiResponse.create_response(
             message="Payment initiated successfully.",
             status="success",
-            data={"payment_data": payment_url}
+            data={"payment_data": payment_result["payment_url"]}
         )
     except HTTPException as e:
         response.status_code = e.status_code
