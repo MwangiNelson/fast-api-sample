@@ -276,3 +276,34 @@ async def admin_role_required(token: str = Depends(JWTBearer())):
         raise HTTPException(status_code=403, detail="Admin privileges required")
     except jwt.JWTError:
         raise HTTPException(status_code=403, detail="Invalid token or insufficient permissions")
+    
+
+#function to take in refresh token and return a new access token
+
+def refresh_token(token: str):
+    """
+    function to taken in refesf token as a parameter and return a new access token
+   args:
+    - token: str which contains the refresh token
+    returns:
+    - new access token
+    - error: expired token if the token is expired
+    - error: invalid token if the token is invalid
+    """
+
+    try:
+        #decode the token
+        payload = jwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM])
+        #check if the token is expired
+        if payload.get('type') != 'refresh':
+            raise HTTPException(status_code=400, detail="Invalid token type")
+        if payload.get('exp', 0) < datetime.utcnow().timestamp():
+            raise HTTPException(status_code=400, detail="Expired token")
+        #generate a new access token
+        new_token = JWTRepository(data={"email": payload.get('email'), "user_id": payload.get('user_id'), "user_role": payload.get('user_role')}).generate_token()
+        return new_token
+    except jwt.JWTError:    
+        raise HTTPException(status_code=400, detail="Invalid token")
+    except Exception as e:
+        logger.error(f"Error refreshing token: {e}")
+        raise HTTPException(status_code=400, detail="Error refreshing token")

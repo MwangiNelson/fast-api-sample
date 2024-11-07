@@ -173,6 +173,7 @@ async def refresh_token(refresh_token: str, response: Response):
     except Exception as e:
         response.status_code = 500
         return ApiResponse.create_response(message="An unexpected error occurred during token refresh.", status="error", data=None)
+
 @router.post('/reset-code',
                 response_model=ResponseSchema,
                 responses=forgot_password_responses)

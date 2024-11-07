@@ -23,7 +23,7 @@ from ...helpers.send_email import (
 )
 from ...models.corporate import Corporate, VerificationStatus
 from ...models.subscription import SubscriptionStatus
-from ...repositories.auth_repository import JWTRepository
+from ...repositories.auth_repository import JWTRepository, refresh_token
 from ...repositories.corporate_repository import CorporateRepo
 from ...repositories.user_repository import UserRepo
 from ...repositories.subscription_repository import SubscriptionRepo
@@ -207,26 +207,19 @@ async def refresh_token(refresh_token: str) -> dict:
         dict: A dictionary containing the new JWT token.
     """
     try:
-        # Decode the refresh token
-        decoded_token = JWTRepository().decode_token(refresh_token)
-        if not decoded_token:
-            raise HTTPException(status_code=401, detail="Invalid refresh token.")
-        
-        # Fetch the user by email
-        user = await UserRepo.get_by_email(decoded_token["email"])
-        if not user:
-            raise HTTPException(status_code=404, detail="User not found.")
-        
-        # Generate a new token
-        user_role = await UserRepo.get_role_by_id(user.role_id)
-        token = generate_token(user, user_role)
-        return {"token": token}
+        jwt_repo = JWTRepository(token=refresh_token)  # Initialize with the provided token
+        new_token_data = jwt_repo.decode_token()       # Decode the refresh token
+        if new_token_data:                             # Check if decoding was successful
+            # Generate a new token using the decoded data
+            jwt_repo.data = new_token_data             # Set data to create a new access token
+            new_token = jwt_repo.generate_token()
+            return {"token": new_token}
+        else:
+            raise HTTPException(status_code=403, detail="Invalid refresh token")
     except HTTPException as e:
         logger.error(f"HTTP error occurred during token refresh: {e.detail}")
         raise HTTPException(status_code=e.status_code, detail=e.detail)
-    except Exception as e:
-        logger.error(f"Unexpected error during token refresh: {e}")
-        raise HTTPException(status_code=500, detail="An unexpected error occurred during token refresh.")
+    
 async def reset_code(request: ResetCodeSchema) -> dict:
     """
     Reset code route to send a reset code to the user's email.
