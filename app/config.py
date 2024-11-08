@@ -11,6 +11,7 @@ DATABASE_URL = config("DATABASE_URL")
 SECRET_KEY = config("SECRET_KEY", default='default_secret_key')
 ALGORITHM = config("ALGORITHM", "HS256")
 ACCESS_TOKEN_VALIDITY = config("ACCESS_TOKEN_VALIDITY", 30)
+REFRESH_TOKEN_VALIDITY = config("REFRESH_TOKEN_VALIDITY", 30)
 
 
 class Base(DeclarativeBase):

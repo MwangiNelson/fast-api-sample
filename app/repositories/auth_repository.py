@@ -6,7 +6,7 @@ from fastapi import HTTPException, Request, Depends, HTTPException, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from jose import jwt
 
-from app.config import ALGORITHM, SECRET_KEY, ACCESS_TOKEN_VALIDITY
+from app.config import ALGORITHM, SECRET_KEY, ACCESS_TOKEN_VALIDITY, REFRESH_TOKEN_VALIDITY
 from app.helpers.logging_config import get_logger
 from app.repositories.user_repository import UserRepo
 from app.schemas import TokenDataSchema, UserRole
@@ -70,19 +70,16 @@ class JWTRepository:
         return jwt.encode(to_encode, SECRET_KEY, algorithm=ALGORITHM)
     
 
-    def generate_refresh_token(self, expires_at: Optional[timedelta] = None):
-        to_encode = self.data.copy()
+    def generate_refresh_token(self, user_id: int) -> str:
+        """
+        Generates and saves a refresh token in the database.
+        """
+        refresh_data = {"user_id": user_id, "token_type": "refresh"}
+        refresh_data["exp"] = datetime.utcnow() + timedelta(days=2)
+        refresh_token = jwt.encode(refresh_data, SECRET_KEY, algorithm=ALGORITHM)
 
-        if expires_at:
-            expires_at = datetime.utcnow() + expires_at
-        else:
-            # Set a longer validity period for refresh tokens
-            expires_at = datetime.utcnow() + timedelta(days=7)
-
-        to_encode.update({"exp": expires_at, "type": "refresh"})
-
-        return jwt.encode(to_encode, SECRET_KEY, algorithm=ALGORITHM)
-    
+        # Save refresh token to the database (or update existing)
+        return refresh_token
     
     def decode_token(self):
         """
