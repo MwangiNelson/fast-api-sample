@@ -305,9 +305,8 @@ class BillingDetailsBase(BaseModel):
     state: Optional[str] = Field(None, example="Nairobi")
     postal_code: Optional[str] = Field(None, example="00100")
     country: str = Field(..., example="Kenya")
+    model_config = ConfigDict(from_attributes=True)
 
-    class Config:
-        from_attributes = True
 
 
 class BillingDetailsUpdate(BaseModel):
@@ -318,21 +317,16 @@ class BillingDetailsUpdate(BaseModel):
     state: Optional[str] = Field(None, example="Nairobi")
     postal_code: Optional[str] = Field(None, example="00100")
     country: Optional[str] = Field(None, example="Kenya")
-
-    class Config:
-        orm_mode = True
+    model_config = ConfigDict(from_attributes=True)
 
 class BillingDetailsCreate(BillingDetailsUpdate):
     """Schema for creating new billing details."""
-    class Config:
-        from_attributes = True
-
+    model_config = ConfigDict(from_attributes=True)
 
 class BillingDetailsRead(BillingDetailsBase):
     """Schema for reading billing details."""
     id: int
     created_at: datetime
     updated_at: datetime
+    model_config = ConfigDict(from_attributes=True)
 
-    class Config:
-        from_attributes = True

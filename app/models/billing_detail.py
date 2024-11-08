@@ -32,6 +32,6 @@ class BillingDetails(Base):
     def __repr__(self):
         """Provides a detailed string representation of the BillingDetails object."""
         return (
-            f"<BillingDetails(id={self.id}, billing_name={self.billing_name}, status={self.status}, "
+            f"<BillingDetails(id={self.id}, billing_name={self.billing_name},"
             f"created_at={self.created_at})>"
         )

@@ -259,12 +259,13 @@ async def seed_corporate_and_user(session):
         "password_hash": hash_password("securepassword123"),
         "role_id": role_id,
         "verified": True,
-        "corporate_id": 1
+        "corporate_id": 1,
+        "is_blocked": False
     }
 
     insert_user_query = text("""
-        INSERT INTO users (id, fname, lname, email, password_hash, role_id, verified, corporate_id)
-        VALUES (:id, :fname, :lname, :email, :password_hash, :role_id, :verified, :corporate_id)
+        INSERT INTO users (id, fname, lname, email, password_hash, role_id, verified, corporate_id, is_blocked)
+        VALUES (:id, :fname, :lname, :email, :password_hash, :role_id, :verified, :corporate_id, :is_blocked)
     """)
     await session.execute(insert_user_query, new_user)
     await session.commit()

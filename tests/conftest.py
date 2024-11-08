@@ -219,7 +219,8 @@ def override_get_current_user_regular_user():
             email="regular@gmail.com",
             user_id= 152,
             role_name=UserRole.REGULAR_USER.value,
-            permissions=valid_user_permissions
+            permissions=valid_user_permissions,
+            is_blocked=False
         )
     app.dependency_overrides[get_current_user] = mock_get_current_user
     yield
@@ -242,7 +243,7 @@ mock_token_data_corporate_admin = {
     'user_id': 12345,
     'email': 'admin@corporate.com',
     'user_role': 'CorporateAdmin',
-    'corporate_id': 1,
+    'corporate_id': 1
 }
 
 

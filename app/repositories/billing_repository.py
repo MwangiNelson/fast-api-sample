@@ -14,36 +14,10 @@ from datetime import datetime, timezone
 
 
 class BillingRepo(BaseRepo):
+    """
+    This class contains methods for CRUD operations on the billing_details table.
+    Since we are inheriting from BaseRepo lots of methods are already implemented.
+    Thus we only need to implement the methods that are unique to this class.
+    """
     
     model = BillingDetails
-
-    @classmethod
-    @db_error_handler
-    async def get_billing_details(cls, user_id: int) -> BillingDetails | None:
-        """
-        Fetches billing details for a user.
-
-        Args:
-            user_id (int): The ID of the user whose billing details are to be fetched.
-
-        Returns:
-            BillingDetails | None: The billing details of the user, or None if not found.
-        """
-        query = select(BillingDetails).where(BillingDetails.user_id == user_id)
-        return (await db.execute(query)).scalar_one_or_none()
-    
-    @classmethod
-    @db_error_handler
-    async def create(cls, billing: BillingDetails) -> BillingDetails:
-        """
-        Creates a new billing account.
-
-        Args:
-            billing (BillingDetails): The billing details to be created.
-
-        Returns:
-            BillingDetails: The newly created billing details.
-        """
-        db.add(billing)
-        await commit_rollback()
-        return billing
