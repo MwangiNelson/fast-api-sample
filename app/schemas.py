@@ -21,6 +21,7 @@ class SubscriptionTypeEnum(Enum):
     CORPORATE_BASIC = "corporate_basic"
     CORPORATE_PREMIUM = "corporate_premium"
     PAY_AS_YOU_GO = "pay_as_you_go"
+    CORPORATE_PAYG = "corporate_payg"
 
 class ResponseSchema(BaseModel):
     """
@@ -97,12 +98,27 @@ class BaseUserDataSchema(BaseModel):
     email: str
     created_at: datetime
     updated_at: datetime
+    is_blocked: bool
     verified: bool
     role: Optional[str] = None
     corporate_id: Optional[int] = None
     company_name: Optional[str] = None
     email_sent: Optional[bool] = None
 
+
+    model_config = ConfigDict(from_attributes=True)
+
+
+#update user schema
+class UpdateUserSchema(BaseModel):
+    """
+    Schema to validate updating user details.
+    """
+    fname: Optional[str]= None
+    lname: Optional[str]= None
+    email: Optional[str]= None
+    role_id: Optional[int]= None
+    corporate_id: Optional[int]= None
 
     model_config = ConfigDict(from_attributes=True)
 

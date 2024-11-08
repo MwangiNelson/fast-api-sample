@@ -1,5 +1,6 @@
 # tests/conftest.py
 
+import uuid
 from sqlalchemy import text
 from app.main import app
 from app.repositories.auth_repository import get_current_user
@@ -82,7 +83,7 @@ def new_user_data():
 @pytest.fixture
 def create_user(new_user_data):
     """Fixture to create a user of a specific role using a provided session."""
-    async def _create_user(session, role_name: str, email: str = None, password: str = "password123", corporate: bool = False, corporate_id: int = None, verified: bool = True):
+    async def _create_user(session, role_name: str, email: str = None, password: str = "password123", corporate: bool = False, corporate_id: int = None, verified: bool = True, is_blocked: bool = False):
         hashed_password = hash_password(password)
 
         # Ensure the required role exists
@@ -99,7 +100,8 @@ def create_user(new_user_data):
             "email": email if email else new_user_data["email"],
             "password_hash": hashed_password,
             "role_id": role,
-            "verified": verified
+            "verified": verified,
+            "is_blocked": is_blocked
         })
 
         if corporate:
@@ -110,8 +112,8 @@ def create_user(new_user_data):
         # Insert the user into the database
         # Remove corporate_id from the data if it is not needed (e.g., for non-corporate users)
         insert_query = """
-            INSERT INTO users (fname, lname, email, password_hash, role_id, verified{corporate_field})
-            VALUES (:fname, :lname, :email, :password_hash, :role_id, :verified{corporate_value})
+            INSERT INTO users (fname, lname, email, password_hash, role_id, verified{corporate_field}, is_blocked)
+            VALUES (:fname, :lname, :email, :password_hash, :role_id, :verified{corporate_value}, :is_blocked)
         """
 
         if corporate:
@@ -141,34 +143,41 @@ def create_user(new_user_data):
 
 @pytest.fixture
 def create_corporate():
-    async def _setup_corporate(session):
+    async def _setup_corporate(session, corporate_name: str = None):
         """Fixture to seed a corporate entity and return its ID."""
+        # Use the provided name or fall back to a default
+        name = corporate_name or f"Test Corporate {uuid.uuid4()}"
+
         corporate_data = {
-            "corporate_name": "Test Corporate",
+            "corporate_name": name,
             "corporate_address": "123 Corporate Lane",
             "verification_status": "approved"
         }
+
+        # Insert the corporate entity
         insert_query = text("""
             INSERT INTO corporates (corporate_name, corporate_address, verification_status)
             VALUES (:corporate_name, :corporate_address, :verification_status)
         """)
         await session.execute(insert_query, corporate_data)
         await session.commit()
-        
+
         # Fetch the ID of the newly created corporate
         select_query = text("SELECT id FROM corporates WHERE corporate_name = :corporate_name")
         result = await session.execute(select_query, {"corporate_name": corporate_data["corporate_name"]})
         corporate_id = result.scalar()
 
         return corporate_id
+
     return _setup_corporate
+
 
 
 
 # Mock valid permissions for the corporate admin
 valid_user_permissions = {
         "corporate": ["read_own", "update_own"],
-        "corporate_documents": ["upload_own", "view_own", "approve_own", "reject_own"],
+        "corporate_documents": ["upload_own", "view_own", "update_own", "delete_own"],
         "wallet": ["view_balance_own", "deposit_funds_own"],
         "billing": ["view_own", "update_billing_info_own", "delete_billing_info_own", "create_billing_info_own"],
         "analytics": ["view_reports_own"],
@@ -214,6 +223,7 @@ mock_token_data_corporate_admin = {
     'user_id': 12345,
     'email': 'admin@corporate.com',
     'user_role': 'CorporateAdmin',
+    'corporate_id': 1,
 }
 
 @pytest.fixture

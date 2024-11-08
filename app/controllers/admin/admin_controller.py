@@ -1,3 +1,4 @@
+from app.services.gcp_storage_service import GCPStorageService
 from fastapi import Response, status
 from fastapi import HTTPException
 from app.config import db
@@ -9,7 +10,7 @@ from app.repositories.admin_repository import AdminRepo
 from app.repositories.corporate_repository import CorporateRepo
 from app.repositories.user_repository import UserRepo
 from app.repositories.kyc_repository import KycRepo
-from app.schemas import AllUsersResponseSchema, all_corporate_response
+from app.schemas import AllUsersResponseSchema, all_corporate_response, UpdateUserSchema
 
 
 logger = get_logger(__name__)
@@ -37,6 +38,7 @@ async def all_users(response: Response) -> dict:
             fname=user.fname,
             lname=user.lname,
             email=user.email,
+            is_blocked=user.is_blocked,
             verified=user.verified,
             role=user.role.role_name if user.role else None,
             corporate=user.corporate.corporate_name if user.corporate else None,  # Updated this line
@@ -160,6 +162,32 @@ async def get_corporate_kyc_documents(corporate_id: int) -> dict:
         ]
     }
 
+
+async def update_user(user_id: int, user_data: UpdateUserSchema)-> dict:
+    """
+    Updates the role of a user.
+
+    Args:
+        user_id (int): The id of the user to update.
+        user_data (UpdateUserSchema): The new role of the user.
+
+    Returns:
+        dict: A dictionary containing the message of the operation.
+    """
+    user = await UserRepo.get_by_id(user_id)
+    if not user:
+        raise HTTPException(status_code=404, detail=f"User with id {user_id} not found")
+
+    # Exclude None values from the data to be updated
+    update_data = {k: v for k, v in user_data.dict().items() if v is not None}
+    
+    if not update_data:
+        raise HTTPException(status_code=400, detail="No fields to update")
+
+    # Call the repository to perform the update
+    await UserRepo.update(user_id, **update_data)
+   
+    return {"message": "User updated successfully."}
 async def delete_user(user_id: int) -> dict:
     """
     Deletes a user from the database.
@@ -172,3 +200,39 @@ async def delete_user(user_id: int) -> dict:
     """
     await AdminRepo.delete_user(user_id)
     return {"message": "User deleted successfully"}
+
+
+
+async def delete_kyc_document( document_id: int):
+    """
+    Controller to delete a KYC document for a corporate admin.
+    Args:
+        response (Response): The HTTP response object.
+        document_id (int): The ID of the document to delete.
+    Returns:
+        ResponseSchema: A success message if the document is deleted.
+    """
+    try:
+        # Fetch the existing KYC document by its ID
+        existing_document = await KycRepo.get_by_id(document_id)
+        if not existing_document:
+            raise HTTPException(status_code=404, detail="KYC document not found.")
+        
+        # Delete the document from GCS
+        GCPStorageService().delete_file(existing_document.file_path)
+
+        # Delete the document record from the database using BaseRepo's delete method
+        await KycRepo.delete(document_id)
+
+        logger.info(f"KYC document deleted: {document_id}")
+        return {
+            "message": "KYC document deleted successfully.",
+            "status": "success"
+        }
+    except HTTPException as e:
+        logger.error(f"An error occurred during KYC document deletion: {e}")
+        raise
+    except Exception as e:
+        logger.error(f"An unexpected error occurred: {e}")
+        raise HTTPException(status_code=500, detail="An unexpected error occurred during KYC document deletion.")
+

@@ -268,7 +268,7 @@ async def seed_corporate_and_user(session):
     """)
     await session.execute(insert_user_query, new_user)
     await session.commit()
-    return corporate_data
+    return corporate_data, new_user
 
 async def seed_corporate_kyc_docs(session):
     """
@@ -367,14 +367,6 @@ async def seed_payment_method(session, user_id=None, corporate_id=None):
     await session.commit()
     return payment_method_data
 
-    insert_kyc_docs_query = text("""
-        INSERT INTO kyc_documents (corporate_id, document_type, file_path, uploaded_by_user_id)
-        VALUES (:corporate_id, :document_type, :file_path, :uploaded_by_user_id)
-    """)    
-    for doc in kyc_docs:
-        await session.execute(insert_kyc_docs_query, doc)
-    await session.commit()
-
 async def insert_mock_corporate_and_user(session_instance):
     """
     Inserts a mock corporate and a corporate admin user into the database for testing.
@@ -384,8 +376,8 @@ async def insert_mock_corporate_and_user(session_instance):
 
     # Insert mock corporate entity
     corporate_data = {
-        "id": 1,
-        "corporate_name": "Corporate Example Ltd",
+        "id": 13,
+        "corporate_name": "Corporate Examplew Ltd",
         "corporate_address": "123 Corporate Lane, Corporate City",
         "industry": "Technology",
         "verification_status": VerificationStatus.PENDING.value
@@ -402,14 +394,14 @@ async def insert_mock_corporate_and_user(session_instance):
 
     # Insert mock corporate admin
     new_user = {
-        "id": 15,
+        "id": 152,
         "fname": "Admin",
         "lname": "Corporate",
         "email": "admin@corporate.com",
         "password_hash": hash_password("securepassword123"),
         "role_id": role_id,
         "verified": True,
-        "corporate_id": 1
+        "corporate_id": 13
     }
 
     insert_user_query = text("""
@@ -418,7 +410,7 @@ async def insert_mock_corporate_and_user(session_instance):
     """)
     await session_instance.execute(insert_user_query, new_user)
     await session_instance.commit()
-
+    
     return new_user["id"]
 
 async def insert_mock_admin_user(session_instance):

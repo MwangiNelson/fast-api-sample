@@ -144,6 +144,47 @@ get_all_users_response = {
 }
 
 
+dowload_kyc_document_response = {
+    403: {
+        "description": "Forbidden - Admin privileges required.",
+        "content": {
+            "application/json": {
+                "example": {
+                    "status": "forbidden",
+                    "message": "Admin privileges required.",
+                    "data": None
+                }
+            }
+        }
+    },
+    404: {
+        "description": "Not Found - The requested KYC document was not found.",
+        "content": {
+            "application/json": {
+                "example": {
+                    "status": "error",
+                    "message": "KYC document with id 123456 not found.",
+                    "data": None
+                }
+            }
+        }
+    },
+    200: {
+        "description": "KYC document downloaded successfully.",
+        "content": {
+            "application/json": {
+                "example": {
+                    "status": "success",
+                    "message": "KYC document downloaded successfully.",
+                    "data": {
+                        "file_path": "https://example.com/kyc_document_1.pdf"
+                    }
+                }
+            }
+        }
+    },
+    **common_responses
+}
 
 get_corporate_kyc_documents_response = {
     403: {
@@ -207,4 +248,138 @@ kyc_document_status_update_response = {
             }
         }
     }
+}
+
+
+
+kyc_delete_responses = {
+    200: {
+        "description": "OK - KYC document deleted successfully.",
+        "content": {
+            "application/json": {
+                "example": {
+                    "status": "success",
+                    "message": "KYC document deleted successfully.",
+                    "data": None
+                }
+            }
+        }
+    },
+    404: {
+        "description": "Not Found - The specified KYC document was not found.",
+        "content": {
+            "application/json": {
+                "example": {
+                    "status": "error",
+                    "message": "KYC document not found.",
+                    "data": None
+                }
+            }
+        }
+    },
+    403: {
+        "description": "Forbidden - You do not have permission to delete this document.",
+        "content": {
+            "application/json": {
+                "example": {
+                    "status": "error",
+                    "message": "You do not have permission to delete this document.",
+                    "data": None
+                }
+            }
+        }
+    },
+    500: {
+        "description": "Internal Server Error - An unexpected error occurred.",
+        "content": {
+            "application/json": {
+                "example": {
+                    "status": "error",
+                    "message": "An unexpected error occurred while deleting the KYC document.",
+                    "data": None
+                }
+            }
+        }
+    }
+}
+
+
+update_user_response = {
+    403: {
+        "description": "Forbidden - Admin privileges required.",
+        "content": {
+            "application/json": {
+                "example": {
+                    "status": "forbidden",
+                    "message": "Admin privileges required.",
+                    "data": None
+                }
+            }
+        }
+    },
+    404: {
+        "description": "Not Found - The requested user was not found.",
+        "content": {
+            "application/json": {
+                "example": {
+                    "status": "error",
+                    "message": "User with id 123456 not found.",
+                    "data": None
+                }
+            }
+        }
+    },
+    200: {
+        "description": "User updated successfully.",
+        "content": {
+            "application/json": {
+                "example": {
+                    "status": "success",
+                    "message": "User updated successfully.",
+                    "data": None
+                }
+            }
+        }
+    },
+    **common_responses
+}
+
+block_user_response = {
+    200: {
+        "description": "User blocked successfully.",
+        "content": {
+            "application/json": {
+                "example": {
+                    "status": "success",
+                    "message": "User blocked successfully.",
+                    "data": {
+                        "user_id": 1,
+                        "email": "user@example.com",
+                        "is_blocked": True
+                    }
+                }
+            }
+        }
+    },
+    **common_responses
+}
+
+unblock_user_response = {	
+    200: {
+        "description": "User unblocked successfully.",
+        "content": {
+            "application/json": {
+                "example": {
+                    "status": "success",
+                    "message": "User unblocked successfully.",
+                    "data": {
+                        "user_id": 1,
+                        "email": "user@example.com",
+                        "is_blocked": False
+                    }
+                }
+            }
+        }
+    },  
+    **common_responses
 }

@@ -8,6 +8,7 @@ from typing import Optional
 from sqlalchemy import select
 from datetime import datetime, timedelta
 from app.config import db, commit_rollback
+from app.helpers.logging_config import get_logger
 from app.models.user import User
 from app.models.role import Role
 from app.models.subscription import Subscription
@@ -21,29 +22,12 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 from ..schemas import AllUsersResponseSchema
 
+logger = get_logger(__name__)
+
 class UserRepo(BaseRepo):
     
     model = User
 
-    @classmethod
-    @db_error_handler
-    async def create(cls, user: User) -> User:
-        """
-        Creates a new user record in the database.
-
-        Args:
-            user (User): The user object to be created.
-
-        Returns:
-            User: The created user with refreshed fields (e.g., id, name, email).
-        """
-        # Add the user to the session
-        db.add(user)
-        
-        # Commit and refresh user to get updated fields
-        await commit_rollback()
-        await db.refresh(user, ['id', 'fname', 'lname', 'email'])
-        return user
     
     @classmethod
     @db_error_handler
@@ -255,3 +239,44 @@ class UserRepo(BaseRepo):
         
         result = await db.execute(query)
         return result.scalars().all()
+    
+    @classmethod
+    @db_error_handler
+    async def block_user(cls, user_id: int) -> User:
+        """
+        Blocks the user by setting the is_blocked field to True.
+
+        Args:
+            user_id (int): The ID of the user to block.
+
+        Returns:
+            User: The updated user with is_blocked set to True.
+        """
+        # Check if the user exists
+        user = await cls.get_by_id(user_id)
+        if not user:
+            raise HTTPException(status_code=404, detail="User not found.")
+        await cls.update(user_id, is_blocked=True)
+
+        logger.info(f"User with ID {user_id} and has been blocked.")
+        return await cls.get_by_id(user_id)
+
+    @classmethod
+    @db_error_handler
+    async def unblock_user(cls, user_id: int) -> User:
+        """
+        Unblocks the user by setting the is_blocked field to False.
+
+        Args:
+            user_id (int): The ID of the user to unblock.
+
+        Returns:
+            User: The updated user with is_blocked set to False.
+        """
+        # Check if the user exists
+        user = await cls.get_by_id(user_id)
+        if not user:
+            raise HTTPException(status_code=404, detail="User not found.")
+        await cls.update(user_id, is_blocked=False)
+        logger.info(f"User with ID {user_id} has been unblocked.")
+        return await cls.get_by_id(user_id)

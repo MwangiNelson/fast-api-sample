@@ -21,25 +21,6 @@ REQUIRED_DOCUMENT_TYPES = [
 
 class CorporateRepo(BaseRepo):
     model = Corporate
-
-    @classmethod
-    @db_error_handler
-    async def create(cls, corporate: Corporate) -> Corporate:
-        """
-        Creates a new corporate record in the database.
-
-        Args:
-            corporate (Corporate): The corporate object to be created.
-
-        Returns:
-            Corporate: The created corporate with refreshed fields.
-        """
-        db.add(corporate)
-            
-        # Commit and refresh the corporate to get updated fields
-        await commit_rollback()
-        await db.refresh(corporate, ['id', 'corporate_name', 'corporate_address', 'industry', 'verification_status', 'created_at', 'updated_at'])
-        return corporate
     
     @classmethod
     @db_error_handler
