@@ -15,6 +15,7 @@ from app.models.kyc_document import DocumentType
 from app.models.role import Role
 from app.models.user import User
 from app.repositories.kyc_repository import KycRepo
+from app.utils.auth.refresh_token_utils import validate_refresh_token
 
 from ...config import db, commit_rollback, REFRESH_TOKEN_VALIDITY, SECRET_KEY
 
@@ -206,46 +207,20 @@ async def login_user(request: LoginSchema) -> LoginResponseSchema:
         logger.error(f"Unexpected error during login: {e}")
         raise HTTPException(status_code=500, detail="An unexpected error occurred during login.")
 
+
 async def refresh_token(refresh_token: str) -> dict:
-    """
-    Refreshes the user's JWT token using the refresh token.
-
-    Args:
-        refresh_token (str): The user's refresh token.
-
-    Returns:
-        dict: A dictionary containing the new JWT token.
-    """
     try:
-        # Initialize the JWTRepository with the refresh token
         jwt_repo = JWTRepository(token=refresh_token)
-        
-        # Decode the JWT refresh token
         payload = jwt_repo.decode_token()
-
         user_id = payload.get("user_id")
-        
-        # Retrieve the user from the database
         user = await UserRepo.get_by_id(user_id)
 
         if not user:
             raise HTTPException(status_code=404, detail="User not found.")
 
-        if user.refresh_token != refresh_token:
-            raise HTTPException(status_code=401, detail="Invalid refresh token.")
+        # Use the utility function for validation
+        await validate_refresh_token(user, refresh_token)
 
-                # Ensure current_time is offset-aware
-        current_time = datetime.now(timezone.utc)
-
-        # Convert naive datetime to offset-aware
-        if user.refresh_token_expires.tzinfo is None:
-            refresh_token_expires = user.refresh_token_expires.replace(tzinfo=timezone.utc)
-        else:
-            user_refresh_token_expires = user.refresh_token_expires
-
-        if refresh_token_expires < current_time:
-            raise HTTPException(status_code=400, detail="Reset code has expired. Please request a new one.")
-        # Get user role and generate a new token
         user_role = await UserRepo.get_role_by_id(user.role_id)
         token = generate_token(user, user_role)
         return {"token": token}
@@ -259,6 +234,60 @@ async def refresh_token(refresh_token: str) -> dict:
     except Exception as e:
         logger.error(f"An unexpected error occurred: {e}")
         raise HTTPException(status_code=500, detail="An unexpected error occurred.")
+
+# async def refresh_token(refresh_token: str) -> dict:
+#     """
+#     Refreshes the user's JWT token using the refresh token.
+
+#     Args:
+#         refresh_token (str): The user's refresh token.
+
+#     Returns:
+#         dict: A dictionary containing the new JWT token.
+#     """
+#     try:
+#         # Initialize the JWTRepository with the refresh token
+#         jwt_repo = JWTRepository(token=refresh_token)
+        
+#         # Decode the JWT refresh token
+#         payload = jwt_repo.decode_token()
+
+#         user_id = payload.get("user_id")
+        
+#         # Retrieve the user from the database
+#         user = await UserRepo.get_by_id(user_id)
+
+#         if not user:
+#             raise HTTPException(status_code=404, detail="User not found.")
+
+#         if user.refresh_token != refresh_token:
+#             raise HTTPException(status_code=401, detail="Invalid refresh token.")
+
+#                 # Ensure current_time is offset-aware
+#         current_time = datetime.now(timezone.utc)
+
+#         # Convert naive datetime to offset-aware
+#         if user.refresh_token_expires.tzinfo is None:
+#             refresh_token_expires = user.refresh_token_expires.replace(tzinfo=timezone.utc)
+#         else:
+#             user_refresh_token_expires = user.refresh_token_expires
+
+#         if refresh_token_expires < current_time:
+#             raise HTTPException(status_code=400, detail="Reset code has expired. Please request a new one.")
+#         # Get user role and generate a new token
+#         user_role = await UserRepo.get_role_by_id(user.role_id)
+#         token = generate_token(user, user_role)
+#         return {"token": token}
+    
+#     except JWTError as e:
+#         logger.error(f"JWT error: {e}")
+#         raise HTTPException(status_code=401, detail="Invalid token.")
+#     except HTTPException as e:
+#         logger.error(f"HTTP error: {e}")
+#         raise HTTPException(status_code=e.status_code, detail=e.detail)
+#     except Exception as e:
+#         logger.error(f"An unexpected error occurred: {e}")
+#         raise HTTPException(status_code=500, detail="An unexpected error occurred.")
 
     
 async def reset_code(request: ResetCodeSchema) -> dict:
@@ -572,7 +601,6 @@ def generate_refresh_token(self, user_id: int) -> str:
     refresh_token = jwt.encode(refresh_data, SECRET_KEY, algorithm='HS256')
 
     # Save refresh token to the database (or update existing)
-    UserRepo.save_refresh_token(user_id=user_id, refresh_token=refresh_token)
     return refresh_token
 
 
