@@ -1,5 +1,5 @@
 from datetime import timedelta, datetime
-from typing import Optional
+from typing import List, Optional
 from functools import wraps
 
 from fastapi import HTTPException, Request, Depends, HTTPException, status
@@ -261,3 +261,28 @@ async def admin_role_required(token: str = Depends(JWTBearer())):
         raise HTTPException(status_code=403, detail="Admin privileges required")
     except jwt.JWTError:
         raise HTTPException(status_code=403, detail="Invalid token or insufficient permissions")
+
+
+def role_permission_required(allowed_roles: List[str], category: str, required_permission: str):
+    def decorator(func):
+        @wraps(func)
+        async def wrapper(*args, current_user: TokenDataSchema = Depends(get_current_user), **kwargs):
+            # Check if the user's role is in the allowed roles
+            if current_user.role_name not in allowed_roles:
+                raise HTTPException(status_code=403, detail="Access denied for your role.")
+
+            # Check if the permission category exists in the user's permissions
+            if category not in current_user.permissions:
+                logger.error(f"Permission category '{category}' not found in user permissions.")
+                raise HTTPException(status_code=403, detail=f"Permission category '{category}' not found.")
+
+            # Check if the user has the necessary permission in that category
+            if required_permission not in current_user.permissions[category]:
+                logger.error(f"Permission denied for '{required_permission}' in category '{category}'.")
+                raise HTTPException(status_code=403, detail="Permission denied.")
+
+            # Call the decorated function if all checks pass
+            return await func(*args, current_user=current_user, **kwargs)
+
+        return wrapper
+    return decorator

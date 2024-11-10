@@ -41,20 +41,10 @@ async def create_billing(billing: BillingDetailsCreate, current_user: TokenDataS
         postal_code=billing.postal_code,
         country=billing.country
     )
-    await BillingRepo.create(new_billing)
-    return BillingDetailsRead (
-        id=new_billing.id,
-        billing_name=new_billing.billing_name,
-        corporate_id=new_billing.corporate_id,
-        user_id=new_billing.user_id,
-        street=new_billing.street,
-        city=new_billing.city,
-        state=new_billing.state,
-        postal_code=new_billing.postal_code,
-        country=new_billing.country,
-        created_at=new_billing.created_at,
-        updated_at=new_billing.updated_at
-    )
+    new_billing = await BillingRepo.create(new_billing)
+
+    # Directly return the created billing details, mapping it to the `BillingDetailsRead` schema
+    return BillingDetailsRead.model_validate(new_billing)
 
 
 async def get_billing(user_id: int) -> dict:
@@ -69,19 +59,7 @@ async def get_billing(user_id: int) -> dict:
     billing_account = await BillingRepo.get_by_user_id(user_id, single=True)
     if not billing_account:
         raise HTTPException(status_code=404, detail=f"No Billing account found for user ID.{user_id}")
-    return BillingDetailsRead (
-        id=billing_account.id,
-        billing_name=billing_account.billing_name,
-        corporate_id=billing_account.corporate_id,
-        user_id=billing_account.user_id,
-        street=billing_account.street,
-        city=billing_account.city,
-        state=billing_account.state,
-        postal_code=billing_account.postal_code,
-        country=billing_account.country,
-        created_at=billing_account.created_at,
-        updated_at=billing_account.updated_at
-    )
+    return BillingDetailsRead.model_validate(billing_account)
 
 
 async def update_billing(user_id: int, billing: BillingDetailsUpdate, current_user: TokenDataSchema) -> dict:
@@ -113,19 +91,7 @@ async def update_billing(user_id: int, billing: BillingDetailsUpdate, current_us
     # Update with the correct method signature
     await BillingRepo.update(existing_billing_account.id, **updated_data)
 
-    return BillingDetailsRead (
-        id=existing_billing_account.id,
-        billing_name=existing_billing_account.billing_name,
-        corporate_id=existing_billing_account.corporate_id,
-        user_id=existing_billing_account.user_id,
-        street=existing_billing_account.street,
-        city=existing_billing_account.city,
-        state=existing_billing_account.state,
-        postal_code=existing_billing_account.postal_code,
-        country=existing_billing_account.country,
-        created_at=existing_billing_account.created_at,
-        updated_at=existing_billing_account.updated_at
-    )
+    return BillingDetailsRead.model_validate(existing_billing_account)
 
 
 

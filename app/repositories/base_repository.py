@@ -1,5 +1,5 @@
 from http.client import HTTPException
-from typing import Generic, TypeVar
+from typing import Generic, TypeVar, Union, List
 
 from sqlalchemy import select, update, delete
 
@@ -119,7 +119,7 @@ class BaseRepo:
 
     @classmethod
     @db_error_handler
-    async def get_by_user_id(cls, user_id: int, single: bool = False):
+    async def get_by_user_id(cls, user_id: int, single: bool = False) -> Union[T, None, List[T]]:
         """
         Fetches records from the table by user ID, with an option to return a single record or a list.
 
@@ -128,7 +128,7 @@ class BaseRepo:
             single (bool): Whether to return only a single record. Defaults to False.
 
         Returns:
-            Either a single object or a list of objects, depending on the `single` flag.
+            Union[T, None, List[T]]: Either a single object, a list of objects, or None if no record is found.
         """
         query = select(cls.model).where(cls.model.user_id == user_id)
         result = await db.execute(query)

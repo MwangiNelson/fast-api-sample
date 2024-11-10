@@ -70,7 +70,9 @@ async def seed_roles_locally(session):
 
     # Add roles required for tests if not already present
     if "RegularUser" not in existing_role_names:
-        regular_user_role = Role(role_name="RegularUser", permissions={})
+        regular_user_role = Role(role_name="RegularUser", permissions={
+            "billing": ["view_own", "update_billing_info_own", "delete_billing_info_own"]
+        })
         roles_to_add.append(regular_user_role)
 
     if "Admin" not in existing_role_names:
@@ -78,7 +80,9 @@ async def seed_roles_locally(session):
         roles_to_add.append(admin_role)
     
     if "CorporateAdmin" not in existing_role_names:
-        corporate_admin_role = Role(role_name="CorporateAdmin", permissions={})
+        corporate_admin_role = Role(role_name="CorporateAdmin", permissions={
+            "billing": ["create_billing_info_own", "view_own", "update_billing_info_own", "delete_billing_info_own"]
+        })
         roles_to_add.append(corporate_admin_role)
 
     if "CorporateUser" not in existing_role_names:

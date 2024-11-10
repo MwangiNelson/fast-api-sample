@@ -10,13 +10,14 @@ from ..controllers.billing.billing_controller import (
     update_billing,
     delete_billing,
 )
-from app.repositories.auth_repository import get_current_user
+from app.repositories.auth_repository import get_current_user, role_permission_required
 
 router = APIRouter(prefix='/billing', tags=['Billing'])
 logger = get_logger(__name__)
 
 @router.post('/', response_model=ResponseSchema, dependencies=[Depends(JWTBearer())])
-async def create_billing_route(billing: BillingDetailsCreate,response: Response, current_user: TokenDataSchema = Depends(get_current_user)) -> ResponseSchema:
+@role_permission_required(["RegularUser", "CorporateAdmin"], "billing", "create_billing_info_own")
+async def create_billing_route(billing: BillingDetailsCreate, response: Response, current_user: TokenDataSchema = Depends(get_current_user)) -> ResponseSchema:
     """
     Create a new billing account.
     args:
@@ -48,7 +49,8 @@ async def create_billing_route(billing: BillingDetailsCreate,response: Response,
 
 
 @router.get('/{user_id}', response_model=ResponseSchema, dependencies=[Depends(JWTBearer())])
-async def get_billing_route( user_id: int, response: Response) -> ResponseSchema:
+@role_permission_required(["RegularUser", "CorporateAdmin"], "billing", "view_own")
+async def get_billing_route( user_id: int, response: Response, current_user: TokenDataSchema = Depends(get_current_user)) -> ResponseSchema:
     """
     Retrieve billing account information for a user.
     
@@ -80,6 +82,7 @@ async def get_billing_route( user_id: int, response: Response) -> ResponseSchema
         )
 
 @router.put('/{user_id}', response_model=ResponseSchema, dependencies=[Depends(JWTBearer())])
+@role_permission_required(["RegularUser", "CorporateAdmin"], "billing", "update_billing_info_own")
 async def update_billing_route(
     user_id: int,
     billing: BillingDetailsUpdate,
@@ -117,9 +120,11 @@ async def update_billing_route(
 
 
 @router.delete('/{user_id}', response_model=ResponseSchema, dependencies=[Depends(JWTBearer())])
+@role_permission_required(["RegularUser", "CorporateAdmin"], "billing", "delete_billing_info_own")
 async def delete_billing_route(
-    user_id: int, 
-    response: Response
+    user_id: int,
+    response: Response,
+    current_user: TokenDataSchema = Depends(get_current_user)
 ) -> ResponseSchema:
     """Delete a billing account."""
     try:
