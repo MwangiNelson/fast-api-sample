@@ -70,7 +70,9 @@ async def seed_roles_locally(session):
 
     # Add roles required for tests if not already present
     if "RegularUser" not in existing_role_names:
-        regular_user_role = Role(role_name="RegularUser", permissions={})
+        regular_user_role = Role(role_name="RegularUser", permissions={
+            "billing": ["view_own", "update_billing_info_own", "delete_billing_info_own"]
+        })
         roles_to_add.append(regular_user_role)
 
     if "Admin" not in existing_role_names:
@@ -78,7 +80,9 @@ async def seed_roles_locally(session):
         roles_to_add.append(admin_role)
     
     if "CorporateAdmin" not in existing_role_names:
-        corporate_admin_role = Role(role_name="CorporateAdmin", permissions={})
+        corporate_admin_role = Role(role_name="CorporateAdmin", permissions={
+            "billing": ["create_billing_info_own", "view_own", "update_billing_info_own", "delete_billing_info_own"]
+        })
         roles_to_add.append(corporate_admin_role)
 
     if "CorporateUser" not in existing_role_names:
@@ -259,12 +263,13 @@ async def seed_corporate_and_user(session):
         "password_hash": hash_password("securepassword123"),
         "role_id": role_id,
         "verified": True,
-        "corporate_id": 1
+        "corporate_id": 1,
+        "is_blocked": False
     }
 
     insert_user_query = text("""
-        INSERT INTO users (id, fname, lname, email, password_hash, role_id, verified, corporate_id)
-        VALUES (:id, :fname, :lname, :email, :password_hash, :role_id, :verified, :corporate_id)
+        INSERT INTO users (id, fname, lname, email, password_hash, role_id, verified, corporate_id, is_blocked)
+        VALUES (:id, :fname, :lname, :email, :password_hash, :role_id, :verified, :corporate_id, :is_blocked)
     """)
     await session.execute(insert_user_query, new_user)
     await session.commit()
@@ -401,12 +406,13 @@ async def insert_mock_corporate_and_user(session_instance):
         "password_hash": hash_password("securepassword123"),
         "role_id": role_id,
         "verified": True,
+        "is_blocked": False,
         "corporate_id": 13
     }
 
     insert_user_query = text("""
-        INSERT INTO users (id, fname, lname, email, password_hash, role_id, verified, corporate_id)
-        VALUES (:id, :fname, :lname, :email, :password_hash, :role_id, :verified, :corporate_id)
+        INSERT INTO users (id, fname, lname, email, password_hash, role_id, verified, is_blocked, corporate_id)
+        VALUES (:id, :fname, :lname, :email, :password_hash, :role_id, :verified, :is_blocked, :corporate_id)
     """)
     await session_instance.execute(insert_user_query, new_user)
     await session_instance.commit()

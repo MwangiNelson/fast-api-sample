@@ -39,6 +39,9 @@ class User(Base):
     created_at: Mapped[datetime] = mapped_column(TIMESTAMP, server_default=text('CURRENT_TIMESTAMP'))
     reset_code: Mapped[str] = mapped_column(VARCHAR(255), nullable=True)
     reset_code_expires: Mapped[datetime] = mapped_column(TIMESTAMP, nullable=True)
+    refresh_token: Mapped[str] = mapped_column(VARCHAR(255), nullable=True)
+    refresh_token_expires: Mapped[datetime] = mapped_column(TIMESTAMP, nullable=True)
+
     
     # define user relationship with other tables
     role = relationship("Role", back_populates="users")

@@ -12,6 +12,8 @@ from app.config import db as real_db, Base
 from app.main import init_app
 from decouple import config
 from unittest.mock import patch
+from app.repositories.auth_repository import role_permission_required
+
 
 from app.utils.auth.hashing import hash_password
 
@@ -176,13 +178,13 @@ def create_corporate():
 
 # Mock valid permissions for the corporate admin
 valid_user_permissions = {
-        "corporate": ["read_own", "update_own"],
-        "corporate_documents": ["upload_own", "view_own", "update_own", "delete_own"],
-        "wallet": ["view_balance_own", "deposit_funds_own"],
-        "billing": ["view_own", "update_billing_info_own", "delete_billing_info_own", "create_billing_info_own"],
-        "analytics": ["view_reports_own"],
-        "user_management": ["create_own", "read_own", "update_own", "delete_own"]
-    }
+    "corporate": ["read_own", "update_own"],
+    "corporate_documents": ["upload_own", "view_own", "update_own", "delete_own"],
+    "wallet": ["view_balance_own", "deposit_funds_own"],
+    "billing": ["view_own", "update_billing_info_own", "delete_billing_info_own", "create_billing_info_own"],
+    "analytics": ["view_reports_own"],
+    "user_management": ["create_own", "read_own", "update_own", "delete_own"]
+}
 @pytest.fixture
 def override_get_current_user():
     """
@@ -207,6 +209,26 @@ mock_token_data = {
     'user_role': 'Admin',
 }
 
+
+#override_get_current_user but with a different user role
+@pytest.fixture
+def override_get_current_user_regular_user():
+    """
+    Mocks the current user to be a regular user with valid permissions for testing.
+    """
+    def mock_get_current_user():
+        return TokenDataSchema(
+            email="regular@gmail.com",
+            user_id= 152,
+            role_name=UserRole.REGULAR_USER.value,
+            permissions=valid_user_permissions,
+            is_blocked=False
+        )
+    app.dependency_overrides[get_current_user] = mock_get_current_user
+    yield
+    app.dependency_overrides.clear()
+
+
 @pytest.fixture
 def mock_jwt_bearer():
     """
@@ -223,8 +245,9 @@ mock_token_data_corporate_admin = {
     'user_id': 12345,
     'email': 'admin@corporate.com',
     'user_role': 'CorporateAdmin',
-    'corporate_id': 1,
+    'corporate_id': 1
 }
+
 
 @pytest.fixture
 def mock_jwt_bearer_with_corporate_admin():
@@ -235,3 +258,19 @@ def mock_jwt_bearer_with_corporate_admin():
          patch("app.repositories.auth_repository.JWTRepository.decode_token", return_value=mock_token_data_corporate_admin), \
          patch("jose.jwt.decode", return_value=mock_token_data_corporate_admin):
         yield mock_call
+
+@pytest.fixture
+def mock_role_permission_required():
+    """
+    Mocks the role_permission_required decorator to bypass permission checks during testing.
+    """
+    def mock_decorator(allowed_roles, category, required_permission):
+        def decorator(func):
+            async def wrapper(*args, **kwargs):
+                # Directly call the function without permission checks
+                return await func(*args, **kwargs)
+            return wrapper
+        return decorator
+
+    with patch('app.repositories.auth_repository.role_permission_required', mock_decorator):
+        yield
