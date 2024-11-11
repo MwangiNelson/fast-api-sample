@@ -17,6 +17,7 @@ DEFAULT_AMOUNTS = {
     SubscriptionTypeEnum.CORPORATE_BASIC: 50,
     SubscriptionTypeEnum.CORPORATE_PREMIUM: 100,
     SubscriptionTypeEnum.PAY_AS_YOU_GO: 0,
+    SubscriptionTypeEnum.CORPORATE_PAYG: 0,
 }
 
 # Default durations for each subscription type (in days), used to determine the subscription validity period.
@@ -27,6 +28,7 @@ DEFAULT_DURATIONS = {
     SubscriptionTypeEnum.CORPORATE_BASIC: 30,  # Corporate basic monthly subscription.
     SubscriptionTypeEnum.CORPORATE_PREMIUM: 365,
     SubscriptionTypeEnum.PAY_AS_YOU_GO: 3650,  # Represents 'unlimited' access for 10 years.
+    SubscriptionTypeEnum.CORPORATE_PAYG: 3650, 
 }
 
 
@@ -37,6 +39,7 @@ DEFAULT_PAGE_LIMITS = {
     SubscriptionTypeEnum.CORPORATE_BASIC: 100,
     SubscriptionTypeEnum.CORPORATE_PREMIUM: None,  # Unlimited access
     SubscriptionTypeEnum.PAY_AS_YOU_GO: None,  # Unlimited access
+    SubscriptionTypeEnum.CORPORATE_PAYG: None,
 }
 
 DEFAULT_REPORT_LIMITS = {
@@ -46,6 +49,7 @@ DEFAULT_REPORT_LIMITS = {
     SubscriptionTypeEnum.CORPORATE_BASIC: 100,
     SubscriptionTypeEnum.CORPORATE_PREMIUM: None,  # Unlimited
     SubscriptionTypeEnum.PAY_AS_YOU_GO: None,  # Unlimited
+    SubscriptionTypeEnum.CORPORATE_PAYG: None,
 }
 
 DEFAULT_UPLOAD_FREQUENCIES = {
@@ -55,6 +59,7 @@ DEFAULT_UPLOAD_FREQUENCIES = {
     SubscriptionTypeEnum.CORPORATE_BASIC: "daily",
     SubscriptionTypeEnum.CORPORATE_PREMIUM: "unlimited",  # Unlimited uploads
     SubscriptionTypeEnum.PAY_AS_YOU_GO: "unlimited",  # Unlimited uploads
+    SubscriptionTypeEnum.CORPORATE_PAYG: "unlimited",
 }
 
 DEFAULT_DESCRIPTIONS = {
@@ -64,6 +69,7 @@ DEFAULT_DESCRIPTIONS = {
     SubscriptionTypeEnum.CORPORATE_BASIC: "Corporate Basic plan with team access and moderate usage.",
     SubscriptionTypeEnum.CORPORATE_PREMIUM: "Corporate Premium plan with unlimited access for teams.",
     SubscriptionTypeEnum.PAY_AS_YOU_GO: "Pay-As-You-Go plan with unlimited access and usage deposeit funds to your wallet.",
+    SubscriptionTypeEnum.CORPORATE_PAYG: "Corporate Pay-As-You-Go plan with unlimited access and usage for teams.",
 }
 
 
@@ -97,6 +103,12 @@ FEATURES = {
     SubscriptionTypeEnum.PAY_AS_YOU_GO: [
         "Unlimited access to all features",
         "Pay only for what you use",
+        "No monthly commitment",
+    ],
+    SubscriptionTypeEnum.CORPORATE_PAYG: [
+        "Unlimited team access and usage",
+        "Pay only for what you use",
+        "Team and account management",
         "No monthly commitment",
     ],
 }
