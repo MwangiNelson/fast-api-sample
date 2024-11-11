@@ -8,13 +8,17 @@ from pydantic import BaseModel
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncSession
 from typing import Dict
+from jose import jwt, JWTError
+
 
 from app.models.kyc_document import DocumentType
 from app.models.role import Role
 from app.models.user import User
 from app.repositories.kyc_repository import KycRepo
+from app.utils.auth.refresh_token_utils import validate_refresh_token
 
-from ...config import db, commit_rollback
+from ...config import db, commit_rollback, REFRESH_TOKEN_VALIDITY, SECRET_KEY
+
 from ...helpers.logging_config import get_logger
 from ...helpers.send_email import (
     send_confirmation_email,
@@ -23,7 +27,7 @@ from ...helpers.send_email import (
 )
 from ...models.corporate import Corporate, VerificationStatus
 from ...models.subscription import SubscriptionStatus
-from ...repositories.auth_repository import JWTRepository
+from ...repositories.auth_repository import JWTRepository, refresh_token
 from ...repositories.corporate_repository import CorporateRepo
 from ...repositories.user_repository import UserRepo
 from ...repositories.subscription_repository import SubscriptionRepo
@@ -38,6 +42,7 @@ from ...schemas import (
     EmailVerificationSchema,
      UpdatePasswordSchema
 )
+from decouple import config
 from ...utils.auth.hashing import hash_password, verify_password
 from ...utils.auth.user_utils import validate_email, fetch_role_by_name, create_new_user
 
@@ -154,14 +159,22 @@ async def login_user(request: LoginSchema) -> LoginResponseSchema:
     try:
         # Authenticate the user
         user = await authenticate_user(request)
-
         # Generate user token
         user_role = await UserRepo.get_role_by_id(user.role_id)
         token = generate_token(user, user_role)
+        refresh_token = JWTRepository().generate_refresh_token(user.id)
+
+        current_time = datetime.now(timezone.utc)
+        refresh_token_expires = current_time + timedelta(days=2)
+
+        await UserRepo.update(user.id, refresh_token=refresh_token, refresh_token_expires=refresh_token_expires)
+        
+
         if user_role.role_name == UserRole.ADMIN.value:
             subscription_details = []
             return LoginResponseSchema(
                 token=token,
+                refresh_token=refresh_token,
                 user_role=user_role.role_name,
                 corporate_id=user.corporate_id if user.corporate_id else None,
                 subscriptions=subscription_details,
@@ -177,6 +190,7 @@ async def login_user(request: LoginSchema) -> LoginResponseSchema:
         # Prepare response
         return LoginResponseSchema(
             token=token,
+            refresh_token=refresh_token,
             user_role=user_role.role_name,
             corporate_id=user.corporate_id if user.corporate_id else None,
             subscriptions=subscription_details,
@@ -191,6 +205,36 @@ async def login_user(request: LoginSchema) -> LoginResponseSchema:
         logger.error(f"Unexpected error during login: {e}")
         raise HTTPException(status_code=500, detail="An unexpected error occurred during login.")
 
+
+async def refresh_token(refresh_token: str) -> dict:
+    try:
+        jwt_repo = JWTRepository(token=refresh_token)
+        payload = jwt_repo.decode_token()
+        user_id = payload.get("user_id")
+        user = await UserRepo.get_by_id(user_id)
+
+        if not user:
+            raise HTTPException(status_code=404, detail="User not found.")
+
+        # Use the utility function for validation
+        await validate_refresh_token(user, refresh_token)
+
+        user_role = await UserRepo.get_role_by_id(user.role_id)
+        token = generate_token(user, user_role)
+        return {"token": token}
+    
+    except JWTError as e:
+        logger.error(f"JWT error: {e}")
+        raise HTTPException(status_code=401, detail="Invalid token.")
+    except HTTPException as e:
+        logger.error(f"HTTP error: {e}")
+        raise HTTPException(status_code=e.status_code, detail=e.detail)
+    except Exception as e:
+        logger.error(f"An unexpected error occurred: {e}")
+        raise HTTPException(status_code=500, detail="An unexpected error occurred.")
+
+
+    
 async def reset_code(request: ResetCodeSchema) -> dict:
     """
     Reset code route to send a reset code to the user's email.
@@ -491,6 +535,7 @@ def generate_token(user: User, user_role: Role) -> str:
         'user_role': user_role.role_name,
         "corporate_id": user.corporate_id
     }).generate_token()
+
 
 async def fetch_active_subscriptions(user_id: int) -> list:
     """
