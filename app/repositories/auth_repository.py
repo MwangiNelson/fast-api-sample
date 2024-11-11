@@ -1,12 +1,12 @@
 from datetime import timedelta, datetime
-from typing import Optional
+from typing import List, Optional
 from functools import wraps
 
 from fastapi import HTTPException, Request, Depends, HTTPException, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from jose import jwt
 
-from app.config import ALGORITHM, SECRET_KEY, ACCESS_TOKEN_VALIDITY
+from app.config import ALGORITHM, SECRET_KEY, ACCESS_TOKEN_VALIDITY, REFRESH_TOKEN_VALIDITY
 from app.helpers.logging_config import get_logger
 from app.repositories.user_repository import UserRepo
 from app.schemas import TokenDataSchema, UserRole
@@ -68,7 +68,19 @@ class JWTRepository:
         # encode the data and return the token
         # using the secret key and algorithm from the config file
         return jwt.encode(to_encode, SECRET_KEY, algorithm=ALGORITHM)
+    
 
+    def generate_refresh_token(self, user_id: int) -> str:
+        """
+        Generates and saves a refresh token in the database.
+        """
+        refresh_data = {"user_id": user_id, "token_type": "refresh"}
+        refresh_data["exp"] = datetime.utcnow() + timedelta(days=2)
+        refresh_token = jwt.encode(refresh_data, SECRET_KEY, algorithm=ALGORITHM)
+
+        # Save refresh token to the database (or update existing)
+        return refresh_token
+    
     def decode_token(self):
         """
         method to decode the token
@@ -261,3 +273,60 @@ async def admin_role_required(token: str = Depends(JWTBearer())):
         raise HTTPException(status_code=403, detail="Admin privileges required")
     except jwt.JWTError:
         raise HTTPException(status_code=403, detail="Invalid token or insufficient permissions")
+
+
+def role_permission_required(allowed_roles: List[str], category: str, required_permission: str):
+    def decorator(func):
+        @wraps(func)
+        async def wrapper(*args, current_user: TokenDataSchema = Depends(get_current_user), **kwargs):
+            # Check if the user's role is in the allowed roles
+            if current_user.role_name not in allowed_roles:
+                raise HTTPException(status_code=403, detail="Access denied for your role.")
+
+            # Check if the permission category exists in the user's permissions
+            if category not in current_user.permissions:
+                logger.error(f"Permission category '{category}' not found in user permissions.")
+                raise HTTPException(status_code=403, detail=f"Permission category '{category}' not found.")
+
+            # Check if the user has the necessary permission in that category
+            if required_permission not in current_user.permissions[category]:
+                logger.error(f"Permission denied for '{required_permission}' in category '{category}'.")
+                raise HTTPException(status_code=403, detail="Permission denied.")
+
+            # Call the decorated function if all checks pass
+            return await func(*args, current_user=current_user, **kwargs)
+
+        return wrapper
+    return decorator
+
+
+#function to take in refresh token and return a new access token
+
+def refresh_token(token: str):
+    """
+    function to taken in refesf token as a parameter and return a new access token
+   args:
+    - token: str which contains the refresh token
+    returns:
+    - new access token
+    - error: expired token if the token is expired
+    - error: invalid token if the token is invalid
+    """
+
+    try:
+        #decode the token
+        payload = jwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM])
+        #check if the token is expired
+        if payload.get('type') != 'refresh':
+            raise HTTPException(status_code=400, detail="Invalid token type")
+        if payload.get('exp', 0) < datetime.utcnow().timestamp():
+            raise HTTPException(status_code=400, detail="Expired token")
+        #generate a new access token
+        new_token = JWTRepository(data={"email": payload.get('email'), "user_id": payload.get('user_id'), "user_role": payload.get('user_role')}).generate_token()
+        return new_token
+    except jwt.JWTError:    
+        raise HTTPException(status_code=400, detail="Invalid token")
+    except Exception as e:
+        logger.error(f"Error refreshing token: {e}")
+        raise HTTPException(status_code=400, detail="Error refreshing token")
+

@@ -3,7 +3,7 @@ from enum import Enum
 from typing import Optional, Dict, Any, List
 
 from app.models.payment_methods import PaymentMethodType
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator, validator
 from app.models.corporate import VerificationStatus
 
 class UserRole(Enum):
@@ -163,6 +163,7 @@ class LoginResponseSchema(BaseModel):
     Includes user details and a JWT token.
     """
     token: str
+    refresh_token: str
     user_role: str
     corporate_id: Optional[int] = None
     subscriptions: List[Dict[str, Any]] = []
@@ -294,3 +295,37 @@ class all_corporate_response(CorporateDataSchema):
     Schema to return all corporateobjects and their kyc documents, inheriting from CorporateDataSchema.
     """
     kyc_documents: list[str]
+
+class BillingDetailsBase(BaseModel):
+    billing_name: str = Field(..., example="John Doe")
+    corporate_id: Optional[int] = Field(None, example=123)
+    user_id: Optional[int] = Field(None, example=456)
+    street: str = Field(..., example="123 Main St")
+    city: str = Field(..., example="Nairobi")
+    state: Optional[str] = Field(None, example="Nairobi")
+    postal_code: Optional[str] = Field(None, example="00100")
+    country: str = Field(..., example="Kenya")
+    model_config = ConfigDict(from_attributes=True)
+
+
+
+class BillingDetailsUpdate(BaseModel):
+    """Schema for updating billing details."""
+    billing_name: Optional[str] = Field(None, example="John Doe")
+    street: Optional[str] = Field(None, example="123 Main St")
+    city: Optional[str] = Field(None, example="Nairobi")
+    state: Optional[str] = Field(None, example="Nairobi")
+    postal_code: Optional[str] = Field(None, example="00100")
+    country: Optional[str] = Field(None, example="Kenya")
+    model_config = ConfigDict(from_attributes=True)
+
+class BillingDetailsCreate(BillingDetailsUpdate):
+    """Schema for creating new billing details."""
+    model_config = ConfigDict(from_attributes=True)
+
+class BillingDetailsRead(BillingDetailsBase):
+    """Schema for reading billing details."""
+    id: int
+    created_at: datetime
+    updated_at: datetime
+    model_config = ConfigDict(from_attributes=True)

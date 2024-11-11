@@ -1,5 +1,5 @@
 from http.client import HTTPException
-from typing import Generic, TypeVar
+from typing import Generic, TypeVar, Union, List
 
 from sqlalchemy import select, update, delete
 
@@ -87,13 +87,18 @@ class BaseRepo:
             kwargs: the fields and values to be updated
             cls: the class to be used
         returns:
-            None
+            the updated record model based on the id
         """
         qry = update(cls.model).where(cls.model.id == id).values(**kwargs).execution_options(
             synchronize_session='fetch')
 
         await db.execute(qry)
         await commit_rollback()
+
+        #return the updated record
+        return await cls.get_by_id(id)
+
+
 
     @classmethod
     @db_error_handler
@@ -110,3 +115,24 @@ class BaseRepo:
 
         await db.execute(qry)
         await commit_rollback()
+    
+
+    @classmethod
+    @db_error_handler
+    async def get_by_user_id(cls, user_id: int, single: bool = False) -> Union[T, None, List[T]]:
+        """
+        Fetches records from the table by user ID, with an option to return a single record or a list.
+
+        Args:
+            user_id (int): The ID of the user whose records are to be fetched.
+            single (bool): Whether to return only a single record. Defaults to False.
+
+        Returns:
+            Union[T, None, List[T]]: Either a single object, a list of objects, or None if no record is found.
+        """
+        query = select(cls.model).where(cls.model.user_id == user_id)
+        result = await db.execute(query)
+        
+        if single:
+            return result.scalars().first()  # Returns the first matching record or None
+        return result.scalars().all()  # Returns a list of all matching records
