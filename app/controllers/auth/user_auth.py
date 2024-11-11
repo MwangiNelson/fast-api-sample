@@ -167,8 +167,6 @@ async def login_user(request: LoginSchema) -> LoginResponseSchema:
         current_time = datetime.now(timezone.utc)
         refresh_token_expires = current_time + timedelta(days=2)
 
-        # refresh_token_expires = current_time + timedelta(hours=24)
-
         await UserRepo.update(user.id, refresh_token=refresh_token, refresh_token_expires=refresh_token_expires)
         
 
@@ -590,18 +588,6 @@ def generate_token(user: User, user_role: Role) -> str:
         'user_role': user_role.role_name,
         "corporate_id": user.corporate_id
     }).generate_token()
-
-
-def generate_refresh_token(self, user_id: int) -> str:
-    """
-    Generates and saves a refresh token in the database.
-    """
-    refresh_data = {"user_id": user_id, "token_type": "refresh"}
-    refresh_data["exp"] = datetime.utcnow() + timedelta(days=REFRESH_TOKEN_VALIDITY)
-    refresh_token = jwt.encode(refresh_data, SECRET_KEY, algorithm='HS256')
-
-    # Save refresh token to the database (or update existing)
-    return refresh_token
 
 
 async def fetch_active_subscriptions(user_id: int) -> list:
