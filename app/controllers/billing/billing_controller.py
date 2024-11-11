@@ -102,14 +102,12 @@ async def delete_billing(user_id: int) -> dict:
         user_id: the id of the user whose billing account is to be deleted
     returns:
         dict: a dictionary containing a message
-
     """
-    existing_billing_accounts = await BillingRepo.get_by_user_id(user_id)
+    # Use single=True to fetch only one billing account
+    existing_billing_account = await BillingRepo.get_by_user_id(user_id, single=True)
 
-    if not existing_billing_accounts:
+    if not existing_billing_account:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Billing account not found.")
 
-    # Assuming you want to delete the first billing account in the list
-    existing_billing_account = existing_billing_accounts[0]
     await BillingRepo.delete(existing_billing_account.id)
     return {"message": "Billing account deleted successfully."}
