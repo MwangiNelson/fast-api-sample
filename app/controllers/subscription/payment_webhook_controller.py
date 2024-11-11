@@ -1,0 +1,63 @@
+from fastapi import Request, HTTPException, status
+from decouple import config
+from app.helpers.logging_config import get_logger
+
+logger = get_logger(__name__)
+
+CHALLENGE_STRING = config("INTASEND_CHALLENGE_STRING")
+
+async def process_intasend_webhook(request: Request):
+    
+    payload = await request.json()
+    logger.info(f"Webhook payload: {payload}")
+
+    # Validate challenge key from IntaSend
+    challenge = payload.get("challenge")
+    if not challenge or challenge != config("INTASEND_CHALLENGE_STRING"):
+        logger.error("Invalid challenge key in webhook payload")
+
+    # Extract payment state and transaction details
+    state = payload.get("state")
+    transaction_id = payload.get("invoice_id")
+    api_ref = payload.get("api_ref")
+    amount = float(payload.get("value", 0))
+
+    logger.info(f"Payment state: {state} for transaction with ID: {transaction_id} and API ref: {api_ref}")
+
+    if state == "COMPLETE":
+        # TODO: Fetch the transaction by `api_ref` from the database
+        transaction = None  # Placeholder for the fetched transaction
+        if not transaction:
+            logger.error(f"Transaction with api_ref {api_ref} not found.")
+            # Log and return to prevent disruption but skip further processing
+
+        else:
+            if api_ref.startswith("WALLET_"):
+                # TODO: Fetch the user’s wallet and update balance
+                wallet = None  # Placeholder for wallet
+                if wallet:
+                    # TODO: Increase wallet balance by `amount`
+                    logger.info(f"Wallet balance updated with {amount} for user ID {transaction.user_id}")
+                else:
+                    logger.error(f"Wallet not found for user ID {transaction.user_id}")
+
+            elif api_ref.startswith("SUB_"):
+                # TODO: Assign the subscription to the user
+                logger.info(f"Subscription assigned for user ID {transaction.user_id}")
+
+            # TODO: Update transaction status to "SUCCESSFUL" and add `invoice_id` for tracking
+            # Expected function should update both `status` and `invoice_id` fields in the transaction record
+            logger.info(f"Transaction marked as SUCCESSFUL with invoice ID: {transaction_id}")
+
+    elif state == "FAILED":
+        # TODO: Fetch transaction by `api_ref` and mark as "FAILED"
+        transaction = None  # Placeholder for transaction
+        if transaction:
+            # TODO: Set transaction status to "FAILED"
+            failed_reason = payload.get("failed_reason", "Unknown")
+            logger.warning(f"Transaction failed: {failed_reason}")
+        else:
+            logger.error(f"Transaction with api_ref {api_ref} not found.")
+
+    # Always returns a 200 OK status to acknowledge receipt of the webhook
+    return {"status": "received"}
