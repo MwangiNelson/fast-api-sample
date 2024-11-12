@@ -31,7 +31,7 @@ async def create_subscription_payment(subscription_type_id: int, current_user:To
             )
         
         # Validates access based on user type and subscription type
-        validate_subscription_access(current_user, subscription_type)
+        access_type = validate_subscription_access(current_user, subscription_type)
 
         # Check for free subscription eligibility
         if subscription_type.name.lower() == "free":
@@ -41,7 +41,8 @@ async def create_subscription_payment(subscription_type_id: int, current_user:To
 
             # Assign the free subscription
             free_subscription = await SubscriptionRepo.create(
-                user_id=current_user.user_id,
+                user_id=current_user.user_id if access_type == "individual" else None,
+                corporate_id=current_user.corporate_id if access_type == "corporate" else None,
                 subscription_type_id=subscription_type.id,
                 start_date=datetime.now(timezone.utc),
                 # TODO: Replcae with default times in the config
@@ -68,7 +69,8 @@ async def create_subscription_payment(subscription_type_id: int, current_user:To
             raise HTTPException(status_code=404, detail="Billing and Wallet details are required to subscribe.")
         
         subscription = await SubscriptionRepo.create(
-            user_id=current_user.user_id,
+            user_id=current_user.user_id if access_type == "individual" else None,
+            corporate_id=current_user.corporate_id if access_type == "corporate" else None,
             subscription_type_id=subscription_type.id,
             billing_details_id=billing_details.id,
             start_date=datetime.now(timezone.utc),
