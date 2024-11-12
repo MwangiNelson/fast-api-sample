@@ -79,7 +79,7 @@ class BaseRepo:
 
     @classmethod
     @db_error_handler
-    async def update(cls, id: int, **kwargs):
+    async def update(cls, id: int, **kwargs) -> T:
         """
         method to update a record in the database
         args:

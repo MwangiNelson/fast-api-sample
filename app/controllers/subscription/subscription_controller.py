@@ -23,52 +23,58 @@ async def create_subscription_payment(subscription_type_id: int, current_user:To
     """
     try:
         # Fetch subscription type the user wants to subscribe to
-        subscription = await SubscriptionTypeRepo.get_by_id(subscription_type_id)
-        if not subscription:
+        subscription_type = await SubscriptionTypeRepo.get_by_id(subscription_type_id)
+        if not subscription_type:
             raise HTTPException(
                 status_code=status.HTTP_404_NOT_FOUND,
                 detail="Subscription type not found"
             )
         
         # Validates access based on user type and subscription type
-        validate_subscription_access(current_user, subscription)
+        validate_subscription_access(current_user, subscription_type)
 
         # Check for free subscription eligibility
-        if subscription.name.lower() == "free":
-            # Check for existing active subscription
+        if subscription_type.name.lower() == "free":
             existing_subscription = await SubscriptionRepo.get_active_subscription(current_user.user_id)
             if existing_subscription:
                 raise HTTPException(status_code=400, detail="User already has an active subscription.")
 
-            # Assign the free subscription using SubscriptionRepo.create() with start/end dates
+            # Assign the free subscription
             free_subscription = await SubscriptionRepo.create(
                 user_id=current_user.user_id,
-                subscription_type_id=subscription.id,
+                subscription_type_id=subscription_type.id,
                 start_date=datetime.now(timezone.utc),
-                end_date=datetime.now(timezone.utc) + timedelta(days=3650),
+                # TODO: Replcae with default times in the config
+                end_date =datetime.now(timezone.utc) + timedelta(days=3650),
                 status="ACTIVE"
             )
             logger.info(f"Free subscription assigned for user ID {current_user.user_id}")
             return {"payment_url": "FREE_SUBSCRIPTION"}
 
         # Ensure non-PAYG subscription
-        if subscription.name in {"pay_as_you_go", "corporate_payg"}:
+        if subscription_type.name in {"pay_as_you_go", "corporate_payg"}:
             raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="PAYG subscription not supported here.")
 
         # Determine amount of chosen sub and user type
-        amount = subscription.amount
+        amount = subscription_type.amount
         
         logger.info(f"Processing payment for user: {current_user.email}")
         
-        # Retrieve billing details for the user for paid subscriptions
+        # Retrieve billing and wallet details for the user
         billing_details = await BillingRepo.get_by_user_id(current_user.user_id, single=True)
-        if not billing_details:
-            raise HTTPException(status_code=404, detail="Billing details are required to subscribe.")
-        
-        # Retrieve wallet details for the user
         wallet = await WalletRepo.get_by_user_id(current_user.user_id, single=True)
-        if not wallet:
-            raise HTTPException(status_code=404, detail="Wallet is required to proceed with the payment.")
+
+        if not billing_details or not wallet:
+            raise HTTPException(status_code=404, detail="Billing and Wallet details are required to subscribe.")
+        
+        subscription = await SubscriptionRepo.create(
+            user_id=current_user.user_id,
+            subscription_type_id=subscription_type.id,
+            billing_details_id=billing_details.id,
+            start_date=datetime.now(timezone.utc),
+            end_date=datetime.now(timezone.utc) + timedelta(days=subscription_type.duration_in_days),
+            status="PENDING"
+        )
 
         # Generate a unique reference for tracking the transaction
         api_ref = f"SUB_{uuid.uuid4()}"  # 'SUB_' prefix indicates this is a subscription payment

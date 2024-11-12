@@ -67,40 +67,39 @@ def initiate_payg_payment(email: str, top_up_amount: float):
 
 async def assign_subscription_from_transaction(transaction: Transaction) -> Subscription:
     """
-    Retrieves and assigns a subscription based on transaction details.
+    Activates and updates the subscription based on the transaction details.
     """
-    # Access the related subscription through the subscription_id
     if not transaction.subscription_id:
         logger.error("Transaction is missing a subscription_id.")
         raise HTTPException(status_code=400, detail="Transaction does not reference a subscription.")
-    
-    # Fetch the subscription type details to determine duration
+
+    # Fetch the subscription to activate
     subscription = await SubscriptionRepo.get_by_id(transaction.subscription_id)
     if not subscription:
         logger.error(f"Subscription with ID {transaction.subscription_id} not found.")
         raise HTTPException(status_code=404, detail="Subscription not found.")
-    
-    # Fetch the subscription type details to determine duration
+
+    # Fetch subscription type details for duration
     subscription_type = await SubscriptionTypeRepo.get_by_id(subscription.subscription_type_id)
     if not subscription_type:
         logger.error(f"Subscription type with ID {subscription.subscription_type_id} not found.")
         raise HTTPException(status_code=404, detail="Subscription type not found.")
 
-    # Calculate end date based on subscription duration
+    # Update subscription status and duration
     start_date = datetime.now(timezone.utc)
     end_date = start_date + timedelta(days=subscription_type.duration_in_days)
 
-    # Create and assign the subscription
-    assigned_subscription = await SubscriptionRepo.create(
-        user_id=subscription.user_id,
-        subscription_type_id=subscription.subscription_type_id,
-        billing_details_id=transaction.billing_details_id,
+    # Update the existing subscription to ACTIVE with calculated dates
+    updated_subscription = await SubscriptionRepo.update(
+        id=subscription.id,
         start_date=start_date,
         end_date=end_date,
         status="ACTIVE"
     )
-    logger.info(f"Subscription assigned successfully for user ID {subscription.user_id}")
-    return assigned_subscription
+    
+    logger.info(f"Subscription activated successfully for user ID {subscription.user_id}")
+    return updated_subscription
+
 
 async def update_transaction_status(transaction_id, status, invoice_id=None):
     """
