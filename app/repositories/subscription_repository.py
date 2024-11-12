@@ -73,19 +73,13 @@ class SubscriptionRepo(BaseRepo):
         Returns:
             Subscription | None: The active subscription for the user, or None if not found.
         """
-        try:
-            query = select(Subscription).where(
-                (Subscription.user_id == user_id) &
-                (Subscription.status == "ACTIVE") &
-                (Subscription.end_date > datetime.now(timezone.utc))
-            )
-            return (await db.execute(query)).scalar_one_or_none()
-        except SQLAlchemyError as e:
-            print(f"The following error occurred: {e}")
-            raise HTTPException(status_code=500, detail="An unexpected error occurred.")
-        except Exception as e:
-            print(f"The following error occurred: {e}")
-            raise HTTPException(status_code=500, detail="An unexpected error occurred.")
+        query = select(Subscription).where(
+            (Subscription.user_id == user_id) &
+            (Subscription.status == "ACTIVE") &
+            (Subscription.end_date > datetime.now(timezone.utc))
+        )
+        return (await db.execute(query)).scalar_one_or_none()
+        
     
 
     @classmethod

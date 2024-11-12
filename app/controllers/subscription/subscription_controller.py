@@ -1,5 +1,11 @@
+from datetime import datetime, timedelta, timezone
 import uuid
+from app.models.transaction import TransactionType
+from app.repositories.billing_repository import BillingRepo
+from app.repositories.subscription_repository import SubscriptionRepo
 from app.repositories.subscription_type_repo import SubscriptionTypeRepo
+from app.repositories.transaction_repository import TransactionRepo
+from app.repositories.wallet_repository import WalletRepo
 from app.schemas import TokenDataSchema
 from app.services.intasend_service import initiate_payment
 from app.helpers.logging_config import get_logger
@@ -27,10 +33,22 @@ async def create_subscription_payment(subscription_type_id: int, current_user:To
         # Validates access based on user type and subscription type
         validate_subscription_access(current_user, subscription)
 
-        if subscription.name == "free":
-            # Directly assign the free subscription to the user
-            #TODO: Assign the free subscription to the user
-            logger.info(f"Free subscription assigned for user ID {current_user}")
+        # Check for free subscription eligibility
+        if subscription.name.lower() == "free":
+            # Check for existing active subscription
+            existing_subscription = await SubscriptionRepo.get_active_subscription(current_user.user_id)
+            if existing_subscription:
+                raise HTTPException(status_code=400, detail="User already has an active subscription.")
+
+            # Assign the free subscription using SubscriptionRepo.create() with start/end dates
+            free_subscription = await SubscriptionRepo.create(
+                user_id=current_user.user_id,
+                subscription_type_id=subscription.id,
+                start_date=datetime.now(timezone.utc),
+                end_date=datetime.now(timezone.utc) + timedelta(days=3650),
+                status="ACTIVE"
+            )
+            logger.info(f"Free subscription assigned for user ID {current_user.user_id}")
             return {"payment_url": "FREE_SUBSCRIPTION"}
 
         # Ensure non-PAYG subscription
@@ -42,17 +60,28 @@ async def create_subscription_payment(subscription_type_id: int, current_user:To
         
         logger.info(f"Processing payment for user: {current_user.email}")
         
-        # TODO: Fetch and validate billing information for the user
-        # Check if billing details are available and valid for the current user.
-        # If not, raise an appropriate exception, such as missing billing info.
+        # Retrieve billing details for the user for paid subscriptions
+        billing_details = await BillingRepo.get_by_user_id(current_user.user_id, single=True)
+        if not billing_details:
+            raise HTTPException(status_code=404, detail="Billing details are required to subscribe.")
+        
+        # Retrieve wallet details for the user
+        wallet = await WalletRepo.get_by_user_id(current_user.user_id, single=True)
+        if not wallet:
+            raise HTTPException(status_code=404, detail="Wallet is required to proceed with the payment.")
 
         # Generate a unique reference for tracking the transaction
         api_ref = f"SUB_{uuid.uuid4()}"  # 'SUB_' prefix indicates this is a subscription payment
 
-        # TODO: Create a pending transaction in the database
-        # This should include fields like `billing_details_id`, `amount`, `type` (credit or debit),
-        #  and `api_ref` for tracking. `status` is already included by default.
-        # The pending status will later be updated by the webhook upon completion.        
+        # Create a pending transaction in the database
+        transaction = await TransactionRepo.create(
+            wallet_id=wallet.id,
+            billing_details_id=billing_details.id,
+            amount=amount,
+            type=TransactionType.DEBIT,
+            api_ref=api_ref,
+            subscription_id=subscription.id
+        )        
 
         # Initiate payment with IntaSend
         payment_url = initiate_payment(current_user.email, amount, api_ref)
