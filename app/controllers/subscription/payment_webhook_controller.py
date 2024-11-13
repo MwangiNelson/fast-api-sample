@@ -1,3 +1,5 @@
+from app.repositories.transaction_repository import TransactionRepo
+from app.repositories.wallet_repository import WalletRepo
 from fastapi import Request, HTTPException, status
 from decouple import config
 from app.helpers.logging_config import get_logger
@@ -26,6 +28,8 @@ async def process_intasend_webhook(request: Request):
 
     if state == "COMPLETE":
         # TODO: Fetch the transaction by `api_ref` from the database
+        transaction = await TransactionRepo.get_by_api_ref(api_ref)
+
         transaction = None  # Placeholder for the fetched transaction
         if not transaction:
             logger.error(f"Transaction with api_ref {api_ref} not found.")
@@ -34,12 +38,20 @@ async def process_intasend_webhook(request: Request):
         else:
             if api_ref.startswith("WALLET_"):
                 # TODO: Fetch the user’s wallet and update balance
-                wallet = None  # Placeholder for wallet
-                if wallet:
-                    # TODO: Increase wallet balance by `amount`
-                    logger.info(f"Wallet balance updated with {amount} for user ID {transaction.user_id}")
-                else:
-                    logger.error(f"Wallet not found for user ID {transaction.user_id}")
+
+                await WalletRepo.update_wallet_balance(transaction.wallet_id, amount)
+                logger.info(f"Wallet balance updated with {amount} for user ID {transaction.user_id}")
+
+                #Activate the use subscription to be upadated once we merge the utils fro @Alys branch
+                await assign_subscription_from_transaction(transaction)
+
+                #@TODO: remove the below code since we do not need to query the wallet as we are updating the wallet balance directly based on the transaction wallet_id
+                # wallet = None  # Placeholder for wallet
+                # if wallet:
+                #     # TODO: Increase wallet balance by `amount`
+                #     logger.info(f"Wallet balance updated with {amount} for user ID {transaction.user_id}")
+                # else:
+                #     logger.error(f"Wallet not found for user ID {transaction.user_id}")
 
             elif api_ref.startswith("SUB_"):
                 # TODO: Assign the subscription to the user

@@ -40,6 +40,3 @@ class Transaction(Base):
     subscription = relationship("Subscription", back_populates="transactions")
     billing_details = relationship("BillingDetails", back_populates="transaction")
 
-
-
-
