@@ -3,7 +3,7 @@ from app.controllers.subscription.wallet_controller import create_wallet_deposit
 from app.helpers import ApiResponse
 from app.helpers.responses.wallet_responses import wallet_deposit_success_response, wallet_deposit_invalid_amount_response, wallet_deposit_unexpected_error_response
 from app.helpers.logging_config import get_logger
-from app.repositories.auth_repository import get_current_user
+from app.repositories.auth_repository import get_current_user, role_permission_required
 from app.schemas import ResponseSchema, TokenDataSchema
 
 logger = get_logger(__name__)
@@ -21,6 +21,8 @@ router = APIRouter(prefix="/wallet", tags=["wallet"])
         summary="Initiates a wallet deposit for the current user.",
         status_code=status.HTTP_200_OK
         )
+@role_permission_required(["RegularUser", "CorporateAdmin"], "wallet", "deposit_funds_own")
+
 async def deposit_to_wallet(response: Response, amount: float, current_user: TokenDataSchema = Depends(get_current_user)):
     """
     Route to initiate a wallet deposit for the current user.
