@@ -43,27 +43,14 @@ async def process_intasend_webhook(request: Request):
 
         else:
             if api_ref.startswith("WALLET_"):
-                # TODO: Fetch the user’s wallet and update balance
-
+                # Fetch the user’s wallet and update balance
                 await WalletRepo.update_wallet_balance(transaction.wallet_id, amount)
-                logger.info(f"Wallet balance updated with {amount} for wallet ID {transaction.wallet_id}")
-
-                # Assign subscription if the transaction is linked to a subscription
-                logger.info(f"Assigning subscription  for transaction {transaction}")
+                
+                #activate the subscription 
                 await assign_subscription_from_transaction(transaction)
-                logger.info(f"Subscription assigned for wallet ID {transaction.wallet_id}")
-
-                #update the transaction status to successful
+                # Update transaction status to "SUCCESSFUL" and add `invoice_id` for tracking
                 await update_transaction_status(transaction.id, "SUCCESSFUL", transaction_id)
                 logger.info(f"Transaction marked as SUCCESSFUL with invoice ID: {transaction_id}")
-
-                #@TODO: remove the below code since we do not need to query the wallet as we are updating the wallet balance directly based on the transaction wallet_id
-                # wallet = None  # Placeholder for wallet
-                # if wallet:
-                #     # TODO: Increase wallet balance by `amount`
-                #     logger.info(f"Wallet balance updated with {amount} for user ID {transaction.user_id}")
-                # else:
-                #     logger.error(f"Wallet not found for user ID {transaction.user_id}")
 
             elif api_ref.startswith("SUB_"):
                 # TODO: Assign the subscription to the user
