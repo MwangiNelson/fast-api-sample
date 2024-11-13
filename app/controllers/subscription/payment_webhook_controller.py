@@ -1,5 +1,6 @@
 from app.repositories.transaction_repository import TransactionRepo
 from app.repositories.wallet_repository import WalletRepo
+from app.utils.subscription.subscription_utils import assign_subscription_from_transaction, update_transaction_status
 from fastapi import Request, HTTPException, status
 from decouple import config
 from app.helpers.logging_config import get_logger
@@ -28,22 +29,33 @@ async def process_intasend_webhook(request: Request):
 
     if state == "COMPLETE":
         # TODO: Fetch the transaction by `api_ref` from the database
+        logger.info(f"**********Fetching transaction with api_ref {api_ref}**********")
         transaction = await TransactionRepo.get_by_api_ref(api_ref)
 
-        transaction = None  # Placeholder for the fetched transaction
         if not transaction:
-            logger.error(f"Transaction with api_ref {api_ref} not found.")
-            # Log and return to prevent disruption but skip further processing
+            #raise a 404 error if the transaction is not found
+            raise HTTPException(status_code=404, detail=f"Transaction with api_ref {api_ref} not found.")
+
+        # transaction = None  # Placeholder for the fetched transaction
+        # if not transaction:
+        #     logger.error(f"Transaction with api_ref {api_ref} not found.")
+        #     # Log and return to prevent disruption but skip further processing
 
         else:
             if api_ref.startswith("WALLET_"):
                 # TODO: Fetch the user’s wallet and update balance
 
                 await WalletRepo.update_wallet_balance(transaction.wallet_id, amount)
-                logger.info(f"Wallet balance updated with {amount} for user ID {transaction.user_id}")
+                logger.info(f"Wallet balance updated with {amount} for wallet ID {transaction.wallet_id}")
 
-                #Activate the use subscription to be upadated once we merge the utils fro @Alys branch
+                # Assign subscription if the transaction is linked to a subscription
+                logger.info(f"Assigning subscription  for transaction {transaction}")
                 await assign_subscription_from_transaction(transaction)
+                logger.info(f"Subscription assigned for wallet ID {transaction.wallet_id}")
+
+                #update the transaction status to successful
+                await update_transaction_status(transaction.id, "SUCCESSFUL", transaction_id)
+                logger.info(f"Transaction marked as SUCCESSFUL with invoice ID: {transaction_id}")
 
                 #@TODO: remove the below code since we do not need to query the wallet as we are updating the wallet balance directly based on the transaction wallet_id
                 # wallet = None  # Placeholder for wallet

@@ -110,8 +110,9 @@ async def create_wallet_deposit(current_user: TokenDataSchema, amount: float):
             amount=amount,
             wallet_id=wallet.id,
             billing_details_id=billing_details.id,
-            type=TransactionType.CREDIT,
-            subcription_id=subscription.id if subscription else None  # Handle case where subscription might be None
+            type=TransactionType.CREDIT.value,
+            status=TransactionStatus.PENDING.value,
+            subscription_id=subscription.id if subscription else None  # Handle case where subscription might be None
         )
         
         logger.info(f"Wallet deposit initiated for user {current_user_id} with amount {amount}. Transaction ID: {transaction}")

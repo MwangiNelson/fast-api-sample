@@ -14,6 +14,7 @@ class SubscriptionStatus(PyEnum):
     INACTIVE = "inactive"
     CANCELLED = "cancelled"
     EXPIRED = "expired"
+    PENDING = "pending"
 
 class Subscription(Base):
     """
