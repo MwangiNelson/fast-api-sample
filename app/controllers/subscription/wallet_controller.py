@@ -23,8 +23,8 @@ async def create_wallet_deposit(current_user: TokenDataSchema, amount: float):
     try:
         if amount <= 0:
             raise HTTPException(
-                status_code=status.HTTP_400_BAD_REQUEST,
-                detail="Invalid deposit amount. Amount must be positive."
+                status_code=400,
+                detail="Amount must be greater than 0."
             )
         
         current_user_id = current_user.user_id if current_user.user_id else None

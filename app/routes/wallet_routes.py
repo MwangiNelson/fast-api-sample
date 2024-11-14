@@ -35,6 +35,7 @@ async def deposit_to_wallet(response: Response, amount: float, current_user: Tok
             data=payment_data
         )
     except HTTPException as e:
+        response.status_code = e.status_code
         return ApiResponse.create_response(message=e.detail, status="error",data=None)
     except Exception as e:
         logger.error(f"THe following error occurred: {e}")
