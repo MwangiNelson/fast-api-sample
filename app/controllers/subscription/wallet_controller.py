@@ -49,6 +49,10 @@ async def create_wallet_deposit(current_user: TokenDataSchema, amount: float):
         sub_type_name = "corporate_payg" if corporate_id else "pay_as_you_go"
         payasyougo_subscription = await SubscriptionRepo.get_subscription_type_by_name(sub_type_name)
 
+        #if none return 404
+        if not payasyougo_subscription:
+            raise HTTPException(status_code=404, detail="Subscription type not found.")
+
         # If the user does not have a PayGo subscription, create one
         if payasyougo_subscription.id not in subscription_ids:  # {{ edit_2 }}
             subscription = await SubscriptionRepo.create(
