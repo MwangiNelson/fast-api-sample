@@ -4,6 +4,7 @@ from app.utils.subscription.subscription_utils import assign_subscription_from_t
 from fastapi import Request, HTTPException, status
 from decouple import config
 from app.helpers.logging_config import get_logger
+from app.models.transaction import TransactionStatus
 
 logger = get_logger(__name__)
 
@@ -49,7 +50,7 @@ async def process_intasend_webhook(request: Request):
                 #activate the subscription 
                 await assign_subscription_from_transaction(transaction)
                 # Update transaction status to "SUCCESSFUL" and add `invoice_id` for tracking
-                await update_transaction_status(transaction.id, "SUCCESSFUL", transaction_id)
+                await update_transaction_status(transaction.id, TransactionStatus.SUCCESSFUL.value, transaction_id)
                 logger.info(f"Transaction marked as SUCCESSFUL with invoice ID: {transaction_id}")
 
             elif api_ref.startswith("SUB_"):
