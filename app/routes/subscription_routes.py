@@ -4,36 +4,37 @@ from app.helpers.logging_config import get_logger
 from app.helpers import ApiResponse
 from app.helpers.responses.subscription_responses import (
     subscription_not_found_response,
-    subscription_payment_success_response,
+    combined_success_response,
     payg_not_supported_response,
     corporate_admin_individual_plan_response,
     individual_user_corporate_plan_response,
     payment_initiation_error_response,
     forbidden_access_response,
     unexpected_server_error_response,
-    free_subscription_success_response,
-    billing_info_missing_response
+    billing_info_missing_response,
+    sub_conflict_response
 )
-from app.repositories.auth_repository import get_current_user
+from app.repositories.auth_repository import get_current_user, role_permission_required
 from app.schemas import ResponseSchema
 
 router = APIRouter(prefix="/subscriptions", tags=["subscriptions"])
 
 logger = get_logger(__name__)
 
+# @role_permission_required(["RegularUser", "CorporateAdmin"], "billing", "create_billing_info_own")
 @router.post(
         "/{subscription_type_id}/pay",
         response_model=ResponseSchema,
         responses={
-        **subscription_payment_success_response,
+        **combined_success_response,
         **subscription_not_found_response,
         **forbidden_access_response,
         **corporate_admin_individual_plan_response,
         **individual_user_corporate_plan_response,
         **payg_not_supported_response,
         **payment_initiation_error_response,
-        **free_subscription_success_response,
         **billing_info_missing_response,
+        **sub_conflict_response,
         **unexpected_server_error_response},
         status_code=status.HTTP_200_OK,
         summary="Initiate Subscription Payment"

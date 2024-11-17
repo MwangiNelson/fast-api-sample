@@ -219,7 +219,7 @@ def override_get_current_user_regular_user():
     def mock_get_current_user():
         return TokenDataSchema(
             email="regular@gmail.com",
-            user_id= 152,
+            user_id= 1,
             role_name=UserRole.REGULAR_USER.value,
             permissions=valid_user_permissions,
             is_blocked=False

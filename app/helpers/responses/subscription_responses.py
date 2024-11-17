@@ -1,15 +1,27 @@
-# Successful payment initiation response
-subscription_payment_success_response = {
+combined_success_response = {
     200: {
-        "description": "Successful Payment Initiation",
+        "description": "Successful Payment Initiation or Free Subscription Activation",
         "content": {
             "application/json": {
-                "example": {
-                    "status": "success",
-                    "message": "Payment initiated successfully.",
-                    "data": {
-                        "payment_data": {
-                            "url": "https://payment-gateway.com/checkout"
+                "examples": {
+                    "payment_initiation": {
+                        "summary": "Payment Initiation Successful",
+                        "value": {
+                            "status": "success",
+                            "message": "Payment initiated successfully.",
+                            "data": {
+                                "payment_data": {
+                                    "url": "https://payment-gateway.com/checkout"
+                                }
+                            }
+                        }
+                    },
+                    "free_subscription": {
+                        "summary": "Free Subscription Activated",
+                        "value": {
+                            "status": "success",
+                            "message": "Free subscription activated successfully.",
+                            "data": None
                         }
                     }
                 }
@@ -18,21 +30,6 @@ subscription_payment_success_response = {
     }
 }
 
-# Free subscription success response
-free_subscription_success_response = {
-    200: {
-        "description": "Free Subscription Activated",
-        "content": {
-            "application/json": {
-                "example": {
-                    "status": "success",
-                    "message": "Free subscription activated successfully.",
-                    "data": None
-                }
-            }
-        }
-    }
-}
 
 # Missing or invalid billing information error response
 billing_info_missing_response = {
@@ -155,6 +152,22 @@ unexpected_server_error_response = {
                 "example": {
                     "status": "error",
                     "message": "An error occurred while creating subscription payment.",
+                    "data": None
+                }
+            }
+        }
+    }
+}
+
+#c conflict response
+sub_conflict_response = {
+    409: {
+        "description": "Duplicate Subscription Activation",
+        "content": {
+            "application/json": {
+                "example": {
+                    "status": "error",
+                    "message": "You already have an active subscription of this type.",
                     "data": None
                 }
             }

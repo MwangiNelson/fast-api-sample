@@ -1,11 +1,13 @@
 from datetime import datetime, timedelta, timezone
 from fastapi import HTTPException, status
-from app.models.subscription import Subscription
+
+from app.models.subscription import Subscription, SubscriptionStatus
+from app.models.subscription_type import SubscriptionType
 from app.models.transaction import Transaction
 from app.repositories.subscription_repository import SubscriptionRepo
 from app.repositories.subscription_type_repo import SubscriptionTypeRepo
 from app.repositories.transaction_repository import TransactionRepo
-from app.schemas import TokenDataSchema
+from app.schemas import SubscriptionTypeEnum, TokenDataSchema
 from app.services.intasend_service import initiate_payment
 from app.helpers.logging_config import get_logger
 
@@ -17,7 +19,7 @@ def is_corporate_user(user:TokenDataSchema) -> bool:
 
 def is_corporate_admin(user:TokenDataSchema) -> bool:
     """Check if the user has corporate admin privileges."""
-    return user.role_name== "CorporateAdmin"
+    return user.role_name == "CorporateAdmin"
 
 def validate_subscription_access(user: TokenDataSchema, subscription) -> str:
     """
@@ -96,10 +98,11 @@ async def assign_subscription_from_transaction(transaction: Transaction) -> Subs
         id=subscription.id,
         start_date=start_date,
         end_date=end_date,
-        status="ACTIVE"
+        status=SubscriptionStatus.ACTIVE.value
     )
     
     logger.info(f"Subscription activated successfully for user ID {subscription.user_id}")
+    
     return updated_subscription
 
 
@@ -116,3 +119,38 @@ async def update_transaction_status(transaction_id, status, invoice_id=None):
         **update_data
     )
     logger.info(f"Transaction {transaction_id} updated to status {status}")
+
+async def handle_free_subscription(
+    current_user: TokenDataSchema, 
+    subscription_type: SubscriptionType, 
+    existing_subscriptions: list
+):
+    """
+    Handles the logic for assigning free subscriptions.
+
+    Args:
+        current_user (TokenDataSchema): The user attempting the subscription.
+        subscription_type (SubscriptionType): The type of subscription being requested.
+        existing_subscriptions (list): The user's current active subscriptions.
+
+    Returns:
+        dict: A response indicating success for free subscription assignment.
+
+    Raises:
+        HTTPException: If the user already has an active free subscription.
+    """
+    if subscription_type.name != SubscriptionTypeEnum.FREE.value:
+        raise ValueError("This function only handles free subscriptions.")
+
+    try:
+        # Assign the free subscription
+        await SubscriptionRepo.assign_free_subscription(current_user.user_id)
+        return {"payment_url": "FREE_SUBSCRIPTION"}
+    except HTTPException as e:
+        # Handle already existing free subscription
+        if e.status_code == 409:
+            raise HTTPException(
+                status_code=400,
+                detail="User already has an active free subscription."
+            )
+        raise

@@ -1,10 +1,7 @@
-from datetime import datetime, timedelta, timezone
-from fastapi import Request, HTTPException, status
+from fastapi import Request
 from decouple import config
 from app.helpers.logging_config import get_logger
 from app.models.transaction import TransactionStatus
-from app.repositories.subscription_repository import SubscriptionRepo
-from app.repositories.subscription_type_repo import SubscriptionTypeRepo
 from app.repositories.transaction_repository import TransactionRepo
 from app.utils.subscription.subscription_utils import assign_subscription_from_transaction, update_transaction_status
 
