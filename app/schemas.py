@@ -3,7 +3,7 @@ from enum import Enum
 from typing import Optional, Dict, Any, List
 
 from app.models.payment_methods import PaymentMethodType
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator, validator
 from app.models.corporate import VerificationStatus
 
 class UserRole(Enum):
@@ -296,8 +296,6 @@ class all_corporate_response(CorporateDataSchema):
     """
     kyc_documents: list[str]
 
-
-
 class BillingDetailsBase(BaseModel):
     billing_name: str = Field(..., example="John Doe")
     corporate_id: Optional[int] = Field(None, example=123)
@@ -331,4 +329,3 @@ class BillingDetailsRead(BillingDetailsBase):
     created_at: datetime
     updated_at: datetime
     model_config = ConfigDict(from_attributes=True)
-

@@ -6,17 +6,20 @@ from typing import Optional
 
 from sqlalchemy import select
 from app.config import db, commit_rollback
-from app.models.subscription import Subscription
+from app.helpers.logging_config import get_logger
+from app.models.subscription import Subscription, SubscriptionStatus
 from app.models.subscription_type import SubscriptionType
 from app.models.role import Role
+from app.schemas import SubscriptionTypeEnum
 from .base_repository import BaseRepo
 from app.utils.error_handlers import db_error_handler
 from fastapi import HTTPException
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
+logger = get_logger(__name__)
 
 class SubscriptionRepo(BaseRepo):
     
@@ -63,75 +66,88 @@ class SubscriptionRepo(BaseRepo):
 
     @classmethod
     @db_error_handler
-    async def get_active_subscription(cls, user_id: int) -> Subscription | None:
+    async def get_active_subscription(cls, user_id: int) -> list[Subscription]:
         """
-        Fetches the active subscription for a user.
+        Fetches all active subscriptions for a user.
 
         Args:
-            user_id (int): The ID of the user whose subscription is to be fetched.
+            user_id (int): The ID of the user whose subscriptions are to be fetched.
 
         Returns:
-            Subscription | None: The active subscription for the user, or None if not found.
+            list[Subscription]: A list of active subscriptions for the user, or an empty list if none are found.
         """
-        try:
-            query = select(Subscription).where(
-                (Subscription.user_id == user_id) &
-                (Subscription.status == "ACTIVE") &
-                (Subscription.end_date > datetime.now(timezone.utc))
-            )
-            return (await db.execute(query)).scalar_one_or_none()
-        except SQLAlchemyError as e:
-            print(f"The following error occurred: {e}")
-            raise HTTPException(status_code=500, detail="An unexpected error occurred.")
-        except Exception as e:
-            print(f"The following error occurred: {e}")
-            raise HTTPException(status_code=500, detail="An unexpected error occurred.")
-    
+        query = select(Subscription).where(
+            (Subscription.user_id == user_id) &
+            (Subscription.status == SubscriptionStatus.ACTIVE) &
+            (Subscription.end_date > datetime.now(timezone.utc))
+        )
+        result = (await db.execute(query)).scalars().all()
+        return result
 
+        
     @classmethod
     @db_error_handler
     async def assign_free_subscription(cls, user_id: int) -> Subscription:
         """
-        Assigns a free subscription to a user if they do not already have an active subscription.
-        this will enable the user to access the platform for free for unlimited time but with limited features and requests.
+        Assigns a free subscription to a user if they do not already have an active free subscription.
 
         Args:
             user_id (int): The ID of the user to assign the free subscription to.
 
         Returns:
             Subscription: The created free subscription.
+
+        Raises:
+            HTTPException: If the user already has an active free subscription.
         """
-        try:
+        # Fetch active subscriptions for the user
+        active_subscriptions = await cls.get_active_subscription(user_id)
+        
+        # Fetch the free subscription type using the enum
+        free_subscription_type = await cls.get_subscription_type_by_name(SubscriptionTypeEnum.FREE.value)
+        if not free_subscription_type:
+            raise HTTPException(
+                status_code=500,
+                detail="Free subscription type not found."
+            )
 
-            # Check if the user already has an active subscription
-            active_subscription = await cls.get_active_subscription(user_id)
-            if active_subscription:
-                raise HTTPException(status_code=400, detail="User already has an active subscription.")
-
-            # Fetch the free subscription type
-            free_subscription_type = await cls.get_subscription_type_by_name("Free")
-            if not free_subscription_type:
-                raise HTTPException(status_code=500, detail="Free subscription type not found.")
-            
-            # Create a new subscription object
-            new_subscription = Subscription(
-                user_id=user_id,
-                subscription_type_id=free_subscription_type.id,
-                start_date=datetime.now(timezone.utc),
-                end_date=datetime.now(timezone.utc),
-                status="ACTIVE"
+        # Check if the user already has an active free subscription
+        if any(sub.subscription_type_id == free_subscription_type.id for sub in active_subscriptions):
+            raise HTTPException(
+                status_code=409,
+                detail="User already has an active free subscription."
             )
             
-            # Add the subscription to the session
-            db.add(new_subscription)
-            
-            # Commit and refresh subscription to get updated fields
-            await commit_rollback()
-            await db.refresh(new_subscription, ['id', 'user_id', 'subscription_type_id', 'start_date', 'end_date', 'status', 'created_at'])
-            return new_subscription
-        except SQLAlchemyError as e:
-            print(f"The following error occurred: {e}")
-            raise HTTPException(status_code=500, detail="An unexpected error occurred.")
-        except Exception as e:
-            print(f"The following error occurred: {e}")
-            raise HTTPException(status_code=500, detail="An unexpected error occurred.")
+        # Calculate the end_date based on the free subscription's duration_in_days
+        end_date = datetime.now(timezone.utc) + timedelta(days=free_subscription_type.duration_in_days)
+
+        # Assign the free subscription
+        new_subscription = await cls.create(
+            user_id=user_id,
+            subscription_type_id=free_subscription_type.id,
+            start_date=datetime.now(timezone.utc),
+            end_date=end_date,
+            status=SubscriptionStatus.ACTIVE.value,
+        )
+
+        return new_subscription
+
+    @classmethod
+    @db_error_handler
+    async def get_by_user_id_and_type(cls, user_id: int, subscription_type_name: str) -> Subscription | None:
+        """
+        Retrieves a specific subscription type for a user.
+
+        Args:
+            user_id (int): The ID of the user whose subscription is to be retrieved.
+            subscription_type_name (str): The name of the subscription type (e.g., 'pay_as_you_go').
+
+        Returns:
+            Subscription | None: The matching subscription or None if not found.
+        """
+        query = select(Subscription).join(SubscriptionType).where(
+            Subscription.user_id == user_id,
+            SubscriptionType.name == subscription_type_name
+        )
+        result = await db.execute(query)
+        return result.scalar_one_or_none()

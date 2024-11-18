@@ -1,5 +1,5 @@
 from http.client import HTTPException
-from typing import Generic, TypeVar, Union, List
+from typing import Generic, Optional, TypeVar, Union, List
 
 from sqlalchemy import select, update, delete
 
@@ -64,7 +64,7 @@ class BaseRepo:
 
     @classmethod
     @db_error_handler
-    async def get_by_id(cls, id: int):
+    async def get_by_id(cls, id: int) -> Optional[T]:
         """
         method to fetch a single record from the database by id
         args:
@@ -79,7 +79,7 @@ class BaseRepo:
 
     @classmethod
     @db_error_handler
-    async def update(cls, id: int, **kwargs):
+    async def update(cls, id: int, **kwargs) -> T:
         """
         method to update a record in the database
         args:

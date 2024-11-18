@@ -14,6 +14,7 @@ class SubscriptionStatus(PyEnum):
     INACTIVE = "inactive"
     CANCELLED = "cancelled"
     EXPIRED = "expired"
+    PENDING = "pending"
 
 class Subscription(Base):
     """
@@ -27,7 +28,7 @@ class Subscription(Base):
     billing_details_id: Mapped[Optional[int]] = mapped_column(ForeignKey('billing_details.id', ondelete="CASCADE"), nullable=True)
     start_date: Mapped[datetime] = mapped_column(TIMESTAMP, nullable=False)
     end_date: Mapped[datetime] = mapped_column(TIMESTAMP, nullable=True)
-    status: Mapped[SubscriptionStatus] = mapped_column(Enum(SubscriptionStatus), default=SubscriptionStatus.ACTIVE)
+    status: Mapped[SubscriptionStatus] = mapped_column(Enum(SubscriptionStatus), default=SubscriptionStatus.ACTIVE.value)
     created_at: Mapped[datetime] = mapped_column(TIMESTAMP, server_default=text('CURRENT_TIMESTAMP'))
 
     # define relationship with the other tables
@@ -43,3 +44,13 @@ class Subscription(Base):
             name="check_user_or_corporate"
         ),
     )
+
+    def __repr__(self):
+        """Provides a detailed string representation of the Subscription object."""
+        return (
+            f"<Subscription(id={self.id}, user_id={self.user_id}, corporate_id={self.corporate_id}, "
+            f"subscription_type_id={self.subscription_type_id}, billing_details_id={self.billing_details_id}, "
+            f"start_date={self.start_date}, end_date={self.end_date}, status={self.status.value}, "
+            f"created_at={self.created_at})>"
+        )
+
