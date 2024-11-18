@@ -60,7 +60,7 @@ async def create_wallet_deposit(current_user: TokenDataSchema, amount: float):
                 billing_details_id=billing_details.id,
                 start_date=datetime.now(timezone.utc),
                 end_date=datetime.now(timezone.utc) + timedelta(days=payasyougo_subscription.duration_in_days),
-                status=SubscriptionStatus.INACTIVE
+                status=SubscriptionStatus.INACTIVE.value
             )
         else:
             # If the subscription already exists, retrieve it

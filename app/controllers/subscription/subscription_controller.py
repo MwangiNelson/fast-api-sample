@@ -87,7 +87,7 @@ async def create_subscription_payment(subscription_type_id: int, current_user:To
             wallet_id=wallet.id,
             billing_details_id=billing_details.id,
             amount=amount,
-            type=TransactionType.DEBIT,
+            type=TransactionType.DEBIT.value,
             api_ref=api_ref,
             subscription_id=subscription.id
         )        
