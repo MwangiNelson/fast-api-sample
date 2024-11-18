@@ -5,7 +5,7 @@ from app.helpers import ApiResponse
 from app.helpers.responses.subscription_responses import (
     subscription_not_found_response,
     combined_success_response,
-    payg_not_supported_response,
+    non_recurring_not_supported_response,
     corporate_admin_individual_plan_response,
     individual_user_corporate_plan_response,
     payment_initiation_error_response,
@@ -31,7 +31,7 @@ logger = get_logger(__name__)
         **forbidden_access_response,
         **corporate_admin_individual_plan_response,
         **individual_user_corporate_plan_response,
-        **payg_not_supported_response,
+        **non_recurring_not_supported_response,
         **payment_initiation_error_response,
         **billing_info_missing_response,
         **sub_conflict_response,
@@ -50,17 +50,10 @@ async def create_subscription_with_payment(
     try:
         payment_result = await create_subscription_payment(subscription_type_id, current_user)
 
-        # Checks if `payment_url` is "FREE_SUBSCRIPTION", indicating a free subscription
-        if payment_result["payment_url"] == "FREE_SUBSCRIPTION":
-            return ApiResponse.create_response(
-                message="Free subscription activated successfully.",
-                status="success",
-                data=None
-            )
         return ApiResponse.create_response(
-            message="Payment initiated successfully.",
+            message="Recurring subscription initiated successfully.",
             status="success",
-            data={"payment_data": payment_result["payment_url"]}
+            data={"setup_url": payment_result["setup_url"]}
         )
     except HTTPException as e:
         response.status_code = e.status_code

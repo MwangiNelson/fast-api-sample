@@ -35,6 +35,7 @@ class User(Base):
     corporate_id: Mapped[Optional[int]] = mapped_column(ForeignKey(Corporate.id, ondelete="CASCADE"), nullable=True)
     verified: Mapped[bool] = mapped_column(default=False, nullable=False)
     is_blocked: Mapped[bool] = mapped_column(default=False, nullable=False)  # New field
+    intasend_customer_id: Mapped[Optional[str]] = mapped_column(VARCHAR(255), nullable=True)  # IntaSend customer ID
     updated_at: Mapped[datetime] = mapped_column(TIMESTAMP, server_default=text('CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP'))
     created_at: Mapped[datetime] = mapped_column(TIMESTAMP, server_default=text('CURRENT_TIMESTAMP'))
     reset_code: Mapped[str] = mapped_column(VARCHAR(255), nullable=True)

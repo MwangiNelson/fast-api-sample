@@ -15,21 +15,12 @@ combined_success_response = {
                                 }
                             }
                         }
-                    },
-                    "free_subscription": {
-                        "summary": "Free Subscription Activated",
-                        "value": {
-                            "status": "success",
-                            "message": "Free subscription activated successfully.",
-                            "data": None
-                        }
                     }
                 }
             }
         }
     }
 }
-
 
 # Missing or invalid billing information error response
 billing_info_missing_response = {
@@ -111,8 +102,8 @@ individual_user_corporate_plan_response = {
     }
 }
 
-# PAYG subscriptions are not supported in this endpoint
-payg_not_supported_response = {
+# Non-recurring subscriptions are not supported in this endpoint
+non_recurring_not_supported_response = {
     400: {
         "description": "PAYG Subscription Requires Wallet Deposit",
         "content": {
@@ -127,7 +118,7 @@ payg_not_supported_response = {
     }
 }
 
-# Payment initiation error - issues with the IntaSend service
+# Non-recurring initiation error - issues with the IntaSend service
 payment_initiation_error_response = {
     500: {
         "description": "Payment Initiation Failed",

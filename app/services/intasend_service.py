@@ -1,13 +1,19 @@
+from typing import Dict
 from decouple import config
 from fastapi import HTTPException
+import httpx
 from intasend import APIService
 from app.helpers.logging_config import get_logger
 
 logger = get_logger(__name__)
 
-# Initializes IntaSend API service using environment variables for security
+# Initializes IntaSend API SDK using environment variables for security
 publishable_key = config("INTASEND_PUBLISHABLE_KEY")
 token = config("INTASEND_PRIVATE_KEY")
+
+# Configuration for IntaSend API
+INTASEND_BASE_URL = "https://sandbox.intasend.com/api/v1"
+INTASEND_SECRET_KEY = config("INTASEND_PRIVATE_KEY")
 
 service = APIService(token=token, publishable_key=publishable_key, test=True)
 def initiate_payment(email, amount, api_ref= None, currency="KES"):
@@ -34,3 +40,133 @@ def initiate_payment(email, amount, api_ref= None, currency="KES"):
     except Exception as e:
         logger.error(f"Failed to initiate payment: {str(e)}")
         raise
+
+async def create_intasend_customer(email: str, first_name: str, last_name: str, reference: str) -> str:
+    """
+    Creates a customer in IntaSend.
+
+    Args:
+        email (str): Customer email.
+        first_name (str): Customer first name.
+        last_name (str): Customer last name.
+        reference (str): Unique reference ID for the customer.
+
+    Returns:
+        str: The IntaSend customer ID.
+
+    Raises:
+        HTTPException: If the API request fails.
+    """
+    url = f"{INTASEND_BASE_URL}/subscriptions-customers/"
+    payload = {
+        "email": email,
+        "first_name": first_name,
+        "last_name": last_name,
+        "reference": reference
+    }
+    headers = {
+        "accept": "application/json",
+        "content-type": "application/json",
+        "Authorization": f"Bearer {INTASEND_SECRET_KEY}"
+    }
+
+    async with httpx.AsyncClient() as client:
+        try:
+            response = await client.post(url, json=payload, headers=headers)
+            response.raise_for_status()
+            return response.json().get("customer_id")
+        except httpx.HTTPStatusError as e:
+            logger.error(f"Failed to create IntaSend customer: {e.response.text}")
+            raise HTTPException(status_code=e.response.status_code, detail="Failed to create customer in IntaSend.")
+        except Exception as e:
+            logger.error(f"Unexpected error while creating IntaSend customer: {str(e)}")
+            raise HTTPException(status_code=500, detail="Unexpected error occurred while creating customer in IntaSend.")
+
+async def create_intasend_plan(name: str, currency: str, frequency: int, frequency_unit: str, billing_cycles: int, amount: float) -> str:
+    """
+    Creates a subscription plan in IntaSend.
+
+    Args:
+        name (str): Plan name.
+        currency (str): Plan currency (e.g., 'KES').
+        frequency (int): Frequency of billing (e.g., 1).
+        frequency_unit (str): Unit for frequency (e.g., 'M' for months).
+        billing_cycles (int): Number of billing cycles.
+        amount (float): Amount to be billed.
+
+    Returns:
+        str: The IntaSend plan ID.
+
+    Raises:
+        HTTPException: If the API request fails.
+    """
+    url = f"{INTASEND_BASE_URL}/subscriptions-plans/"
+    payload = {
+        "currency": currency,
+        "name": name,
+        "frequency": frequency,
+        "frequency_unit": frequency_unit,
+        "billing_cycles": billing_cycles,
+        "amount": f"{amount:.2f}"
+    }
+    headers = {
+        "accept": "application/json",
+        "content-type": "application/json",
+        "Authorization": f"Bearer {INTASEND_SECRET_KEY}"
+    }
+
+    async with httpx.AsyncClient() as client:
+        try:
+            response = await client.post(url, json=payload, headers=headers)
+            response.raise_for_status()
+            return response.json().get("plan_id")
+        except httpx.HTTPStatusError as e:
+            logger.error(f"Failed to create IntaSend plan: {e.response.text}")
+            raise HTTPException(status_code=e.response.status_code, detail="Failed to create subscription plan in IntaSend.")
+        except Exception as e:
+            logger.error(f"Unexpected error while creating IntaSend plan: {str(e)}")
+            raise HTTPException(status_code=500, detail="Unexpected error occurred while creating subscription plan in IntaSend.")
+
+async def subscribe_to_intasend_plan(customer_id: str, plan_id: str, reference: str, start_date: str) -> Dict[str, str]:
+    """
+    Subscribes a customer to an IntaSend plan.
+
+    Args:
+        customer_id (str): IntaSend customer ID.
+        plan_id (str): IntaSend plan ID.
+        reference (str): Unique reference for the subscription.
+        start_date (str): Start date for the subscription (ISO format).
+
+    Returns:
+        Dict[str, str]: Subscription details including setup URL and subscription ID.
+
+    Raises:
+        HTTPException: If the API request fails.
+    """
+    url = f"{INTASEND_BASE_URL}/subscriptions/"
+    payload = {
+        "customer_id": customer_id,
+        "plan_id": plan_id,
+        "reference": reference,
+        "start_date": start_date
+    }
+    headers = {
+        "accept": "application/json",
+        "content-type": "application/json",
+        "Authorization": f"Bearer {INTASEND_SECRET_KEY}"
+    }
+
+    async with httpx.AsyncClient() as client:
+        try:
+            response = await client.post(url, json=payload, headers=headers)
+            response.raise_for_status()
+            return {
+                "subscription_id": response.json().get("subscription_id"),
+                "setup_url": response.json().get("setup_url")
+            }
+        except httpx.HTTPStatusError as e:
+            logger.error(f"Failed to subscribe to IntaSend plan: {e.response.text}")
+            raise HTTPException(status_code=e.response.status_code, detail="Failed to subscribe to plan in IntaSend.")
+        except Exception as e:
+            logger.error(f"Unexpected error while subscribing to IntaSend plan: {str(e)}")
+            raise HTTPException(status_code=500, detail="Unexpected error occurred while subscribing to plan in IntaSend.")
