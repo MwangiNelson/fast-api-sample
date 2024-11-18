@@ -1,7 +1,7 @@
 {
     "roles": {
       "RegularUser": {
-        "subscriptions": ["view_own", "purchase"],
+        "subscriptions": ["view_own", "purchase_own"],
         "wallet": ["view_balance_own", "deposit_funds_own"],
         "analytics": ["view_reports_own"],
         "settings": ["read_own", "update_own"],
@@ -23,6 +23,7 @@
         "corporate_documents": ["upload_own", "view_own", "update_own", "delete_own"],
         "billing": ["view_own", "update_billing_info_own", "delete_billing_info_own", "create_billing_info_own"],
         "wallet": ["view_balance_own", "deposit_funds_own"],
+        "subscriptions": ["view_own", "purchase_own"],
         "analytics": ["view_reports_own"]
       },
       "CorporateUser": {

@@ -2,19 +2,16 @@ from datetime import datetime, timedelta, timezone
 from fastapi import HTTPException, status
 
 from app.models.subscription import Subscription, SubscriptionStatus
+from app.models.subscription_type import SubscriptionType
 from app.models.transaction import Transaction
 from app.repositories.subscription_repository import SubscriptionRepo
 from app.repositories.subscription_type_repo import SubscriptionTypeRepo
 from app.repositories.transaction_repository import TransactionRepo
-from app.schemas import TokenDataSchema
+from app.schemas import SubscriptionTypeEnum, TokenDataSchema
 from app.services.intasend_service import initiate_payment
 from app.helpers.logging_config import get_logger
 
 logger = get_logger(__name__)
-
-def is_corporate_user(user:TokenDataSchema) -> bool:
-    """Check if the user is associated with a corporate account."""
-    return user.corporate_id is not None
 
 def is_corporate_admin(user:TokenDataSchema) -> bool:
     """Check if the user has corporate admin privileges."""
@@ -26,15 +23,9 @@ def validate_subscription_access(user: TokenDataSchema, subscription) -> str:
     Returns the type of subscription access ("corporate" or "individual").
     Raises HTTPException if access is not allowed.
     """
-    if is_corporate_user(user):
-        if not is_corporate_admin(user):
-            logger.info(f"This user is a {user.role_name} and cannot subscribe to a corporate plan.")
-            raise HTTPException(
-                status_code=status.HTTP_403_FORBIDDEN,
-                detail="Only corporate admins can subscribe to corporate plans."
-            )
-        elif not subscription.is_corporate:
-            logger.info(f"This user is a {user.role_name} and cannot subscribe to a corporate plan.")
+    if is_corporate_admin(user):
+        if not subscription.is_corporate:
+            logger.info("Corporate admins cannot subscribe to individual plans.")
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
                 detail="Corporate admins cannot subscribe to individual plans."
@@ -117,4 +108,40 @@ async def update_transaction_status(transaction_id, status, invoice_id=None):
         id=transaction_id,
         **update_data
     )
+    logger.info(f"Transaction {transaction_id} updated to status {status}")
+
+async def handle_free_subscription(
+    current_user: TokenDataSchema, 
+    subscription_type: SubscriptionType, 
+    existing_subscriptions: list
+):
+    """
+    Handles the logic for assigning free subscriptions.
+
+    Args:
+        current_user (TokenDataSchema): The user attempting the subscription.
+        subscription_type (SubscriptionType): The type of subscription being requested.
+        existing_subscriptions (list): The user's current active subscriptions.
+
+    Returns:
+        dict: A response indicating success for free subscription assignment.
+
+    Raises:
+        HTTPException: If the user already has an active free subscription.
+    """
+    if subscription_type.name != SubscriptionTypeEnum.FREE.value:
+        raise ValueError("This function only handles free subscriptions.")
+
+    try:
+        # Assign the free subscription
+        await SubscriptionRepo.assign_free_subscription(current_user.user_id)
+        return {"payment_url": "FREE_SUBSCRIPTION"}
+    except HTTPException as e:
+        # Handle already existing free subscription
+        if e.status_code == 409:
+            raise HTTPException(
+                status_code=400,
+                detail="User already has an active free subscription."
+            )
+        raise
     logger.info(f"Transaction {transaction_id} updated to status {status}")

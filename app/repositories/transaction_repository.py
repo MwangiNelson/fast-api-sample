@@ -1,4 +1,6 @@
 from typing import Optional
+
+from sqlalchemy import select
 from app.config import db
 from app.repositories.base_repository import BaseRepo
 from app.models.transaction import Transaction, TransactionStatus
