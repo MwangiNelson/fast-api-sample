@@ -270,17 +270,7 @@ async def test_create_subscription_with_successful_payment_initiation(
         # Mock repository methods
         mocker.patch("app.repositories.subscription_type_repo.SubscriptionTypeRepo.get_by_id", return_value=subscription_type)
         mocker.patch("app.repositories.subscription_repository.SubscriptionRepo.get_active_subscription", return_value=None)
-        # subscription_instance = Subscription(
-        #     id=1, 
-        #     user_id=1,
-        #     subscription_type_id=subscription_type.id,
-        #     start_date=datetime.now(timezone.utc),
-        #     end_date=datetime.now(timezone.utc) + timedelta(days=365),
-        #     status=SubscriptionStatus.PENDING.value
-        # )
-        # session_instance.add(subscription_instance)
-        # await session_instance.commit()
-        # Mock BillingRepo to return existing billing details
+        
         mocker.patch(
             "app.repositories.billing_repository.BillingRepo.get_by_user_id",
             return_value=billing_details

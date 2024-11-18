@@ -21,7 +21,7 @@ router = APIRouter(prefix="/subscriptions", tags=["subscriptions"])
 
 logger = get_logger(__name__)
 
-@role_permission_required(["RegularUser", "CorporateAdmin"], "billing", "create_billing_info_own")
+@role_permission_required(["RegularUser", "CorporateAdmin"], "subscriptions", "purchase_own")
 @router.post(
         "/{subscription_type_id}/pay",
         response_model=ResponseSchema,
