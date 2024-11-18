@@ -13,10 +13,6 @@ from app.helpers.logging_config import get_logger
 
 logger = get_logger(__name__)
 
-def is_corporate_user(user:TokenDataSchema) -> bool:
-    """Check if the user is associated with a corporate account."""
-    return user.corporate_id is not None
-
 def is_corporate_admin(user:TokenDataSchema) -> bool:
     """Check if the user has corporate admin privileges."""
     return user.role_name == "CorporateAdmin"
@@ -27,15 +23,9 @@ def validate_subscription_access(user: TokenDataSchema, subscription) -> str:
     Returns the type of subscription access ("corporate" or "individual").
     Raises HTTPException if access is not allowed.
     """
-    if is_corporate_user(user):
-        if not is_corporate_admin(user):
-            logger.info(f"This user is a {user.role_name} and cannot subscribe to a corporate plan.")
-            raise HTTPException(
-                status_code=status.HTTP_403_FORBIDDEN,
-                detail="Only corporate admins can subscribe to corporate plans."
-            )
-        elif not subscription.is_corporate:
-            logger.info(f"This user is a {user.role_name} and cannot subscribe to a corporate plan.")
+    if is_corporate_admin(user):
+        if not subscription.is_corporate:
+            logger.info("Corporate admins cannot subscribe to individual plans.")
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
                 detail="Corporate admins cannot subscribe to individual plans."
