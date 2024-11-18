@@ -8,7 +8,6 @@ from app.models.transaction import TransactionStatus, TransactionType
 from app.repositories.transaction_repository import TransactionRepo
 from app.repositories.wallet_repository import WalletRepo
 from app.schemas import TokenDataSchema
-# TODO: Import IntaSend service
 from app.services.intasend_service import initiate_payment
 from app.helpers.logging_config import get_logger
 
@@ -54,7 +53,7 @@ async def create_wallet_deposit(current_user: TokenDataSchema, amount: float):
             raise HTTPException(status_code=404, detail="Subscription type not found.")
 
         # If the user does not have a PayGo subscription, create one
-        if payasyougo_subscription.id not in subscription_ids:  # {{ edit_2 }}
+        if payasyougo_subscription.id not in subscription_ids:
             subscription = await SubscriptionRepo.create(
                 user_id=current_user_id,
                 subscription_type_id=payasyougo_subscription.id,
