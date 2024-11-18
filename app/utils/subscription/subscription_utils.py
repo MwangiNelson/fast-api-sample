@@ -144,3 +144,4 @@ async def handle_free_subscription(
                 detail="User already has an active free subscription."
             )
         raise
+    logger.info(f"Transaction {transaction_id} updated to status {status}")

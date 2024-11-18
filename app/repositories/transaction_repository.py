@@ -5,6 +5,7 @@ from app.config import db
 from app.repositories.base_repository import BaseRepo
 from app.models.transaction import Transaction, TransactionStatus
 from app.utils.error_handlers import db_error_handler
+from sqlalchemy.sql import select
 
 class TransactionRepo(BaseRepo):
     model = Transaction

@@ -117,7 +117,7 @@ class SubscriptionRepo(BaseRepo):
                 status_code=409,
                 detail="User already has an active free subscription."
             )
-
+            
         # Calculate the end_date based on the free subscription's duration_in_days
         end_date = datetime.now(timezone.utc) + timedelta(days=free_subscription_type.duration_in_days)
 
@@ -131,3 +131,23 @@ class SubscriptionRepo(BaseRepo):
         )
 
         return new_subscription
+
+    @classmethod
+    @db_error_handler
+    async def get_by_user_id_and_type(cls, user_id: int, subscription_type_name: str) -> Subscription | None:
+        """
+        Retrieves a specific subscription type for a user.
+
+        Args:
+            user_id (int): The ID of the user whose subscription is to be retrieved.
+            subscription_type_name (str): The name of the subscription type (e.g., 'pay_as_you_go').
+
+        Returns:
+            Subscription | None: The matching subscription or None if not found.
+        """
+        query = select(Subscription).join(SubscriptionType).where(
+            Subscription.user_id == user_id,
+            SubscriptionType.name == subscription_type_name
+        )
+        result = await db.execute(query)
+        return result.scalar_one_or_none()

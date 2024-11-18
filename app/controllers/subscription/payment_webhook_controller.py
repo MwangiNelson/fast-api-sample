@@ -1,8 +1,9 @@
-from fastapi import Request
+from fastapi import Request, HTTPException, status
 from decouple import config
 from app.helpers.logging_config import get_logger
 from app.models.transaction import TransactionStatus
 from app.repositories.transaction_repository import TransactionRepo
+from app.repositories.wallet_repository import WalletRepo
 from app.utils.subscription.subscription_utils import assign_subscription_from_transaction, update_transaction_status
 
 logger = get_logger(__name__)
@@ -28,20 +29,20 @@ async def process_intasend_webhook(request: Request):
     logger.info(f"Payment state: {state} for transaction with ID: {transaction_id} and API ref: {api_ref}")
 
     if state == "COMPLETE":
-        # Fetch the transaction by `api_ref` from the database
         transaction = await TransactionRepo.get_by_api_ref(api_ref)
         if not transaction:
+            #raise a 404 error if the transaction is not found
             logger.error(f"Transaction with api_ref {api_ref} not found.")
-            # Log and return to prevent disruption but skip further processing
+            raise HTTPException(status_code=404, detail=f"Transaction with api_ref {api_ref} not found.")
         else:
             if api_ref.startswith("WALLET_"):
-                # TODO: Fetch the user’s wallet and update balance
-                wallet = None  # Placeholder for wallet
-                if wallet:
-                    # TODO: Increase wallet balance by `amount`
-                    logger.info(f"Wallet balance updated with {amount} for user ID {transaction.user_id}")
-                else:
-                    logger.error(f"Wallet not found for user ID {transaction.user_id}")
+                # Fetch the user’s wallet and update balance
+                await WalletRepo.update_wallet_balance(transaction.wallet_id, amount)
+                
+                #activate the subscription 
+                await assign_subscription_from_transaction(transaction)
+                # Update transaction status to "SUCCESSFUL" and add `invoice_id` for tracking
+                await update_transaction_status(transaction.id, TransactionStatus.SUCCESSFUL.value, transaction_id)
 
             elif api_ref.startswith("SUB_"):
                 # Assign the subscription using the new utility

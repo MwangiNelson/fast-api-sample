@@ -7,3 +7,5 @@ myenv/
 amuaenv/
 app.log\
 credentials.json
+
+.vscode/
