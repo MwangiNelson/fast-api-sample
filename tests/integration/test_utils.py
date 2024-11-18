@@ -71,7 +71,8 @@ async def seed_roles_locally(session):
     # Add roles required for tests if not already present
     if "RegularUser" not in existing_role_names:
         regular_user_role = Role(role_name="RegularUser", permissions={
-            "billing": ["view_own", "update_billing_info_own", "delete_billing_info_own"]
+            "billing": ["view_own", "update_billing_info_own", "delete_billing_info_own"],
+            "wallet": ["view_balance_own", "deposit_funds_own"]
         })
         roles_to_add.append(regular_user_role)
 
@@ -81,7 +82,8 @@ async def seed_roles_locally(session):
     
     if "CorporateAdmin" not in existing_role_names:
         corporate_admin_role = Role(role_name="CorporateAdmin", permissions={
-            "billing": ["create_billing_info_own", "view_own", "update_billing_info_own", "delete_billing_info_own"]
+            "billing": ["create_billing_info_own", "view_own", "update_billing_info_own", "delete_billing_info_own"],
+            "wallet": ["view_balance_own", "deposit_funds_own"]
         })
         roles_to_add.append(corporate_admin_role)
 
@@ -197,6 +199,40 @@ async def seed_subscription_types(session):
             ]), 
             "description": "Premium plan with full access to all features.",
             "is_corporate": False, 
+            "is_active": True
+        },
+        {
+            "name": "CORPORATE_PAYG", 
+            "amount": 0, 
+            "duration_in_days": 3650, 
+            "page_limit": 5, 
+            "report_limit": 5, 
+            "upload_frequency": "monthly", 
+            "features": json.dumps([
+                "Limited access to basic features",
+                "Monthly report summary",
+                "Limited page analysis"
+            ]), 
+            "description": "Corporate pay-as-you-go plan with basic access to limited features.",
+            "is_corporate": True,
+            "is_active": True
+        },
+
+        {
+            "name": "PAY_AS_YOU_GO",
+            "amount": 0,
+            "duration_in_days": 3650,
+            "page_limit": 5,
+            "report_limit": 5,
+            "upload_frequency": "monthly",
+            "features": json.dumps([
+                "Limited access to basic features",
+                "Monthly report summary",
+                "Limited page analysis"
+            ]),
+
+            "description": "Pay-as-yougo plan with basic access to limited features.",
+            "is_corporate": False,
             "is_active": True
         }
     ]

@@ -135,3 +135,25 @@ class SubscriptionRepo(BaseRepo):
         except Exception as e:
             print(f"The following error occurred: {e}")
             raise HTTPException(status_code=500, detail="An unexpected error occurred.")
+
+
+
+    @classmethod
+    @db_error_handler
+    async def get_by_user_id_and_type(cls, user_id: int, subscription_type_name: str) -> Subscription | None:
+        """
+        Retrieves a specific subscription type for a user.
+
+        Args:
+            user_id (int): The ID of the user whose subscription is to be retrieved.
+            subscription_type_name (str): The name of the subscription type (e.g., 'pay_as_you_go').
+
+        Returns:
+            Subscription | None: The matching subscription or None if not found.
+        """
+        query = select(Subscription).join(SubscriptionType).where(
+            Subscription.user_id == user_id,
+            SubscriptionType.name == subscription_type_name
+        )
+        result = await db.execute(query)
+        return result.scalar_one_or_none()

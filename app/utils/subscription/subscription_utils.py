@@ -97,7 +97,7 @@ async def assign_subscription_from_transaction(transaction: Transaction) -> Subs
         id=subscription.id,
         start_date=start_date,
         end_date=end_date,
-        status=SubscriptionStatus.PENDING.value
+        status=SubscriptionStatus.ACTIVE.value
     )
     
     logger.info(f"Subscription activated successfully for user ID {subscription.user_id}")
