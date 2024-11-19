@@ -5,7 +5,7 @@ from sqlalchemy.exc import SQLAlchemyError
 import logging
 from typing import Optional
 
-from ...schemas import SubscriptionTypeSchema
+from ...schemas import SubscriptionSchema, SubscriptionTypeSchema, TokenDataSchema
 from ...repositories.subscription_repository import SubscriptionRepo
 
 logger = logging.getLogger(__name__)
@@ -43,3 +43,39 @@ async def get_all_subscription_types(is_corporate: Optional[bool] = None) -> dic
         # Log any other unexpected errors
         logger.error(f"Unexpected error while fetching subscription types: {str(e)}")
         raise HTTPException(status_code=500, detail="An unexpected error occurred while fetching subscription types.")
+
+
+async def get_active_subscriptions(current_user: TokenDataSchema) -> dict[str, List[SubscriptionSchema]]:
+    """
+    Fetches all active subscriptions for a user.
+
+    Args:
+
+        current_user (TokenDataSchema): The current user.
+    Returns:
+        dict[str, List[SubscriptionSchema]]: A dictionary containing a list of all active subscriptions.
+
+    Raises:
+        HTTPException: If there's an error fetching the active subscriptions.
+    """
+    try:
+        user_id = current_user.user_id
+        subscriptions = await SubscriptionRepo.get_active_subscription(user_id)
+
+        # Convert SQLAlchemy objects to Pydantic schema format
+        subscriptions_data = []
+        for subscription in subscriptions:
+            subscriptions_data.append(SubscriptionSchema.from_orm(subscription))
+
+        return {"subscriptions": subscriptions_data}
+    
+    except SQLAlchemyError as e:
+        # Log the specific database error
+        logger.error(f"Database error while fetching active subscriptions: {str(e)}")
+        raise HTTPException(status_code=500, detail="A database error occurred while fetching active subscriptions.")
+    
+    except Exception as e:
+        # Log any other unexpected errors
+        logger.error(f"Unexpected error while fetching active subscriptions: {str(e)}")
+        raise HTTPException(status_code=500, detail=f"An unexpected error occurred while fetching active subscriptions: {str(e)}")
+

@@ -329,3 +329,24 @@ class BillingDetailsRead(BillingDetailsBase):
     created_at: datetime
     updated_at: datetime
     model_config = ConfigDict(from_attributes=True)
+
+class SubscriptionStatus(Enum):
+    ACTIVE = "active"
+    INACTIVE = "inactive"
+    CANCELLED = "cancelled"
+    EXPIRED = "expired"
+    PENDING = "pending"
+
+class SubscriptionSchema(BaseModel):
+    id: int
+    user_id: int
+    corporate_id: Optional[int] = None
+    subscription_type_id: int
+    billing_details_id: Optional[int] = None
+    start_date: datetime
+    end_date: datetime
+    status: str
+    created_at: datetime
+    updated_at: datetime
+
+    model_config = ConfigDict(from_attributes=True)
