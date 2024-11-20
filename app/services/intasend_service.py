@@ -41,6 +41,40 @@ def initiate_payment(email, amount, api_ref= None, currency="KES"):
         logger.error(f"Failed to initiate payment: {str(e)}")
         raise
 
+async def mpesa_stk_push(phone_number: str, email: str, amount: float, narrative: str = "Wallet Deposit") -> dict:
+    """
+    Initiates an M-Pesa STK Push for wallet deposit using the IntaSend SDK.
+    
+    Args:
+        phone_number (str): The user's phone number (e.g., "2547xxxxxxxx").
+        email (str): The user's email address.
+        amount (float): Amount to be deposited.
+        narrative (str): Reason for deposit.
+
+    Returns:
+        dict: Response data including the transaction reference.
+
+    Raises:
+        HTTPException: If the SDK call fails.
+    """
+    try:
+        logger.info(f"Initiating M-Pesa STK Push: {phone_number}, {email}, Amount: {amount}")
+        response = service.collect.mpesa_stk_push(
+            phone_number=phone_number,
+            email=email,
+            amount=amount,
+            narrative=narrative
+        )
+        logger.info(f"M-Pesa STK Push successful: {response}")
+        return response
+    except Exception as e:
+        logger.error(f"Failed to initiate M-Pesa STK Push: {str(e)}")
+        raise HTTPException(
+            status_code=500,
+            detail="Failed to initiate M-Pesa STK Push."
+        )
+    
+
 async def create_intasend_customer(email: str, first_name: str, last_name: str, reference: str) -> str:
     """
     Creates a customer in IntaSend.
@@ -148,7 +182,8 @@ async def subscribe_to_intasend_plan(customer_id: str, plan_id: str, reference: 
         "customer_id": customer_id,
         "plan_id": plan_id,
         "reference": reference,
-        "start_date": start_date
+        "start_date": start_date,
+        "redirect_url": config("REDIRECT_URL", default="")
     }
     headers = {
         "accept": "application/json",

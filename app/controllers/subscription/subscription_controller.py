@@ -26,7 +26,9 @@ async def create_subscription_payment(subscription_type_id: int, current_user:To
     """
     Initiates a payment for a subscription and returns the checkout URL and token.
     """
+    
     try:
+        
         # Fetch subscription type the user wants to subscribe to
         subscription_type = await SubscriptionTypeRepo.get_by_id(subscription_type_id)
         if not subscription_type:
@@ -34,8 +36,9 @@ async def create_subscription_payment(subscription_type_id: int, current_user:To
                 status_code=status.HTTP_404_NOT_FOUND,
                 detail="Subscription type not found"
             )
-        existing_subscriptions = await SubscriptionRepo.get_active_subscription(current_user.user_id)
+        
         # Check if user already has a subscription of the same type
+        existing_subscriptions = await SubscriptionRepo.get_active_subscription(current_user.user_id)
         if any(sub.subscription_type_id == subscription_type.id for sub in existing_subscriptions):
             raise HTTPException(
                 status_code=status.HTTP_409_CONFLICT,
@@ -51,14 +54,18 @@ async def create_subscription_payment(subscription_type_id: int, current_user:To
 
         # Validate user access
         access_type = validate_subscription_access(current_user, subscription_type)
+
         # Retrieve or create billing and wallet details for the user
         billing_details = await BillingRepo.get_by_user_id(current_user.user_id, single=True)
+
         if not billing_details:
             raise HTTPException(status_code=404, detail="Billing details are required to subscribe.")
+
         wallet = await WalletRepo.get_or_create_wallet(
-            user_id=current_user.user_id if access_type == "individual" else None,
+            user_id=current_user.user_id,
             corporate_id=current_user.corporate_id if access_type == "corporate" else None
         )
+
         user = await UserRepo.get_by_id(current_user.user_id)
         if not user:
             raise HTTPException(
@@ -92,7 +99,7 @@ async def create_subscription_payment(subscription_type_id: int, current_user:To
             await commit_rollback()
 
         # Subscribe user to IntaSend plan
-        api_ref = f"SUB_{uuid.uuid4()}"  # Unique reference for tracking
+        api_ref = f"SUB_{uuid.uuid4()}"
         intasend_subscription = await subscribe_to_intasend_plan(
             customer_id=user.intasend_customer_id,
             plan_id=subscription_type.intasend_plan_id,
