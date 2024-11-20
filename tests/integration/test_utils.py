@@ -8,6 +8,7 @@ from app.models.role import Role
 from app.main import app
 from app.models.user import User
 from app.models.kyc_document import DocumentType
+from app.models.subscription import Subscription
 from app.models.subscription_type import SubscriptionType
 from datetime import datetime, timedelta
 from app.schemas import SubscriptionTypeEnum, UserRole
@@ -149,6 +150,39 @@ async def seed_user_with_unverified_email(session, expired=False, verified=False
     print(f"User created with id: {user_data.id}and email: {user_data.email} and reset code: {user_data.reset_code}")
     return user_data
 
+
+async def seed_subscription(session, user_id=None, corporate_id=None, subscription_type_id=None, billing_id=None):
+    """
+    Seed a subscription for a user or corporate.
+    """
+    # await seed subtype
+    await seed_subscription_types(session)
+    subscription_type_id = 2
+
+    # Insert the subscription
+    subscription_data = {
+        "user_id": user_id,
+        "corporate_id": corporate_id,
+        "subscription_type_id": subscription_type_id,
+        "billing_details_id": billing_id,
+        "start_date": datetime.now(),
+        "end_date": datetime.now() + timedelta(days=30),
+        "status": "ACTIVE",
+        "updated_at": datetime.now()
+    }
+
+    insert_subscription_query = text("""
+        INSERT INTO subscriptions (
+            user_id, corporate_id, subscription_type_id, billing_details_id, start_date, end_date, status, updated_at
+        )
+        VALUES (
+            :user_id, :corporate_id, :subscription_type_id, :billing_details_id, :start_date, :end_date, :status, :updated_at
+        )
+    """)
+
+    await session.execute(insert_subscription_query, subscription_data)
+    await session.commit()
+    return subscription_data
 
 async def seed_subscription_types(session):
     """Seed subscription types into the database."""
@@ -349,13 +383,19 @@ async def seed_billing(session, user_id=None, corporate_id=None):
         "user_id": user_id,
         "corporate_id": corporate_id,
         "billing_name": "John Doe",
-        "billing_address": "123 Billing Lane, Billing City"
+        "street": "123 Billing Lane",
+        "city": "Billing City",
+        "country": "Billing Country",
+        "postal_code": "00100",
+        "state": "Billing State"
     }
 
     insert_billing_query = text("""
-        INSERT INTO billing_details (id, user_id, corporate_id, billing_name, billing_address)
-        VALUES (:id, :user_id, :corporate_id, :billing_name, :billing_address)
+        INSERT INTO billing_details (id, user_id, corporate_id, billing_name, street, city, country, postal_code, state)
+        VALUES (:id, :user_id, :corporate_id, :billing_name, :street, :city, :country, :postal_code, :state)
     """)
+
+
 
     await session.execute(insert_billing_query, billing_data)
     await session.commit()
