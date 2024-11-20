@@ -93,3 +93,34 @@ async def create_wallet_deposit(current_user: TokenDataSchema, amount: float):
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail="An unexpected error occurred during wallet deposit."
         )
+
+
+async def get_wallet_balance(current_user: TokenDataSchema):
+    """
+    Fetches the current wallet balance for the current user.
+    If the wallet does not exist, it will not be created.
+    """
+    try:
+        corporate_id = current_user.corporate_id if current_user.corporate_id else None
+
+        current_user_id = current_user.user_id if current_user.user_id else None
+        if not current_user_id:
+            raise HTTPException(status_code=404, detail="User not found.")
+
+        # Check for wallet existence without creating it
+        wallet = await WalletRepo.get_or_create_wallet(user_id=current_user_id, corporate_id=corporate_id, create_if_not_exists=False)
+
+        if not wallet:
+            raise HTTPException(status_code=404, detail="User does not have an active wallet.")
+
+        return wallet.balance
+
+    except HTTPException as e:
+        logger.error(f"HTTP error while fetching wallet balance: {e.detail}")
+        raise
+    except Exception as e:
+        logger.error(f"An unexpected error occurred while fetching wallet balance: {str(e)}")
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail="An unexpected error occurred while fetching wallet balance."
+        )
