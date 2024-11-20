@@ -51,7 +51,6 @@ async def deposit_to_wallet(response: Response, amount: float, current_user: Tok
         summary="Fetches the current wallet balance for the current user.",
         status_code=status.HTTP_200_OK
         )
-# @role_permission_required(["RegularUser", "CorporateAdmin"], "wallet", "view_wallet_balance_own")
 async def get_wallet_balance_route(response: Response, current_user: TokenDataSchema = Depends(get_current_user)):
     """
     Route to fetch the current wallet balance for the current user.
