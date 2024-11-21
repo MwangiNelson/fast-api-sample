@@ -45,7 +45,15 @@ async def get_all_subscription_types(response: Response, is_corporate: Optional[
     
 
 #get all subscriptions belonging to a user
-@router.get('/subscriptions', response_model=ResponseSchema, status_code=status.HTTP_200_OK)
+@router.get('/subscriptions',
+            response_model=ResponseSchema,
+            responses = {
+                **subscription_responses.subscription_not_found_response,
+                **subscription_responses.no_active_subscription_response,
+                **subscription_responses.subscription_response,
+                **subscription_responses.subscription_internal_server_error_response
+            },
+            status_code=status.HTTP_200_OK)
 async def get_user_active_subscriptions(response: Response,  current_user: TokenDataSchema = Depends(get_current_user)):
     """
     This route fetches all active subscriptions belonging to a user

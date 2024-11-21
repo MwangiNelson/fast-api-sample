@@ -30,7 +30,7 @@ class Subscription(Base):
     end_date: Mapped[datetime] = mapped_column(TIMESTAMP, nullable=True)
     status: Mapped[SubscriptionStatus] = mapped_column(Enum(SubscriptionStatus), default=SubscriptionStatus.ACTIVE.value)
     created_at: Mapped[datetime] = mapped_column(TIMESTAMP, server_default=text('CURRENT_TIMESTAMP'))
-    updated_at: Mapped[Optional[datetime]] = mapped_column(TIMESTAMP, nullable=True)
+    updated_at: Mapped[Optional[datetime]] = mapped_column(TIMESTAMP, server_default=text('CURRENT_TIMESTAMP'), onupdate=datetime.now)
 
     # define relationship with the other tables
     subscription_type = relationship("SubscriptionType", back_populates="subscription")
