@@ -67,3 +67,4 @@ wallet_balance_response = {
         }
     }
 }
+
