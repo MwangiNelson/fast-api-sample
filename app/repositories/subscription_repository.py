@@ -154,9 +154,9 @@ class SubscriptionRepo(BaseRepo):
     
     @classmethod
     @db_error_handler
-    async def get_subscription_with_type(cls, subscription_id: int) -> Optional[Subscription]:
+    async def get_subscription_by_id_with_type(cls, subscription_id: int) -> Optional[Subscription]:
         """
-        Fetches a subscription along with its type information in a single query.
+        Fetches a subscription using its ID along with its type information in a single query.
         
         Args:
             subscription_id (int): The subscription ID.

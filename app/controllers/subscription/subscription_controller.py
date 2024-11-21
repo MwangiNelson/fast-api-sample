@@ -1,6 +1,10 @@
 from datetime import datetime, timedelta, timezone
 import uuid
+
+from fastapi import HTTPException, status
+
 from app.config import commit_rollback, db
+from app.helpers.logging_config import get_logger
 from app.models.subscription import SubscriptionStatus
 from app.models.transaction import TransactionType
 from app.repositories.billing_repository import BillingRepo
@@ -9,15 +13,15 @@ from app.repositories.subscription_type_repo import SubscriptionTypeRepo
 from app.repositories.transaction_repository import TransactionRepo
 from app.repositories.user_repository import UserRepo
 from app.repositories.wallet_repository import WalletRepo
-from app.schemas import SubscriptionTypeEnum, TokenDataSchema
-from app.services.intasend_service import create_intasend_customer, create_intasend_plan, initiate_payment, subscribe_to_intasend_plan, unsubscribe_from_plan
-from app.helpers.logging_config import get_logger
-from fastapi import HTTPException, status
-from app.utils.config.subscription_type_config import calculate_frequency_and_unit
-from app.utils.subscription.subscription_utils import (
-    handle_free_subscription,
-    validate_subscription_access
+from app.schemas import TokenDataSchema
+from app.services.intasend_service import (
+    create_intasend_customer,
+    create_intasend_plan,
+    subscribe_to_intasend_plan,
+    unsubscribe_from_plan
 )
+from app.utils.config.subscription_type_config import calculate_frequency_and_unit
+from app.utils.subscription.subscription_utils import validate_subscription_access
 
 logger = get_logger(__name__)
 
@@ -154,7 +158,7 @@ async def cancel_subscription(subscription_id: int, current_user: TokenDataSchem
     """
     try:
         # Get subscription with type in a single query
-        subscription = await SubscriptionRepo.get_subscription_with_type(subscription_id)
+        subscription = await SubscriptionRepo.get_subscription_by_id_with_type(subscription_id)
         if not subscription:
             raise HTTPException(
                 status_code=404,
@@ -177,7 +181,6 @@ async def cancel_subscription(subscription_id: int, current_user: TokenDataSchem
                 )
 
             intasend_result = await unsubscribe_from_plan(subscription.intasend_subscription_id)
-            logger.info(f"Successfully cancelled IntaSend subscription: {subscription.intasend_subscription_id}")
         else:
             intasend_result = None
             logger.info("Non-recurring subscription - no IntaSend cancellation needed")
