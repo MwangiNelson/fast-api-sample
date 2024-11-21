@@ -110,9 +110,6 @@ async def get_wallet_balance(current_user: TokenDataSchema):
         # Check for wallet existence without creating it
         wallet = await WalletRepo.get_or_create_wallet(user_id=current_user_id, corporate_id=corporate_id)
 
-        if not wallet:
-            raise HTTPException(status_code=404, detail="User does not have an active wallet.")
-
         return wallet.balance
 
     except HTTPException as e:
