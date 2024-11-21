@@ -78,7 +78,7 @@ async def create_subscription_with_payment(
     response_model=ResponseSchema,
     responses={
         **unsubscribe_success_response,
-        **subscription_cancellation_error_responses
+        **subscription_cancellation_error_responses,
         **subscription_not_found_response,
         **forbidden_access_response,
         **unexpected_server_error_response
