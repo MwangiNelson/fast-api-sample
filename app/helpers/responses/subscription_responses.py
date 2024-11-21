@@ -165,3 +165,78 @@ sub_conflict_response = {
         }
     }
 }
+
+# Add this new response for successful unsubscribe
+unsubscribe_success_response = {
+    200: {
+        "description": "Subscription Successfully Cancelled",
+        "content": {
+            "application/json": {
+                "example": {
+                    "status": "success",
+                    "message": "Subscription cancelled successfully.",
+                    "data": {
+                        "message": "Subscription cancelled successfully",
+                        "subscription_details": {
+                            "id": 123,
+                            "type": "Premium Plan",
+                            "status": "CANCELLED",
+                            "end_date": "2024-03-21T10:00:00Z",
+                            "intasend_details": {
+                                "subscription_id": "MRLD7QG",
+                                "customer": {
+                                    "customer_id": "7PQW9QL",
+                                    "email": "user@example.com",
+                                    "first_name": "John",
+                                    "last_name": "Doe",
+                                    "reference": "CUST_123"
+                                },
+                                "plan": {
+                                    "name": "Premium Plan",
+                                    "plan_id": "9NR58RJ",
+                                    "frequency": 1,
+                                    "frequency_unit": "M",
+                                    "billing_cycles": 11,
+                                    "currency": "KES",
+                                    "amount": "1000.00"
+                                },
+                                "status": "CANCELED",
+                                "completed_cycles": 1,
+                                "updated_at": "2024-03-21T10:00:00Z"
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+# Add this for subscription cancellation specific errors
+subscription_cancellation_error_responses = {
+    400: {
+        "description": "Invalid Subscription Cancellation Request",
+        "content": {
+            "application/json": {
+                "examples": {
+                    "inactive_subscription": {
+                        "summary": "Subscription Not Active",
+                        "value": {
+                            "status": "error",
+                            "message": "Only active subscriptions can be cancelled",
+                            "data": None
+                        }
+                    },
+                    "missing_intasend_id": {
+                        "summary": "Missing IntaSend Subscription ID",
+                        "value": {
+                            "status": "error",
+                            "message": "IntaSend subscription ID not found for this recurring subscription",
+                            "data": None
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

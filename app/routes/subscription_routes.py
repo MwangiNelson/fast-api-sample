@@ -12,7 +12,9 @@ from app.helpers.responses.subscription_responses import (
     forbidden_access_response,
     unexpected_server_error_response,
     billing_info_missing_response,
-    sub_conflict_response
+    sub_conflict_response,
+    unsubscribe_success_response,
+    subscription_cancellation_error_responses
 )
 from app.repositories.auth_repository import get_current_user, role_permission_required
 from app.schemas import ResponseSchema
@@ -75,7 +77,8 @@ async def create_subscription_with_payment(
     "/{subscription_id}/unsubscribe",
     response_model=ResponseSchema,
     responses={
-        **combined_success_response,
+        **unsubscribe_success_response,
+        **subscription_cancellation_error_responses
         **subscription_not_found_response,
         **forbidden_access_response,
         **unexpected_server_error_response
