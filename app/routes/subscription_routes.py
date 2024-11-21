@@ -1,5 +1,5 @@
 from fastapi import APIRouter, Depends, HTTPException, Response, status
-from app.controllers.subscription.subscription_controller import create_subscription_payment
+from app.controllers.subscription.subscription_controller import cancel_subscription, create_subscription_payment
 from app.helpers.logging_config import get_logger
 from app.helpers import ApiResponse
 from app.helpers.responses.subscription_responses import (
@@ -67,5 +67,49 @@ async def create_subscription_with_payment(
         logger.error(f"An error occurred while creating subscription payment: {e}")
         return ApiResponse.create_response(
             message="An error occurred while creating subscription payment.",
+            status="error"
+        )
+    
+@role_permission_required(["RegularUser", "CorporateAdmin"], "subscriptions", "cancel_own")
+@router.post(
+    "/{subscription_id}/unsubscribe",
+    response_model=ResponseSchema,
+    responses={
+        **combined_success_response,
+        **subscription_not_found_response,
+        **forbidden_access_response,
+        **unexpected_server_error_response
+    },
+    status_code=status.HTTP_200_OK,
+    summary="Cancel Subscription"
+)
+async def unsubscribe_from_subscription(
+    subscription_id: int,
+    response: Response,
+    current_user = Depends(get_current_user),
+):
+    """
+    Route to cancel an existing subscription.
+    """
+    try:
+        result = await cancel_subscription(subscription_id, current_user)
+        
+        return ApiResponse.create_response(
+            message="Subscription cancelled successfully.",
+            status="success",
+            data=result
+        )
+    except HTTPException as e:
+        response.status_code = e.status_code
+        logger.error(f"HTTP error: {e}")
+        return ApiResponse.create_response(
+            message=e.detail,
+            status="error"
+        )
+    except Exception as e:
+        response.status_code = 500
+        logger.error(f"An error occurred while cancelling subscription: {e}")
+        return ApiResponse.create_response(
+            message="An error occurred while cancelling subscription.",
             status="error"
         )

@@ -107,11 +107,23 @@ async def create_intasend_customer(email: str, first_name: str, last_name: str, 
     async with httpx.AsyncClient() as client:
         try:
             response = await client.post(url, json=payload, headers=headers)
-            response.raise_for_status()
-            return response.json().get("customer_id")
+            await response.aread()  # Ensures response is fully read
+            await response.raise_for_status()
+            
+            data = response.json()
+            customer_id = data.get("customer_id")
+            if not customer_id:
+                raise ValueError("No customer_id in response")
+            return customer_id
         except httpx.HTTPStatusError as e:
             logger.error(f"Failed to create IntaSend customer: {e.response.text}")
             raise HTTPException(status_code=e.response.status_code, detail="Failed to create customer in IntaSend.")
+        except (ValueError, AttributeError) as e:
+            logger.error(f"Invalid response from IntaSend: {str(e)}")
+            raise HTTPException(
+                status_code=500,
+                detail="Invalid response from IntaSend."
+            ) from e
         except Exception as e:
             logger.error(f"Unexpected error while creating IntaSend customer: {str(e)}")
             raise HTTPException(status_code=500, detail="Unexpected error occurred while creating customer in IntaSend.")
@@ -152,14 +164,33 @@ async def create_intasend_plan(name: str, currency: str, frequency: int, frequen
     async with httpx.AsyncClient() as client:
         try:
             response = await client.post(url, json=payload, headers=headers)
-            response.raise_for_status()
-            return response.json().get("plan_id")
+            await response.aread()  # Ensures response is fully read
+            await response.raise_for_status()
+            
+            data = response.json()
+            plan_id = data.get("plan_id")
+            if not plan_id:
+                raise ValueError("No plan_id in response")
+            return plan_id
+            
         except httpx.HTTPStatusError as e:
             logger.error(f"Failed to create IntaSend plan: {e.response.text}")
-            raise HTTPException(status_code=e.response.status_code, detail="Failed to create subscription plan in IntaSend.")
+            raise HTTPException(
+                status_code=e.response.status_code,
+                detail="Failed to create subscription plan in IntaSend."
+            ) from e
+        except (ValueError, AttributeError) as e:
+            logger.error(f"Invalid response from IntaSend: {str(e)}")
+            raise HTTPException(
+                status_code=500,
+                detail="Invalid response from IntaSend."
+            ) from e
         except Exception as e:
             logger.error(f"Unexpected error while creating IntaSend plan: {str(e)}")
-            raise HTTPException(status_code=500, detail="Unexpected error occurred while creating subscription plan in IntaSend.")
+            raise HTTPException(
+                status_code=500,
+                detail="Unexpected error occurred while creating subscription plan in IntaSend."
+            ) from e
 
 async def subscribe_to_intasend_plan(customer_id: str, plan_id: str, reference: str, start_date: str) -> Dict[str, str]:
     """
@@ -194,14 +225,74 @@ async def subscribe_to_intasend_plan(customer_id: str, plan_id: str, reference: 
     async with httpx.AsyncClient() as client:
         try:
             response = await client.post(url, json=payload, headers=headers)
-            response.raise_for_status()
+            await response.aread()  # Ensure response is fully read
+            await response.raise_for_status()
+            
+            data = response.json()
+            subscription_id = data.get("subscription_id")
+            setup_url = data.get("setup_url")
+            
+            if not subscription_id or not setup_url:
+                raise ValueError("Missing subscription_id or setup_url in response")
+                
             return {
-                "subscription_id": response.json().get("subscription_id"),
-                "setup_url": response.json().get("setup_url")
+                "subscription_id": subscription_id,
+                "setup_url": setup_url
             }
+            
         except httpx.HTTPStatusError as e:
             logger.error(f"Failed to subscribe to IntaSend plan: {e.response.text}")
-            raise HTTPException(status_code=e.response.status_code, detail="Failed to subscribe to plan in IntaSend.")
+            raise HTTPException(
+                status_code=e.response.status_code,
+                detail="Failed to subscribe to plan in IntaSend."
+            ) from e
+        except (ValueError, AttributeError) as e:
+            logger.error(f"Invalid response from IntaSend: {str(e)}")
+            raise HTTPException(
+                status_code=500,
+                detail="Invalid response from IntaSend."
+            ) from e
         except Exception as e:
             logger.error(f"Unexpected error while subscribing to IntaSend plan: {str(e)}")
-            raise HTTPException(status_code=500, detail="Unexpected error occurred while subscribing to plan in IntaSend.")
+            raise HTTPException(
+                status_code=500,
+                detail="Unexpected error occurred while subscribing to plan in IntaSend."
+            ) from e
+
+async def unsubscribe_from_plan(subscription_id: str) -> Dict[str, any]:
+    """
+    Unsubscribes a customer from an IntaSend subscription plan.
+
+    Args:
+        subscription_id (str): The ID of the subscription to cancel.
+
+    Returns:
+        Dict[str, any]: Response data including subscription details.
+
+    Raises:
+        HTTPException: If the API request fails.
+    """
+    url = f"{INTASEND_BASE_URL}/subscriptions/{subscription_id}/unsubscribe/"
+    headers = {
+        "accept": "application/json",
+        "content-type": "application/json",
+        "Authorization": f"Bearer {INTASEND_SECRET_KEY}"
+    }
+
+    async with httpx.AsyncClient() as client:
+        try:
+            response = await client.post(url, headers=headers)
+            response.raise_for_status()
+            return response.json()
+        except httpx.HTTPStatusError as e:
+            logger.error(f"Failed to unsubscribe from plan: {e.response.text}")
+            raise HTTPException(
+                status_code=e.response.status_code, 
+                detail="Failed to unsubscribe from plan."
+            )
+        except Exception as e:
+            logger.error(f"Unexpected error while unsubscribing from plan: {str(e)}")
+            raise HTTPException(
+                status_code=500, 
+                detail="Unexpected error occurred while unsubscribing from plan."
+            )

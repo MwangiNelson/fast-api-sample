@@ -10,7 +10,7 @@ from app.repositories.transaction_repository import TransactionRepo
 from app.repositories.user_repository import UserRepo
 from app.repositories.wallet_repository import WalletRepo
 from app.schemas import SubscriptionTypeEnum, TokenDataSchema
-from app.services.intasend_service import create_intasend_customer, create_intasend_plan, initiate_payment, subscribe_to_intasend_plan
+from app.services.intasend_service import create_intasend_customer, create_intasend_plan, initiate_payment, subscribe_to_intasend_plan, unsubscribe_from_plan
 from app.helpers.logging_config import get_logger
 from fastapi import HTTPException, status
 from app.utils.config.subscription_type_config import calculate_frequency_and_unit
@@ -38,12 +38,11 @@ async def create_subscription_payment(subscription_type_id: int, current_user:To
             )
         
         # Check if user already has a subscription of the same type
-        existing_subscriptions = await SubscriptionRepo.get_active_subscription(current_user.user_id)
-        if any(sub.subscription_type_id == subscription_type.id for sub in existing_subscriptions):
+        if await SubscriptionRepo.has_active_subscription_of_type(current_user.user_id, subscription_type.id):
             raise HTTPException(
-                status_code=status.HTTP_409_CONFLICT,
-                detail="You already have an active subscription of this type."
-            )
+                    status_code=status.HTTP_409_CONFLICT,
+                    detail="You already have an active subscription of this type."
+                )
         
         if not subscription_type.is_recurring:
             logger.info(f"Non-recurring subscription detected. {subscription_type}")
@@ -139,3 +138,81 @@ async def create_subscription_payment(subscription_type_id: int, current_user:To
         logger.error(f"An error occurred while creating subscription payment: {e}")
         raise HTTPException(status_code=500, detail="An error occurred while creating subscription payment.")
     
+async def cancel_subscription(subscription_id: int, current_user: TokenDataSchema) -> dict:
+    """
+    Cancels a user's subscription both in the local system and IntaSend.
+
+    Args:
+        subscription_id (int): The subscription ID to cancel(local database).
+        current_user (TokenDataSchema): The currently authenticated user.
+
+    Returns:
+        dict: Details of the cancelled subscription.
+
+    Raises:
+        HTTPException: If the subscription cannot be cancelled or doesn't belong to the user.
+    """
+    try:
+        # Get subscription with type in a single query
+        subscription = await SubscriptionRepo.get_subscription_with_type(subscription_id)
+        if not subscription:
+            raise HTTPException(
+                status_code=404,
+                detail="Subscription not found"
+            )
+        
+        # Verify subscription is active and can be cancelled
+        if subscription.status.value != SubscriptionStatus.ACTIVE.value:
+            raise HTTPException(
+                status_code=400,
+                detail="Only active subscriptions can be cancelled"
+            )
+
+        # Handle IntaSend cancellation for recurring subscriptions
+        if subscription.subscription_type.is_recurring:
+            if not subscription.intasend_subscription_id:
+                raise HTTPException(
+                    status_code=400,
+                    detail="IntaSend subscription ID not found for this recurring subscription"
+                )
+
+            intasend_result = await unsubscribe_from_plan(subscription.intasend_subscription_id)
+            logger.info(f"Successfully cancelled IntaSend subscription: {subscription.intasend_subscription_id}")
+        else:
+            intasend_result = None
+            logger.info("Non-recurring subscription - no IntaSend cancellation needed")
+
+        # Update subscription status
+        updated_subscription = await SubscriptionRepo.update(
+            id=subscription_id,
+            status=SubscriptionStatus.CANCELLED.value,
+            end_date=datetime.now(timezone.utc)
+        )
+
+        logger.info(f"Successfully cancelled subscription {subscription_id} for user {current_user.user_id}")
+        
+        response_data = {
+            "message": "Subscription cancelled successfully",
+            "subscription_details": {
+                "id": updated_subscription.id,
+                "type": subscription.subscription_type.name,
+                "status": updated_subscription.status,
+                "end_date": updated_subscription.end_date.isoformat(),
+            }
+        }
+
+        # Adds IntaSend details if it was a recurring subscription
+        if intasend_result:
+            response_data["subscription_details"]["intasend_details"] = intasend_result
+
+        return response_data
+
+    except HTTPException as e:
+        logger.error(f"Failed to cancel subscription: {str(e)}")
+        raise
+    except Exception as e:
+        logger.error(f"Unexpected error while cancelling subscription: {str(e)}")
+        raise HTTPException(
+            status_code=500,
+            detail="An unexpected error occurred while cancelling the subscription."
+        )
