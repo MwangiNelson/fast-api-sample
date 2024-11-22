@@ -54,17 +54,17 @@ async def get_all_subscription_types(response: Response, is_corporate: Optional[
                 **subscription_responses.subscription_internal_server_error_response
             },
             status_code=status.HTTP_200_OK)
-async def get_user_active_subscriptions(response: Response,  current_user: TokenDataSchema = Depends(get_current_user)):
+async def get_user_active_subscriptions(response: Response, current_user: TokenDataSchema = Depends(get_current_user), status: Optional[str] = None):
     """
     This route fetches all active subscriptions belonging to a user
     """
 
     try:
-        data = await subscription_controller.get_active_subscriptions(current_user)
+        data = await subscription_controller.get_active_subscriptions(current_user, status=status)
         if data["subscriptions"] == []:
-            return ApiResponse.create_response(message="No active subscriptions found for this user", status="success",data=None)
+            return ApiResponse.create_response(message="No subscriptions found for this user", status="success",data=None)
 
-        return ApiResponse.create_response(data=data, message="All active subscriptions fetched successfully", status="success")
+        return ApiResponse.create_response(data=data, message="All subscriptions fetched successfully", status="success")
     except HTTPException as e:
         logger.error(f"An error occurred while fetching active subscriptions: {e}")
         response.status_code = e.status_code

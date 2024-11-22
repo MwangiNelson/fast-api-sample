@@ -19,7 +19,7 @@ async def test_get_active_subscriptions_success(mock_jwt_bearer_with_corporate_a
                 assert response.status_code == 200
                 response_json = response.json()
                 assert response_json['status'] == 'success'
-                assert response_json['message'] == 'All active subscriptions fetched successfully'
+                assert response_json['message'] == 'All subscriptions fetched successfully'
                 assert response_json['data'] != None
 
 
@@ -35,7 +35,7 @@ async def test_get_active_subscriptions_no_data(mock_jwt_bearer_with_corporate_a
             assert response.status_code == 200
             response_json = response.json()
             assert response_json['status'] == 'success'
-            assert response_json['message'] == 'No active subscriptions found for this user'
+            assert response_json['message'] == 'No subscriptions found for this user'
             assert response_json['data'] == None
 
 

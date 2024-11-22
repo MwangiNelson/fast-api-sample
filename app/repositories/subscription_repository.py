@@ -66,7 +66,8 @@ class SubscriptionRepo(BaseRepo):
 
     @classmethod
     @db_error_handler
-    async def get_active_subscription(cls, user_id: int) -> list[Subscription]:
+    #status defaults to active
+    async def get_active_subscription(cls, user_id: int, status: str = SubscriptionStatus.ACTIVE.value) -> list[Subscription]:
         """
         Fetches all active subscriptions for a user.
 
@@ -78,11 +79,14 @@ class SubscriptionRepo(BaseRepo):
         """
         query = select(Subscription).where(
             (Subscription.user_id == user_id) &
-            (Subscription.status == SubscriptionStatus.ACTIVE) &
             (Subscription.end_date > datetime.now(timezone.utc))
         )
-        result = (await db.execute(query)).scalars().all()
-        return result
+        
+        if status:
+            query = query.where(Subscription.status == status)
+
+        result = await db.execute(query)
+        return result.scalars().all()
 
         
     @classmethod

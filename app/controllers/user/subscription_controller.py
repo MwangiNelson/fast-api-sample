@@ -7,6 +7,7 @@ from typing import Optional
 
 from ...schemas import SubscriptionSchema, SubscriptionTypeSchema, TokenDataSchema
 from ...repositories.subscription_repository import SubscriptionRepo
+from app.models.subscription import SubscriptionStatus
 
 logger = logging.getLogger(__name__)
 
@@ -45,22 +46,21 @@ async def get_all_subscription_types(is_corporate: Optional[bool] = None) -> dic
         raise HTTPException(status_code=500, detail="An unexpected error occurred while fetching subscription types.")
 
 
-async def get_active_subscriptions(current_user: TokenDataSchema) -> dict[str, List[SubscriptionSchema]]:
+async def get_active_subscriptions(current_user: TokenDataSchema, status: str):
     """
-    Fetches all active subscriptions for a user.
-
-    Args:
-
-        current_user (TokenDataSchema): The current user.
-    Returns:
-        dict[str, List[SubscriptionSchema]]: A dictionary containing a list of all active subscriptions.
-
-    Raises:
-        HTTPException: If there's an error fetching the active subscriptions.
+    Fetches active subscriptions for the user based on the provided status.
     """
     try:
         user_id = current_user.user_id
-        subscriptions = await SubscriptionRepo.get_active_subscription(user_id)
+        # Validate the provided status
+        valid_statuses = [status.value for status in SubscriptionStatus]
+        if status and status not in valid_statuses:
+            logger.error(f"Invalid subscription status provided: {status}")
+            raise HTTPException(
+                status_code=400,
+                detail=f"Invalid subscription status provided. Accepted statuses are: {valid_statuses}"
+            )
+        subscriptions = await SubscriptionRepo.get_active_subscription(user_id=user_id, status=status)
 
         # Convert SQLAlchemy objects to Pydantic schema format
         subscriptions_data = []
