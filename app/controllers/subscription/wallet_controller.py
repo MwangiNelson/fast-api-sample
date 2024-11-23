@@ -97,26 +97,39 @@ async def create_wallet_deposit(current_user: TokenDataSchema, amount: float):
 
 async def get_wallet_balance(current_user: TokenDataSchema):
     """
-    Fetches the current wallet balance for the current user.
-    If the wallet does not exist, it will not be created.
+    Retrieves the current wallet balance for the specified user.
+    
+    If the user does not have an existing wallet, a new wallet will be created 
+    with an initial balance of zero. This ensures that the user always has a 
+    wallet available for transactions.
+
+    Args:
+        current_user (TokenDataSchema): The current user's token data, 
+        which includes user and corporate IDs.
+
+    Returns:
+        float: The current balance of the user's wallet.
+
+    Raises:
+        HTTPException: If the user is not found or if an unexpected error occurs.
     """
     try:
         corporate_id = current_user.corporate_id if current_user.corporate_id else None
-
         current_user_id = current_user.user_id if current_user.user_id else None
+        
         if not current_user_id:
             raise HTTPException(status_code=404, detail="User not found.")
 
-        # Check for wallet existence without creating it
+        # Attempt to retrieve the user's wallet; create one if it doesn't exist.
         wallet = await WalletRepo.get_or_create_wallet(user_id=current_user_id, corporate_id=corporate_id)
 
         return wallet.balance
 
     except HTTPException as e:
-        logger.error(f"HTTP error while fetching wallet balance: {e.detail}")
+        logger.error(f"HTTP error while fetching wallet balance for user {current_user_id}: {e.detail}")
         raise
     except Exception as e:
-        logger.error(f"An unexpected error occurred while fetching wallet balance: {str(e)}")
+        logger.error(f"An unexpected error occurred while fetching wallet balance for user {current_user_id}: {str(e)}")
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail="An unexpected error occurred while fetching wallet balance."
