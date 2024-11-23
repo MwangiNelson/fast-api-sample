@@ -46,7 +46,7 @@ async def test_get_active_subscriptions_error(mock_jwt_bearer_with_corporate_adm
         await seed_roles_locally(session_instance)
         await create_admin_locally(session_instance)
         mocker.patch('app.repositories.user_repository.db.session', session_instance)
-        mocker.patch('app.controllers.user.subscription_controller.SubscriptionRepo.get_active_subscription', side_effect=Exception('An error occurred'))
+        mocker.patch('app.controllers.user.subscription_controller.SubscriptionRepo.get_user_subscriptions', side_effect=Exception('An error occurred'))
         async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as ac:
             response = await ac.get("/user/subscriptions")
             assert response.status_code == 500

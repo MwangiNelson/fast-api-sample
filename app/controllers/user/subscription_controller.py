@@ -46,36 +46,48 @@ async def get_all_subscription_types(is_corporate: Optional[bool] = None) -> dic
         raise HTTPException(status_code=500, detail="An unexpected error occurred while fetching subscription types.")
 
 
-async def get_active_subscriptions(current_user: TokenDataSchema, status: str):
+async def get_user_subscriptions(current_user: TokenDataSchema, status: Optional[str] = None):
     """
-    Fetches active subscriptions for the user based on the provided status.
+    Fetches all subscriptions belonging to a user from the database based on the provided status.
     """
     try:
         user_id = current_user.user_id
-        # Validate the provided status
         valid_statuses = [status.value for status in SubscriptionStatus]
-        if status and status not in valid_statuses:
-            logger.error(f"Invalid subscription status provided: {status}")
-            raise HTTPException(
-                status_code=400,
-                detail=f"Invalid subscription status provided. Accepted statuses are: {valid_statuses}"
-            )
-        subscriptions = await SubscriptionRepo.get_active_subscription(user_id=user_id, status=status)
+        
+        # Convert string status to enum if provided
+        subscription_status = None
+        if status:
+            # Check if provided status is valid
+            if status.upper() not in [s.name for s in SubscriptionStatus]:
+                raise HTTPException(
+                    status_code=400,
+                    detail=f"Invalid subscription status provided. Accepted statuses are: {[s.name for s in SubscriptionStatus]}"
+                )
+            subscription_status = SubscriptionStatus[status.upper()]
 
-        # Convert SQLAlchemy objects to Pydantic schema format
-        subscriptions_data = []
-        for subscription in subscriptions:
-            subscriptions_data.append(SubscriptionSchema.from_orm(subscription))
+        subscriptions = await SubscriptionRepo.get_user_subscriptions(
+            user_id=user_id, 
+            status=subscription_status
+        )
+
+        subscriptions_data = [
+            SubscriptionSchema.from_orm(subscription) 
+            for subscription in subscriptions
+        ]
 
         return {"subscriptions": subscriptions_data}
     
+    except HTTPException:
+        raise
     except SQLAlchemyError as e:
-        # Log the specific database error
-        logger.error(f"Database error while fetching active subscriptions: {str(e)}")
-        raise HTTPException(status_code=500, detail="A database error occurred while fetching active subscriptions.")
-    
+        logger.error(f"Database error while fetching subscriptions: {str(e)}")
+        raise HTTPException(
+            status_code=500, 
+            detail="A database error occurred while fetching subscriptions."
+        )
     except Exception as e:
-        # Log any other unexpected errors
-        logger.error(f"Unexpected error while fetching active subscriptions: {str(e)}")
-        raise HTTPException(status_code=500, detail=f"An unexpected error occurred while fetching active subscriptions: {str(e)}")
-
+        logger.error(f"Unexpected error while fetching subscriptions: {str(e)}")
+        raise HTTPException(
+            status_code=500, 
+            detail="An unexpected error occurred while fetching subscriptions."
+        )

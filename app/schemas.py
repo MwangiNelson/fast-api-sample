@@ -330,6 +330,7 @@ class BillingDetailsRead(BillingDetailsBase):
     updated_at: datetime
     model_config = ConfigDict(from_attributes=True)
 
+
 class SubscriptionSchema(BaseModel):
     id: int
     user_id: int
