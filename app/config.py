@@ -1,12 +1,17 @@
 from decouple import config
+from contextlib import asynccontextmanager
 from sqlalchemy.ext.asyncio import create_async_engine, AsyncSession, async_sessionmaker
 from sqlalchemy.orm import DeclarativeBase
+import logging
+
+logger = logging.getLogger(__name__)
 
 
 DATABASE_URL = config("DATABASE_URL")
 SECRET_KEY = config("SECRET_KEY", default='default_secret_key')
 ALGORITHM = config("ALGORITHM", "HS256")
 ACCESS_TOKEN_VALIDITY = config("ACCESS_TOKEN_VALIDITY", 30)
+REFRESH_TOKEN_VALIDITY = config("REFRESH_TOKEN_VALIDITY", 30)
 
 
 class Base(DeclarativeBase):
@@ -32,6 +37,15 @@ class DatabaseSession:
         """Create all tables."""
         async with self.engine.begin() as conn:
             await conn.run_sync(Base.metadata.create_all)
+
+    async def new_session(self):
+        """Create a new independent session."""
+        # Creates a new session instance without altering the main session
+        session = async_sessionmaker(
+            self.engine, expire_on_commit=False, class_=AsyncSession
+        )()
+        return session
+    
 
 db = DatabaseSession()
 

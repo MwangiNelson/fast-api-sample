@@ -1,25 +1,87 @@
 from datetime import datetime
-from typing import Optional
-from sqlalchemy import Boolean, Integer, String, TIMESTAMP
+import logging
+from typing import Optional, List
+import json
+
+from sqlalchemy import Boolean, Integer, String, TIMESTAMP, text, select, JSON
+from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import relationship, Mapped, mapped_column
-from ..config import Base
-from sqlalchemy.sql import text
+
+from ..config import Base, commit_rollback, db
+from ..schemas import SubscriptionTypeEnum
+from ..utils.config.subscription_type_config import (
+    get_default_amount, get_default_duration, get_features, get_is_recurring,
+    get_page_limit, get_report_limit, get_upload_frequency, get_description
+)
+
+logger = logging.getLogger(__name__)
+logging.basicConfig(level=logging.INFO)
 
 class SubscriptionType(Base):
     """
-    Create the subscription types table.
+    Creates the subscription types table.
     """
     __tablename__ = 'subscription_types'
-    
+
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
     name: Mapped[str] = mapped_column(String(255), unique=True, index=True)
     amount: Mapped[int] = mapped_column(Integer)
     duration_in_days: Mapped[int] = mapped_column(Integer)
-    restriction_statement: Mapped[str] = mapped_column(String(255))
-    is_cooperate: Mapped[bool] = mapped_column(Boolean, default=False)
+    page_limit: Mapped[Optional[int]] = mapped_column(Integer)
+    report_limit: Mapped[Optional[int]] = mapped_column(Integer)
+    description: Mapped[str] = mapped_column(String(500))
+    upload_frequency: Mapped[Optional[str]] = mapped_column(String(50))
+    features: Mapped[str] = mapped_column(JSON)
+    is_corporate: Mapped[bool] = mapped_column(Boolean, default=False)
     is_active: Mapped[bool] = mapped_column(Boolean, default=True)
+    is_recurring: Mapped[bool] = mapped_column(Boolean, default=False)  # New field for recurring plans
+    intasend_plan_id: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)  # IntaSend plan ID
     created_at: Mapped[datetime] = mapped_column(TIMESTAMP, server_default=text('CURRENT_TIMESTAMP'))
-    updated_at: Mapped[datetime] = mapped_column(TIMESTAMP, server_default=text('CURRENT_TIMESTAMP'), server_onupdate=text('CURRENT_TIMESTAMP'))
+    updated_at: Mapped[datetime] = mapped_column(
+        TIMESTAMP, server_default=text('CURRENT_TIMESTAMP'), server_onupdate=text('CURRENT_TIMESTAMP')
+    )
 
     # Define relationship with the other tables
     subscription = relationship("Subscription", back_populates="subscription_type")
+
+    def __str__(self):
+        return f"SubscriptionType(name={self.name}, amount={self.amount}, duration_in_days={self.duration_in_days})"
+
+    def __repr__(self):
+        return f"<SubscriptionType(id={self.id}, name={self.name}, is_active={self.is_active})>"
+
+    @classmethod
+    async def get_or_create(cls, db: AsyncSession, type_enum: SubscriptionTypeEnum):
+        """Get existing subscription type by enum or create a new one with predefined restrictions."""
+        stmt = select(cls).filter_by(name=type_enum.value)
+        result = await db.execute(stmt)
+        existing_type = result.scalar_one_or_none()
+
+        if not existing_type:
+            is_corporate = type_enum.value.startswith("corporate")
+            
+            new_type = cls(
+                name=type_enum.value,
+                amount=get_default_amount(type_enum),
+                duration_in_days=get_default_duration(type_enum),
+                page_limit=get_page_limit(type_enum),
+                report_limit=get_report_limit(type_enum),
+                upload_frequency=get_upload_frequency(type_enum),
+                description=get_description(type_enum),
+                features=json.dumps(get_features(type_enum)),  # Convert list to JSON string
+                is_corporate=is_corporate,
+                is_recurring=get_is_recurring(type_enum)
+            )
+            db.add(new_type)
+            await commit_rollback()
+            return new_type
+        return existing_type
+
+    def set_features(self, features: List[str]):
+        """Set features as a JSON string."""
+        self.features = json.dumps(features)
+
+    def get_features(self) -> List[str]:
+        """Get features as a list of strings."""
+        return json.loads(self.features) if self.features else []
+
