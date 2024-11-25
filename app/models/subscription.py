@@ -4,17 +4,9 @@ from datetime import datetime
 from typing import Optional
 from ..config import Base
 from sqlalchemy.sql import text
-from enum import Enum as PyEnum
 from .subscription_type import SubscriptionType
 from .billing_detail import BillingDetails
-
-# ENUMs for subscription status
-class SubscriptionStatus(PyEnum):
-    ACTIVE = "active"
-    INACTIVE = "inactive"
-    CANCELLED = "cancelled"
-    EXPIRED = "expired"
-    PENDING = "pending"
+from ..schemas import SubscriptionStatus
 
 class Subscription(Base):
     """
@@ -30,6 +22,7 @@ class Subscription(Base):
     end_date: Mapped[datetime] = mapped_column(TIMESTAMP, nullable=True)
     status: Mapped[SubscriptionStatus] = mapped_column(Enum(SubscriptionStatus), default=SubscriptionStatus.ACTIVE.value)
     created_at: Mapped[datetime] = mapped_column(TIMESTAMP, server_default=text('CURRENT_TIMESTAMP'))
+    updated_at: Mapped[datetime] = mapped_column(TIMESTAMP, server_default=text('CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP'))
 
     # define relationship with the other tables
     subscription_type = relationship("SubscriptionType", back_populates="subscription")

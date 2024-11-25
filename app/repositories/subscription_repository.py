@@ -66,23 +66,28 @@ class SubscriptionRepo(BaseRepo):
 
     @classmethod
     @db_error_handler
-    async def get_active_subscription(cls, user_id: int) -> list[Subscription]:
+    async def get_user_subscriptions(cls, user_id: int, status: Optional[SubscriptionStatus] = None):
         """
-        Fetches all active subscriptions for a user.
+        Fetches all subscriptions belonging to a user from the database based on the provided status.
 
         Args:
             user_id (int): The ID of the user whose subscriptions are to be fetched.
 
         Returns:
-            list[Subscription]: A list of active subscriptions for the user, or an empty list if none are found.
+            list[Subscription]: A list of subscriptions for the user. based on the status provided if any
+            if active, it returns all active subscriptions that have not expired
+
         """
-        query = select(Subscription).where(
-            (Subscription.user_id == user_id) &
-            (Subscription.status == SubscriptionStatus.ACTIVE) &
-            (Subscription.end_date > datetime.now(timezone.utc))
-        )
-        result = (await db.execute(query)).scalars().all()
-        return result
+        query = select(Subscription).where(Subscription.user_id == user_id)
+        
+        if status:
+            query = query.where(Subscription.status == status)
+
+        if status == SubscriptionStatus.ACTIVE:
+            query = query.where(Subscription.end_date > datetime.now(timezone.utc))
+
+        result = await db.execute(query)
+        return result.scalars().all()
 
         
     @classmethod
@@ -101,7 +106,7 @@ class SubscriptionRepo(BaseRepo):
             HTTPException: If the user already has an active free subscription.
         """
         # Fetch active subscriptions for the user
-        active_subscriptions = await cls.get_active_subscription(user_id)
+        active_subscriptions = await cls.get_user_subscriptions(user_id)
         
         # Fetch the free subscription type using the enum
         free_subscription_type = await cls.get_subscription_type_by_name(SubscriptionTypeEnum.FREE.value)

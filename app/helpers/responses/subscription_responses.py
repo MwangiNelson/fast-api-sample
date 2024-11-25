@@ -174,3 +174,61 @@ sub_conflict_response = {
         }
     }
 }
+
+no_active_subscription_response = {
+    404: {
+        "description": "No Active Subscription Found",
+        "content": {
+            "application/json": {
+                "example": {
+                    "status": "error",
+                    "message": "No active subscription found for this user.",
+                    "data": None
+                }
+            }
+        }
+    }
+}
+
+#succes for active subscriptions
+subscription_response = {
+    200: {
+        "description": "Active Subscriptions Found",
+        "content": {
+            "application/json": {
+                "example": {
+                    "status": "success",
+                    "message": "All active subscriptions fetched successfully.",
+                    "data": {
+                        "subscriptions": [
+                            {
+                                "id": 1,
+                                "subscription_type_id": 1,
+                                "user_id": 1,
+                                "start_date": "2021-09-01",
+                                "end_date": "2021-10-01",
+                                "status": "active"
+                            }
+                        ]
+                    }
+                }
+            }
+        }
+    }
+}
+
+#500 for get active subscriptions
+subscription_internal_server_error_response = {
+    500: {
+        "description": "Internal Server Error",
+        "content": {
+            "application/json": {
+                "example": {
+                    "status": "error",
+                    "message": "An error occurred while fetching active subscriptions.",
+                    "data": None
+                }
+            }
+        }
+    }
+}
