@@ -48,3 +48,23 @@ wallet_deposit_unexpected_error_response = {
         }
     }
 }
+
+
+# wallet balance response
+wallet_balance_response = {
+    200: {
+        "description": "Wallet balance fetched successfully.",
+        "content": {
+            "application/json": {
+                "example": {
+                    "status": "success",
+                    "message": "Wallet balance fetched successfully.",
+                    "data": {
+                        "balance": 1000
+                    }
+                }
+            }
+        }
+    }
+}
+

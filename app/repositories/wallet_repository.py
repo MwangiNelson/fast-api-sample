@@ -31,9 +31,6 @@ class WalletRepo(BaseRepo):
         """
         if user_id is None and corporate_id is None:
             raise ValueError("Either user_id or corporate_id must be provided.")
-
-        logger.info(f"Retrieving or creating wallet: user_id={user_id}, corporate_id={corporate_id}")
-
         qry = select(Wallet)
         if user_id is not None:
             qry = qry.where(Wallet.user_id == user_id)

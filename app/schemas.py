@@ -5,6 +5,7 @@ from typing import Optional, Dict, Any, List
 from app.models.payment_methods import PaymentMethodType
 from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator, validator
 from app.models.corporate import VerificationStatus
+from enum import Enum as PyEnum
 
 class UserRole(Enum):
     """	
@@ -330,3 +331,30 @@ class BillingDetailsRead(BillingDetailsBase):
     created_at: datetime
     updated_at: datetime
     model_config = ConfigDict(from_attributes=True)
+
+class SubscriptionStatus(PyEnum):
+    """
+    Enum schema to represent the different subscription statuses.
+    """
+    ACTIVE = "active"
+    INACTIVE = "inactive"
+    CANCELLED = "cancelled"
+    EXPIRED = "expired"
+    PENDING = "pending"
+
+
+class SubscriptionSchema(BaseModel):
+    id: int
+    user_id: int
+    corporate_id: Optional[int] = None
+    subscription_type_id: int
+    billing_details_id: Optional[int] = None
+    start_date: datetime
+    end_date: datetime
+    status: SubscriptionStatus
+    created_at: datetime
+    updated_at: datetime
+
+    model_config = ConfigDict(from_attributes=True)
+
+

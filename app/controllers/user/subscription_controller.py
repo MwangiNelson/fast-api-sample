@@ -5,8 +5,9 @@ from sqlalchemy.exc import SQLAlchemyError
 import logging
 from typing import Optional
 
-from ...schemas import SubscriptionTypeSchema
+from ...schemas import SubscriptionSchema, SubscriptionTypeSchema, TokenDataSchema
 from ...repositories.subscription_repository import SubscriptionRepo
+from app.models.subscription import SubscriptionStatus
 
 logger = logging.getLogger(__name__)
 
@@ -43,3 +44,34 @@ async def get_all_subscription_types(is_corporate: Optional[bool] = None) -> dic
         # Log any other unexpected errors
         logger.error(f"Unexpected error while fetching subscription types: {str(e)}")
         raise HTTPException(status_code=500, detail="An unexpected error occurred while fetching subscription types.")
+
+
+async def get_user_subscriptions(current_user: TokenDataSchema, status: Optional[SubscriptionStatus] = None) -> dict[str, List[SubscriptionSchema]]:
+    """
+    Fetches all subscriptions belonging to a user from the database based on the provided status.
+    """
+    try:
+        user_id = current_user.user_id        
+        subscriptions = await SubscriptionRepo.get_user_subscriptions(user_id=user_id, status=status)
+
+        subscriptions_data = [
+            SubscriptionSchema.from_orm(subscription) 
+            for subscription in subscriptions
+        ]
+
+        return {"subscriptions": subscriptions_data}
+    
+    except HTTPException:
+        raise
+    except SQLAlchemyError as e:
+        logger.error(f"Database error while fetching subscriptions: {str(e)}")
+        raise HTTPException(
+            status_code=500, 
+            detail="A database error occurred while fetching subscriptions."
+        )
+    except Exception as e:
+        logger.error(f"Unexpected error while fetching subscriptions: {str(e)}")
+        raise HTTPException(
+            status_code=500, 
+            detail="An unexpected error occurred while fetching subscriptions."
+        )
