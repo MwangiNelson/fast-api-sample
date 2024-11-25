@@ -46,29 +46,13 @@ async def get_all_subscription_types(is_corporate: Optional[bool] = None) -> dic
         raise HTTPException(status_code=500, detail="An unexpected error occurred while fetching subscription types.")
 
 
-async def get_user_subscriptions(current_user: TokenDataSchema, status: Optional[str] = None):
+async def get_user_subscriptions(current_user: TokenDataSchema, status: Optional[SubscriptionStatus] = None) -> dict[str, List[SubscriptionSchema]]:
     """
     Fetches all subscriptions belonging to a user from the database based on the provided status.
     """
     try:
-        user_id = current_user.user_id
-        valid_statuses = [status.value for status in SubscriptionStatus]
-        
-        # Convert string status to enum if provided
-        subscription_status = None
-        if status:
-            # Check if provided status is valid
-            if status.upper() not in [s.name for s in SubscriptionStatus]:
-                raise HTTPException(
-                    status_code=400,
-                    detail=f"Invalid subscription status provided. Accepted statuses are: {[s.name for s in SubscriptionStatus]}"
-                )
-            subscription_status = SubscriptionStatus[status.upper()]
-
-        subscriptions = await SubscriptionRepo.get_user_subscriptions(
-            user_id=user_id, 
-            status=subscription_status
-        )
+        user_id = current_user.user_id        
+        subscriptions = await SubscriptionRepo.get_user_subscriptions(user_id=user_id, status=status)
 
         subscriptions_data = [
             SubscriptionSchema.from_orm(subscription) 

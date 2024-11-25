@@ -66,16 +66,17 @@ class SubscriptionRepo(BaseRepo):
 
     @classmethod
     @db_error_handler
-    #status defaults to active
     async def get_user_subscriptions(cls, user_id: int, status: Optional[SubscriptionStatus] = None):
         """
-        Fetches all active subscriptions for a user.
+        Fetches all subscriptions belonging to a user from the database based on the provided status.
 
         Args:
             user_id (int): The ID of the user whose subscriptions are to be fetched.
 
         Returns:
             list[Subscription]: A list of subscriptions for the user. based on the status provided if any
+            if active, it returns all active subscriptions that have not expired
+
         """
         query = select(Subscription).where(Subscription.user_id == user_id)
         

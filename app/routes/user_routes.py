@@ -58,7 +58,7 @@ async def get_all_subscription_types(response: Response, is_corporate: Optional[
 async def get_user_subscriptions_route(
     response: Response, 
     current_user: TokenDataSchema = Depends(get_current_user), 
-    status: Optional[str] = Query(None)
+    status: Optional[SubscriptionStatus] = Query(None)
 ):
     """
     This route fetches all active subscriptions belonging to a user
