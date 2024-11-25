@@ -109,8 +109,7 @@ async def create_intasend_customer(email: str, first_name: str, last_name: str, 
     async with httpx.AsyncClient() as client:
         try:
             response = await client.post(url, json=payload, headers=headers)
-            await response.aread()  # Ensures response is fully read
-            await response.raise_for_status()
+            response.raise_for_status()
             
             data = response.json()
             customer_id = data.get("customer_id")
@@ -166,8 +165,7 @@ async def create_intasend_plan(name: str, currency: str, frequency: int, frequen
     async with httpx.AsyncClient() as client:
         try:
             response = await client.post(url, json=payload, headers=headers)
-            await response.aread()  # Ensures response is fully read
-            await response.raise_for_status()
+            response.raise_for_status()
             
             data = response.json()
             plan_id = data.get("plan_id")
@@ -227,8 +225,7 @@ async def subscribe_to_intasend_plan(customer_id: str, plan_id: str, reference: 
     async with httpx.AsyncClient() as client:
         try:
             response = await client.post(url, json=payload, headers=headers)
-            await response.aread()  # Ensure response is fully read
-            await response.raise_for_status()
+            response.raise_for_status()
             
             data = response.json()
             subscription_id = data.get("subscription_id")
