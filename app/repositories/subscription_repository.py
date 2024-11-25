@@ -156,3 +156,45 @@ class SubscriptionRepo(BaseRepo):
         )
         result = await db.execute(query)
         return result.scalar_one_or_none()
+    
+    @classmethod
+    @db_error_handler
+    async def get_subscription_by_id_with_type(cls, subscription_id: int) -> Optional[Subscription]:
+        """
+        Fetches a subscription using its ID along with its type information in a single query.
+        
+        Args:
+            subscription_id (int): The subscription ID.
+        
+        Returns:
+            Optional[Subscription]: The subscription with loaded relationships, or None if not found.
+        """
+        query = select(cls.model).options(
+            selectinload(cls.model.subscription_type)
+        ).where(cls.model.id == subscription_id)
+        
+        result = await db.execute(query)
+        return result.scalar_one_or_none()
+    
+    @classmethod
+    @db_error_handler
+    async def has_active_subscription_of_type(cls, user_id: int, subscription_type_id: int) -> bool:
+        """
+        Check if a user has an active subscription of a specific type.
+        
+        Args:
+            user_id (int): The ID of the user
+            subscription_type_id (int): The subscription type to check
+            
+        Returns:
+            bool: True if an active subscription exists, False otherwise
+        """
+        query = select(Subscription).where(
+            (Subscription.user_id == user_id) &
+            (Subscription.status == SubscriptionStatus.ACTIVE.value) &
+            (Subscription.subscription_type_id == subscription_type_id) &
+            (Subscription.end_date > datetime.now(timezone.utc))
+        )
+        result = await db.execute(query)
+        return result.scalar() is not None
+    

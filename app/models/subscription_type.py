@@ -7,10 +7,10 @@ from sqlalchemy import Boolean, Integer, String, TIMESTAMP, text, select, JSON
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import relationship, Mapped, mapped_column
 
-from ..config import Base, commit_rollback
+from ..config import Base, commit_rollback, db
 from ..schemas import SubscriptionTypeEnum
 from ..utils.config.subscription_type_config import (
-    get_default_amount, get_default_duration, get_features,
+    get_default_amount, get_default_duration, get_features, get_is_recurring,
     get_page_limit, get_report_limit, get_upload_frequency, get_description
 )
 
@@ -34,6 +34,8 @@ class SubscriptionType(Base):
     features: Mapped[str] = mapped_column(JSON)
     is_corporate: Mapped[bool] = mapped_column(Boolean, default=False)
     is_active: Mapped[bool] = mapped_column(Boolean, default=True)
+    is_recurring: Mapped[bool] = mapped_column(Boolean, default=False)  # New field for recurring plans
+    intasend_plan_id: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)  # IntaSend plan ID
     created_at: Mapped[datetime] = mapped_column(TIMESTAMP, server_default=text('CURRENT_TIMESTAMP'))
     updated_at: Mapped[datetime] = mapped_column(
         TIMESTAMP, server_default=text('CURRENT_TIMESTAMP'), server_onupdate=text('CURRENT_TIMESTAMP')
@@ -68,6 +70,7 @@ class SubscriptionType(Base):
                 description=get_description(type_enum),
                 features=json.dumps(get_features(type_enum)),  # Convert list to JSON string
                 is_corporate=is_corporate,
+                is_recurring=get_is_recurring(type_enum)
             )
             db.add(new_type)
             await commit_rollback()

@@ -72,6 +72,16 @@ DEFAULT_DESCRIPTIONS = {
     SubscriptionTypeEnum.CORPORATE_PAYG: "Corporate Pay-As-You-Go plan with unlimited access and usage for teams.",
 }
 
+DEFAULT_IS_RECURRING = {
+    SubscriptionTypeEnum.FREE: False,
+    SubscriptionTypeEnum.BASIC: True,
+    SubscriptionTypeEnum.PREMIUM: True,
+    SubscriptionTypeEnum.CORPORATE_BASIC: True,
+    SubscriptionTypeEnum.CORPORATE_PREMIUM: True,
+    SubscriptionTypeEnum.PAY_AS_YOU_GO: False,
+    SubscriptionTypeEnum.CORPORATE_PAYG: False,
+}
+
 
 # features for each subscription type e,g Baic, Premium, Corporate
 FEATURES = {
@@ -151,6 +161,19 @@ def get_features(type_enum: SubscriptionTypeEnum) -> List[str]:
     """
     return FEATURES.get(type_enum, [])
 
+def get_is_recurring(type_enum: SubscriptionTypeEnum) -> bool:
+    """
+    Get whether the subscription type is recurring.
+
+    Args:
+        type_enum (SubscriptionTypeEnum): The subscription type.
+
+    Returns:
+        bool: True if the subscription type is recurring, False otherwise.
+    """
+    return DEFAULT_IS_RECURRING.get(type_enum, False)
+
+
 def get_page_limit(type_enum: SubscriptionTypeEnum) -> int:
     return DEFAULT_PAGE_LIMITS.get(type_enum)
 
@@ -162,4 +185,23 @@ def get_upload_frequency(type_enum: SubscriptionTypeEnum) -> str:
 
 def get_description(type_enum: SubscriptionTypeEnum) -> str:
     return DEFAULT_DESCRIPTIONS.get(type_enum)
+
+def calculate_frequency_and_unit(duration_in_days: int) -> dict:
+    """
+    Calculate the billing frequency and unit from duration_in_days.
+
+    Args:
+        duration_in_days (int): The duration in days for the subscription.
+
+    Returns:
+        dict: A dictionary containing `frequency` and `frequency_unit`.
+    """
+    if duration_in_days < 7:
+        return {"frequency": duration_in_days, "frequency_unit": "D"}
+    elif duration_in_days < 30:
+        return {"frequency": duration_in_days // 7, "frequency_unit": "W"}
+    elif duration_in_days < 365:
+        return {"frequency": duration_in_days // 30, "frequency_unit": "M"}
+    else:
+        return {"frequency": duration_in_days // 365, "frequency_unit": "Y"}
 

@@ -285,6 +285,7 @@ class SubscriptionTypeSchema(BaseModel):
     description: str
     is_corporate: bool
     is_active: bool
+    is_recurring: bool
     created_at: datetime
     updated_at: datetime
 

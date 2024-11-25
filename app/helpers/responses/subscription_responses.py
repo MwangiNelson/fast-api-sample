@@ -15,21 +15,12 @@ combined_success_response = {
                                 }
                             }
                         }
-                    },
-                    "free_subscription": {
-                        "summary": "Free Subscription Activated",
-                        "value": {
-                            "status": "success",
-                            "message": "Free subscription activated successfully.",
-                            "data": None
-                        }
                     }
                 }
             }
         }
     }
 }
-
 
 # Missing or invalid billing information error response
 billing_info_missing_response = {
@@ -111,8 +102,8 @@ individual_user_corporate_plan_response = {
     }
 }
 
-# PAYG subscriptions are not supported in this endpoint
-payg_not_supported_response = {
+# Non-recurring subscriptions are not supported in this endpoint
+non_recurring_not_supported_response = {
     400: {
         "description": "PAYG Subscription Requires Wallet Deposit",
         "content": {
@@ -127,7 +118,7 @@ payg_not_supported_response = {
     }
 }
 
-# Payment initiation error - issues with the IntaSend service
+# Non-recurring initiation error - issues with the IntaSend service
 payment_initiation_error_response = {
     500: {
         "description": "Payment Initiation Failed",
@@ -175,6 +166,51 @@ sub_conflict_response = {
     }
 }
 
+unsubscribe_success_response = {
+    200: {
+        "description": "Subscription Successfully Cancelled",
+        "content": {
+            "application/json": {
+                "example": {
+                    "status": "success",
+                    "message": "Subscription cancelled successfully.",
+                    "data": {
+                        "message": "Subscription cancelled successfully",
+                        "subscription_details": {
+                            "id": 123,
+                            "type": "Premium Plan",
+                            "status": "CANCELLED",
+                            "end_date": "2024-03-21T10:00:00Z",
+                            "intasend_details": {
+                                "subscription_id": "MRLD7QG",
+                                "customer": {
+                                    "customer_id": "7PQW9QL",
+                                    "email": "user@example.com",
+                                    "first_name": "John",
+                                    "last_name": "Doe",
+                                    "reference": "CUST_123"
+                                },
+                                "plan": {
+                                    "name": "Premium Plan",
+                                    "plan_id": "9NR58RJ",
+                                    "frequency": 1,
+                                    "frequency_unit": "M",
+                                    "billing_cycles": 11,
+                                    "currency": "KES",
+                                    "amount": "1000.00"
+                                },
+                                "status": "CANCELED",
+                                "completed_cycles": 1,
+                                "updated_at": "2024-03-21T10:00:00Z"
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
 no_active_subscription_response = {
     404: {
         "description": "No Active Subscription Found",
@@ -216,6 +252,36 @@ subscription_response = {
         }
     }
 }
+
+
+subscription_cancellation_error_responses = {
+    400: {
+        "description": "Invalid Subscription Cancellation Request",
+        "content": {
+            "application/json": {
+                "examples": {
+                    "inactive_subscription": {
+                        "summary": "Subscription Not Active",
+                        "value": {
+                            "status": "error",
+                            "message": "Only active subscriptions can be cancelled",
+                            "data": None
+                        }
+                    },
+                    "missing_intasend_id": {
+                        "summary": "Missing IntaSend Subscription ID",
+                        "value": {
+                            "status": "error",
+                            "message": "IntaSend subscription ID not found for this recurring subscription",
+                            "data": None
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
 
 #500 for get active subscriptions
 subscription_internal_server_error_response = {

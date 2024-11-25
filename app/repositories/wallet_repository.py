@@ -1,13 +1,19 @@
 from typing import Optional
 from app.config import db, commit_rollback
+from app.helpers.logging_config import get_logger
 from app.repositories.base_repository import BaseRepo
 from app.models.wallet import Wallet
 from sqlalchemy.sql import select
+
+from app.utils.error_handlers import db_error_handler
+
+logger = get_logger(__name__)
 
 class WalletRepo(BaseRepo):
     model = Wallet
 
     @classmethod
+    @db_error_handler
     async def get_or_create_wallet(cls, user_id: Optional[int] = None, corporate_id: Optional[int] = None) -> Wallet:
         """
         Retrieve a wallet by user_id or corporate_id, or create it if it doesn't exist.
@@ -46,6 +52,7 @@ class WalletRepo(BaseRepo):
             currency="KES"  # Sets default currency
         )
         return wallet
+
 
     @classmethod
     async def update_wallet_balance(cls, wallet_id: int, amount: int, increase: bool = True):
