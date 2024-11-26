@@ -299,26 +299,28 @@ class all_corporate_response(CorporateDataSchema):
     kyc_documents: list[str]
 
 class BillingDetailsBase(BaseModel):
-    billing_name: str = Field(..., example="John Doe")
-    corporate_id: Optional[int] = Field(None, example=123)
-    user_id: Optional[int] = Field(None, example=456)
-    street: str = Field(..., example="123 Main St")
-    city: str = Field(..., example="Nairobi")
-    state: Optional[str] = Field(None, example="Nairobi")
-    postal_code: Optional[str] = Field(None, example="00100")
-    country: str = Field(..., example="Kenya")
+    billing_name: str = Field(..., json_schema_extra={"example": "John Doe"})
+    corporate_id: Optional[int] = Field(None, json_schema_extra={"example": 123})
+    user_id: Optional[int] = Field(None, json_schema_extra={"example": 456})
+    street: str = Field(..., json_schema_extra={"example": "123 Main St"})
+    city: str = Field(..., json_schema_extra={"example": "Nairobi"})
+    state: Optional[str] = Field(None, json_schema_extra={"example": "Nairobi"})
+    postal_code: Optional[str] = Field(None, json_schema_extra={"example": "00100"})
+    country: str = Field(..., json_schema_extra={"example": "Kenya"})
     model_config = ConfigDict(from_attributes=True)
 
 
 
 class BillingDetailsUpdate(BaseModel):
     """Schema for updating billing details."""
-    billing_name: Optional[str] = Field(None, example="John Doe")
-    street: Optional[str] = Field(None, example="123 Main St")
-    city: Optional[str] = Field(None, example="Nairobi")
-    state: Optional[str] = Field(None, example="Nairobi")
-    postal_code: Optional[str] = Field(None, example="00100")
-    country: Optional[str] = Field(None, example="Kenya")
+    billing_name: str = Field(..., json_schema_extra={"example": "John Doe"})
+    corporate_id: Optional[int] = Field(None, json_schema_extra={"example": 123})
+    user_id: Optional[int] = Field(None, json_schema_extra={"example": 456})
+    street: str = Field(..., json_schema_extra={"example": "123 Main St"})
+    city: str = Field(..., json_schema_extra={"example": "Nairobi"})
+    state: Optional[str] = Field(None, json_schema_extra={"example": "Nairobi"})
+    postal_code: Optional[str] = Field(None, json_schema_extra={"example": "00100"})
+    country: str = Field(..., json_schema_extra={"example": "Kenya"})
     model_config = ConfigDict(from_attributes=True)
 
 class BillingDetailsCreate(BillingDetailsUpdate):
