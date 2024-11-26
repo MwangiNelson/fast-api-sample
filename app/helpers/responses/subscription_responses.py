@@ -213,12 +213,12 @@ unsubscribe_success_response = {
 
 no_active_subscription_response = {
     404: {
-        "description": "No Active Subscription Found",
+        "description": "No Subscription Found for User",
         "content": {
             "application/json": {
                 "example": {
                     "status": "error",
-                    "message": "No active subscription found for this user.",
+                    "message": "No subscriptions found for this user.",
                     "data": None
                 }
             }
@@ -229,12 +229,12 @@ no_active_subscription_response = {
 #succes for active subscriptions
 subscription_response = {
     200: {
-        "description": "Active Subscriptions Found",
+        "description": "Subscription Found for User",
         "content": {
             "application/json": {
                 "example": {
                     "status": "success",
-                    "message": "All active subscriptions fetched successfully.",
+                    "message": "All subscriptions fetched successfully",
                     "data": {
                         "subscriptions": [
                             {
@@ -291,7 +291,7 @@ subscription_internal_server_error_response = {
             "application/json": {
                 "example": {
                     "status": "error",
-                    "message": "An error occurred while fetching active subscriptions.",
+                    "message": "An error occurred while fetching subscriptions.",
                     "data": None
                 }
             }
