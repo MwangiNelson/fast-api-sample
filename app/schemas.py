@@ -309,19 +309,30 @@ class BillingDetailsBase(BaseModel):
     country: str = Field(..., json_schema_extra={"example": "Kenya"})
     model_config = ConfigDict(from_attributes=True)
 
-
-
 class BillingDetailsUpdate(BaseModel):
     """Schema for updating billing details."""
-    billing_name: str = Field(..., json_schema_extra={"example": "John Doe"})
+    billing_name: Optional[str] = Field(None, json_schema_extra={"example": "John Doe"})
     corporate_id: Optional[int] = Field(None, json_schema_extra={"example": 123})
     user_id: Optional[int] = Field(None, json_schema_extra={"example": 456})
-    street: str = Field(..., json_schema_extra={"example": "123 Main St"})
-    city: str = Field(..., json_schema_extra={"example": "Nairobi"})
+    street: Optional[str] = Field(None, json_schema_extra={"example": "123 Main St"})
+    city: Optional[str] = Field(None, json_schema_extra={"example": "Nairobi"})
     state: Optional[str] = Field(None, json_schema_extra={"example": "Nairobi"})
     postal_code: Optional[str] = Field(None, json_schema_extra={"example": "00100"})
-    country: str = Field(..., json_schema_extra={"example": "Kenya"})
+    country: Optional[str] = Field(None, json_schema_extra={"example": "Kenya"})
     model_config = ConfigDict(from_attributes=True)
+
+
+# class BillingDetailsUpdate(BaseModel):
+#     """Schema for updating billing details."""
+#     billing_name: Optional[str] = Field(..., json_schema_extra={"example": "John Doe"})
+#     corporate_id: Optional[int] = Field(None, json_schema_extra={"example": 123})
+#     user_id: Optional[int] = Field(None, json_schema_extra={"example": 456})
+#     street: Optional[str] = Field(..., json_schema_extra={"example": "123 Main St"})
+#     city: Optional[str] = Field(..., json_schema_extra={"example": "Nairobi"})
+#     state: Optional[str] = Field(None, json_schema_extra={"example": "Nairobi"})
+#     postal_code: Optional[str] = Field(None, json_schema_extra={"example": "00100"})
+#     country: Optional[str] = Field(..., json_schema_extra={"example": "Kenya"})
+#     model_config = ConfigDict(from_attributes=True)
 
 class BillingDetailsCreate(BillingDetailsUpdate):
     """Schema for creating new billing details."""
