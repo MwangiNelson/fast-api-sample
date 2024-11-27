@@ -189,7 +189,7 @@ async def cancel_subscription(subscription_id: int, current_user: TokenDataSchem
         updated_subscription = await SubscriptionRepo.update(
             id=subscription_id,
             status=SubscriptionStatus.CANCELLED.value,
-            end_date=datetime.now(timezone.utc)
+            updated_at=datetime.now(timezone.utc)
         )
 
         logger.info(f"Successfully cancelled subscription {subscription_id} for user {current_user.user_id}")
@@ -200,7 +200,8 @@ async def cancel_subscription(subscription_id: int, current_user: TokenDataSchem
                 "id": updated_subscription.id,
                 "type": subscription.subscription_type.name,
                 "status": updated_subscription.status,
-                "end_date": updated_subscription.end_date.isoformat(),
+                "end_date": subscription.end_date.isoformat(),
+                "updated_at": updated_subscription.updated_at.isoformat(),
             }
         }
 
