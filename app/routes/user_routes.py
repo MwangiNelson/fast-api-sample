@@ -61,7 +61,25 @@ async def get_user_subscriptions_route(
     status: Optional[SubscriptionStatus] = Query(None)
 ):
     """
-    This route fetches all active subscriptions belonging to a user
+    This route fetches all subscriptions for the user making the request based on the status provided.
+
+    Parameters:
+    - status (Optional[SubscriptionStatus]): Filter for subscriptions based on their status. 
+      If not provided, all subscriptions will be returned.
+
+      - The SubscriptionStatus are:
+        -active: Returns all active subscriptions.
+        - inactive: Returns all inactive subscriptions.
+        - cancelled: Returns all cancelled subscriptions.
+        - expired: Returns all expired subscriptions.
+
+    Responses:
+    - 200: Returns a list of active subscriptions for the user.
+    - 404: No subscriptions found for this user.
+    - 500: An internal server error occurred while fetching subscriptions.
+
+    Returns:
+    - ResponseSchema: A schema containing the list of subscriptions or an error message.
     """
     try:
         data = await subscription_controller.get_user_subscriptions(current_user, status=status)

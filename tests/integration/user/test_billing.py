@@ -214,20 +214,18 @@ async def test_update_billing_not_found(mock_jwt_bearer_with_corporate_admin, mo
         await seed_roles_locally(session_instance)
         await create_admin_locally(session_instance)
         
-        # send two requests to create a billing account and update it
+        # Attempt to update a non-existent billing account
         try:
             # Perform the request
             async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as ac:
-                response = await ac.put("/billing/12212", json={
-                    "billing_name": "Updated Billing",
-                    "street": "123 Updated St",
-                    "city": "Updated City"
+                response = await ac.put("/billing/99999", json={  # Use a non-existent ID
+                    "billing_name": "Updated Billing"
                 })
 
             # Assertions
             assert response.status_code == 404, f"Expected 404, got {response.status_code}"
             response_json = response.json()
-            # assert response_json["status"] == "error"
+            assert response_json["status"] == "error"  # Ensure the error status is checked
 
         except Exception as e:
             pytest.fail(f"Test failed: {str(e)}")
